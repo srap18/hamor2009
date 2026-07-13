@@ -6,9 +6,9 @@ import worldBg from "@/assets/world-bg.jpg";
 import mSerpent from "@/assets/m-serpent.png";
 import mWolf from "@/assets/m-wolf.png";
 import mCastle from "@/assets/m-castle.png";
-import soldierImg from "@/assets/soldier.png";
-import horsemanImg from "@/assets/horseman.png";
-import archerImg from "@/assets/archer.png";
+import soldierImg from "@/assets/soldier-right.png";
+import horsemanImg from "@/assets/soldier-left.png";
+import archerImg from "@/assets/archer-right.png";
 
 export const Route = createFileRoute("/world")({
   head: () => ({
