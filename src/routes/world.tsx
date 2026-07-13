@@ -2,13 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useGame, fmt, type GameState } from "@/lib/game-state";
 import { Crown, Users, Swords, Zap, Shield, Plus, Minus, ChevronRight, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import worldBg from "@/assets/world-bg.jpg";
 import mSerpent from "@/assets/m-serpent.png";
 import mWolf from "@/assets/m-wolf.png";
 import mCastle from "@/assets/m-castle.png";
 import soldierImg from "@/assets/soldier-right.png";
 import horsemanImg from "@/assets/soldier-left.png";
 import archerImg from "@/assets/archer-right.png";
+import { WorldMapSVG } from "@/components/WorldMapSVG";
 
 export const Route = createFileRoute("/world")({
   head: () => ({
@@ -373,16 +373,17 @@ function WorldScreen() {
             width: MAP_W,
             height: MAP_H,
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            backgroundImage: `url(${worldBg})`,
-            backgroundSize: "100% 100%",
-            backgroundRepeat: "no-repeat",
-            filter: "saturate(1.08) contrast(1.02)",
           }}
         >
+          {/* SVG desert map */}
+          <div className="absolute inset-0 pointer-events-none">
+            <WorldMapSVG width={MAP_W} height={MAP_H} />
+          </div>
           {/* soft vignette to blend edges */}
           <div className="absolute inset-0 pointer-events-none" style={{
             background: "radial-gradient(ellipse at center, transparent 55%, rgba(20,10,0,.45) 100%)",
           }} />
+
 
           {filtered.map((e) => {
             const left = (e.x / WORLD) * MAP_W;
@@ -523,7 +524,8 @@ function WorldScreen() {
 
         {/* Minimap */}
         <div className="absolute top-2 right-2 w-32 h-24 rounded border-2 border-[var(--color-gold)]/70 overflow-hidden shadow-lg bg-black/70">
-          <div className="w-full h-full relative" style={{ backgroundImage: `url(${worldBg})`, backgroundSize: "cover" }}>
+          <div className="w-full h-full relative bg-gradient-to-br from-[#e8c47a] via-[#d4a45a] to-[#a87a3c]">
+
             {/* view rect */}
             {viewportRef.current && (
               <div
