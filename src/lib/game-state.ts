@@ -44,6 +44,9 @@ export type CityBuildingInstance = {
   level: number;
 };
 
+export type ZinaCategory = "castle" | "banner" | "march" | "frame";
+export type ZinaEquipped = { castle: string; banner: string; march: string; frame: string };
+
 export type GameState = {
   resources: Resources;
   army: Army;
@@ -55,6 +58,8 @@ export type GameState = {
   lastTick: number;
   chapter: number;
   wins: number;
+  zina: ZinaEquipped;
+  ownedZina: string[];
 };
 
 const DEFAULT_CITY_BUILDINGS: CityBuildingInstance[] = [
