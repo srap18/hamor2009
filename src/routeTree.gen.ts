@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as HeroRouteImport } from './routes/hero'
 import { Route as BattleRouteImport } from './routes/battle'
+import { Route as BagRouteImport } from './routes/bag'
 import { Route as ArmyRouteImport } from './routes/army'
 import { Route as IndexRouteImport } from './routes/index'
 
@@ -30,6 +31,11 @@ const BattleRoute = BattleRouteImport.update({
   path: '/battle',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BagRoute = BagRouteImport.update({
+  id: '/bag',
+  path: '/bag',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArmyRoute = ArmyRouteImport.update({
   id: '/army',
   path: '/army',
@@ -44,6 +50,7 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/army': typeof ArmyRoute
+  '/bag': typeof BagRoute
   '/battle': typeof BattleRoute
   '/hero': typeof HeroRoute
   '/world': typeof WorldRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/army': typeof ArmyRoute
+  '/bag': typeof BagRoute
   '/battle': typeof BattleRoute
   '/hero': typeof HeroRoute
   '/world': typeof WorldRoute
@@ -59,21 +67,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/army': typeof ArmyRoute
+  '/bag': typeof BagRoute
   '/battle': typeof BattleRoute
   '/hero': typeof HeroRoute
   '/world': typeof WorldRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/army' | '/battle' | '/hero' | '/world'
+  fullPaths: '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/army' | '/battle' | '/hero' | '/world'
-  id: '__root__' | '/' | '/army' | '/battle' | '/hero' | '/world'
+  to: '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world'
+  id: '__root__' | '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArmyRoute: typeof ArmyRoute
+  BagRoute: typeof BagRoute
   BattleRoute: typeof BattleRoute
   HeroRoute: typeof HeroRoute
   WorldRoute: typeof WorldRoute
@@ -102,6 +112,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BattleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bag': {
+      id: '/bag'
+      path: '/bag'
+      fullPath: '/bag'
+      preLoaderRoute: typeof BagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/army': {
       id: '/army'
       path: '/army'
@@ -122,6 +139,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArmyRoute: ArmyRoute,
+  BagRoute: BagRoute,
   BattleRoute: BattleRoute,
   HeroRoute: HeroRoute,
   WorldRoute: WorldRoute,

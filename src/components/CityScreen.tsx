@@ -464,24 +464,28 @@ export function CityScreen() {
       </div>
 
       {selected && selectedMeta && selectedCost && !editMode && (
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-[186px] w-[94%] max-w-md ornate-frame rounded-xl p-4 z-50 animate-scale-in">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <div>
-              <h3 className="text-xl gold-text font-bold">{selectedMeta.name}</h3>
-              <p className="text-xs text-muted-foreground">{selectedMeta.role} — المستوى {selected.level}</p>
-            </div>
-            <button onClick={() => setSelectedId(null)} className="text-muted-foreground text-xl leading-none">×</button>
-          </div>
-          <div className="grid grid-cols-4 gap-2 text-xs mb-3">
-            <CostChip icon={<Wheat className="w-3 h-3" />} v={selectedCost.food} have={state.resources.food} />
-            <CostChip icon={<TreePine className="w-3 h-3" />} v={selectedCost.wood} have={state.resources.wood} />
-            <CostChip icon={<Coins className="w-3 h-3" />} v={selectedCost.gold} have={state.resources.gold} />
-            <CostChip icon={<Shield className="w-3 h-3" />} v={selectedCost.iron} have={state.resources.iron} />
-          </div>
-          <button onClick={tryUpgrade} className="btn-gold btn-gold-hover w-full flex items-center justify-center gap-2">
-            <Plus className="w-4 h-4" /> ترقية إلى المستوى {selected.level + 1}
-          </button>
-        </div>
+        <UpgradeSheet
+          key={selected.id}
+          building={selected}
+          meta={selectedMeta}
+          cost={selectedCost}
+          resources={state.resources}
+          castleLevel={state.buildings.castle}
+          onClose={() => setSelectedId(null)}
+          onUpgrade={tryUpgrade}
+          onInstant={() => {
+            // instant costs an extra 683 gold flat like reference (small speed-up)
+            if (state.resources.gold < 683) {
+              setFlash("لا يكفي الذهب للترقية الفورية");
+              return;
+            }
+            update((s) => ({
+              ...s,
+              resources: { ...s.resources, gold: s.resources.gold - 683 },
+            }));
+            tryUpgrade();
+          }}
+        />
       )}
 
       {flash && <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 bg-black/90 text-[var(--color-gold)] border border-[var(--color-gold)] rounded-full font-bold">{flash}</div>}
@@ -533,7 +537,7 @@ function BottomNav({ state, rates, zoom }: { state: GameState; rates: { food: nu
         <NavBtn to="/army" icon={<Users className="w-5 h-5" />} label="الجيش" />
         <NavBtn to="/battle" icon={<Swords className="w-5 h-5" />} label="معركة" highlight />
         <NavBtn to="/world" icon={<Zap className="w-5 h-5" />} label="العالم" />
-        <NavBtn to="/hero" icon={<Shield className="w-5 h-5" />} label="بطل" />
+        <NavBtn to="/bag" icon={<Shield className="w-5 h-5" />} label="الحقيبة" />
       </div>
     </div>
   );
@@ -547,4 +551,177 @@ function NavBtn({ to, icon, label, active, highlight }: { to: string; icon: Reac
       {active && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-[var(--color-gold)] rounded-full" />}
     </Link>
   );
+}
+
+function UpgradeSheet({
+  building,
+  meta,
+  cost,
+  resources,
+  castleLevel,
+  onClose,
+  onUpgrade,
+  onInstant,
+}: {
+  building: CityBuildingInstance;
+  meta: BuildingMeta;
+  cost: { food: number; wood: number; gold: number; iron: number };
+  resources: { food: number; wood: number; gold: number; iron: number };
+  castleLevel: number;
+  onClose: () => void;
+  onUpgrade: () => void;
+  onInstant: () => void;
+}) {
+  const nextLv = building.level + 1;
+  // Fake "prerequisites" list, some met, some not — mirrors reference screens.
+  const reqs = [
+    { label: `القلعة مستوى ${Math.min(20, nextLv)}`, ok: castleLevel >= nextLv, blocking: castleLevel < nextLv },
+    { label: `${fmt(cost.food)}`, ok: resources.food >= cost.food, blocking: resources.food < cost.food, emoji: "🌾" },
+    { label: `${fmt(cost.wood)}`, ok: resources.wood >= cost.wood, blocking: resources.wood < cost.wood, emoji: "🪵" },
+    { label: `${fmt(cost.iron)}`, ok: resources.iron >= cost.iron, blocking: resources.iron < cost.iron, emoji: "⛏️" },
+  ];
+  // Level-up bonuses illustrative deltas
+  const bonuses = [
+    { label: "زيادة الإنتاج", val: `+${Math.floor(8 + nextLv * 1.4)}%` },
+    { label: "قوة المبنى", val: `+${Math.floor(120 + nextLv * 22)}` },
+    { label: "سعة التخزين", val: `+${Math.floor(2000 + nextLv * 350)}` },
+  ];
+  // Rough countdown time (h:m:s)
+  const totalSec = Math.max(60, nextLv * nextLv * 220);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const fmtT = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+  return (
+    <div dir="rtl" className="fixed inset-0 z-[70] bg-black/85 flex flex-col animate-fade-in overflow-hidden">
+      {/* header */}
+      <div className="px-3 py-2 flex items-center justify-between border-b border-[var(--color-gold)]/40" style={{ background: "linear-gradient(180deg,#4a2a10,#1a0f04)" }}>
+        <button onClick={onClose} className="w-9 h-9 rounded-full bg-black/70 border border-[var(--color-gold)]/60 flex items-center justify-center text-parchment text-lg">×</button>
+        <div className="text-center">
+          <div className="gold-text text-lg font-black">{meta.name}</div>
+          <div className="text-parchment/80 text-xs">مستوى {building.level}</div>
+        </div>
+        <div className="w-9" />
+      </div>
+
+      {/* big illustration area */}
+      <div className="relative flex-1 overflow-hidden">
+        <img src={cityBg} alt="" className="absolute inset-0 w-full h-full object-cover opacity-90" />
+        <div className="absolute inset-0" style={{
+          background: "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.85) 100%)",
+        }} />
+
+        {/* Centered big icon "building" */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+          <div
+            className="relative flex items-center justify-center rounded-2xl border-2 border-[var(--color-gold)]/60"
+            style={{
+              width: 220,
+              height: 220,
+              background: "radial-gradient(circle at 50% 30%, rgba(255,205,84,.25), transparent 65%), linear-gradient(180deg,#3a2510,#1a0f04)",
+              boxShadow: "0 20px 40px rgba(0,0,0,.6)",
+            }}
+          >
+            <div className="text-[110px] leading-none drop-shadow-[0_6px_6px_rgba(0,0,0,.7)]">
+              {emojiForType(meta.type)}
+            </div>
+            <span className="absolute bottom-2 right-2 bg-black/85 text-[var(--color-gold)] text-xs font-black px-2 py-0.5 rounded border border-[var(--color-gold)]/60">
+              Lv. {building.level}
+            </span>
+          </div>
+
+          {/* Next level bonuses */}
+          <div className="w-[92%] max-w-md space-y-1.5">
+            <div className="text-center gold-text text-sm font-black">المستوى التالي: {nextLv}</div>
+            {bonuses.map((b) => (
+              <div key={b.label} className="flex items-center justify-between px-3 py-1.5 rounded-md border border-[var(--color-gold)]/40" style={{ background: "rgba(0,0,0,.55)" }}>
+                <span className="text-parchment/85 text-sm">{b.label}</span>
+                <span className="flex items-center gap-1 text-emerald-400 font-black text-sm">
+                  <span>▲</span>
+                  <span>{b.val}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Requirements panel */}
+      <div className="px-3 py-3 border-t border-[var(--color-gold)]/40" style={{ background: "linear-gradient(180deg,#1a0f04,#0a0602)" }}>
+        <div className="flex items-center justify-center gap-3 text-parchment/70 text-xs mb-2">
+          <span>◆◆</span>
+          <span className="gold-text font-black text-sm">متطلبات</span>
+          <span>◆◆</span>
+        </div>
+        <div className="space-y-1.5">
+          {reqs.map((r, i) => (
+            <div key={i} className="flex items-center gap-3">
+              {r.ok ? (
+                <span className="text-emerald-400 font-black text-lg">✓</span>
+              ) : (
+                <span className="text-red-500 font-black text-lg">✕</span>
+              )}
+              {!r.ok && r.blocking && (
+                <button
+                  className="px-2 py-0.5 rounded text-[10px] font-black border border-[var(--color-gold)]/70 text-[var(--color-gold)]"
+                  style={{ background: "linear-gradient(180deg,#4a2a10,#2a1608)" }}
+                >
+                  انتقال
+                </button>
+              )}
+              <div className="flex-1 flex items-center justify-end gap-2">
+                <span className={`font-bold ${r.ok ? "text-parchment/90" : "text-red-400"}`}>{r.label}</span>
+                {r.emoji && <span className="text-lg">{r.emoji}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Two big action buttons */}
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <button
+            onClick={onUpgrade}
+            className="rounded-lg py-2.5 border border-[var(--color-gold)]/70 flex flex-col items-center leading-tight"
+            style={{ background: "linear-gradient(180deg,#5a3a10,#2a1608)" }}
+          >
+            <span className="text-[11px] text-parchment/80 flex items-center gap-1">
+              <span className="font-mono">{fmtT}</span>
+              <span className="text-[var(--color-gold)]">🕐</span>
+            </span>
+            <span className="text-parchment font-black">ترقية</span>
+          </button>
+          <button
+            onClick={onInstant}
+            className="rounded-lg py-2.5 border border-emerald-800 flex flex-col items-center leading-tight text-white"
+            style={{ background: "linear-gradient(180deg,#3fb28a,#0a6a48)" }}
+          >
+            <span className="text-yellow-300 text-xs font-black flex items-center gap-1">
+              <Coins className="w-3 h-3" /> 683
+            </span>
+            <span className="font-black">ترقية الآن</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function emojiForType(t: CityBuildingType): string {
+  const map: Record<CityBuildingType, string> = {
+    castle: "🏰",
+    barracks: "⚔️",
+    workshop: "🔨",
+    farm: "🌾",
+    mine: "⛏️",
+    wheat: "🌾",
+    hospital: "⛺",
+    tower: "🗼",
+    wall: "🧱",
+    market: "🛒",
+    mosque: "🕌",
+    house: "🏠",
+    well: "💧",
+  };
+  return map[t] ?? "🏛️";
 }
