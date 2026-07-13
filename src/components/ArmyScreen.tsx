@@ -77,7 +77,7 @@ export function ArmyScreen() {
           const info = TRAIN[k];
           return (
             <div key={k} className="ornate-frame rounded-lg p-3 flex items-center gap-3">
-              <img src={info.img} alt="" className="w-16 h-16 object-contain shrink-0" />
+              <img src={info.img} alt="" className={`w-16 h-16 object-contain shrink-0 ${k === "cavalry" ? "animate-gallop" : "animate-march"}`} />
               <div className="flex-1">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-parchment">{info.name}</span>
