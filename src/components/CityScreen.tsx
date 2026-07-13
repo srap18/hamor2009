@@ -323,9 +323,11 @@ export function CityScreen() {
 
   state.cityBuildings.forEach((building) => {
     const meta = BUILDING_META[building.type];
-    const scale = building.type === "castle" ? castleScale(building.level) : 1 + (building.level - 1) * 0.06;
-    const size = meta.baseSize * zoom * scale;
-    const glow = building.type === "castle" && building.level >= 10;
+    const isSelected = selectedId === building.id;
+    const isCastle = building.type === "castle";
+    const scale = isCastle ? castleScale(building.level) : 1;
+    const hotspot = (isCastle ? 130 : 78) * zoom * scale;
+    const glow = isCastle && building.level >= 10;
     entities.push({
       key: building.id,
       y: building.y,
@@ -333,24 +335,32 @@ export function CityScreen() {
         <div
           onPointerDown={(e) => onPointerDown(e, building.id)}
           onClick={() => !editMode && setSelectedId(building.id)}
-          className={`absolute cursor-pointer ${editMode ? "ring-2 ring-[var(--color-gold)]/70 rounded-xl" : ""}`}
-          style={{ left: `${building.x}%`, top: `${building.y}%`, width: size, height: size, transform: "translate(-50%,-100%)", zIndex: Math.round(building.y * 10) }}
+          className="absolute cursor-pointer group"
+          style={{ left: `${building.x}%`, top: `${building.y}%`, width: hotspot, height: hotspot, transform: "translate(-50%,-50%)", zIndex: Math.round(building.y * 10) }}
         >
-          <img
-            src={meta.img}
-            alt={meta.name}
-            draggable={false}
-            className="w-full h-full object-contain"
-            style={{ filter: glow ? "drop-shadow(0 0 20px rgba(255,205,84,0.4)) drop-shadow(0 10px 18px rgba(0,0,0,0.5))" : "drop-shadow(0 10px 16px rgba(0,0,0,0.5))" }}
+          <div
+            className={`absolute inset-0 rounded-full transition-all ${editMode ? "ring-2 ring-[var(--color-gold)]" : isSelected ? "ring-2 ring-[var(--color-gold)]" : "ring-1 ring-[var(--color-gold)]/0 group-hover:ring-[var(--color-gold)]/60"}`}
+            style={{
+              background: isSelected || editMode
+                ? "radial-gradient(circle, rgba(255,205,84,0.28) 0%, rgba(255,205,84,0.05) 60%, transparent 75%)"
+                : glow
+                ? "radial-gradient(circle, rgba(255,205,84,0.18) 0%, transparent 70%)"
+                : "transparent",
+            }}
           />
-          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/88 border border-[var(--color-gold)]/70 whitespace-nowrap text-[10px]">
+          <div
+            className="absolute left-1/2 -translate-x-1/2 -top-2 px-2 py-0.5 rounded-full bg-black/88 border border-[var(--color-gold)]/70 whitespace-nowrap text-[10px] flex items-center gap-1 shadow-lg"
+            style={{ boxShadow: glow ? "0 0 12px rgba(255,205,84,0.55)" : undefined }}
+          >
+            <span className="text-[var(--color-gold)]">{meta.icon}</span>
             <span className="gold-text font-bold">{meta.name}</span>
-            <span className="text-[var(--color-gold)] mr-1">Lv.{building.level}</span>
+            <span className="text-[var(--color-gold)]">Lv.{building.level}</span>
           </div>
         </div>
       ),
     });
   });
+
 
   villagers.forEach((v) => {
     if (v.phase === "inside") return;
