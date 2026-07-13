@@ -21,10 +21,34 @@ export type Buildings = {
   workshop: number;
 };
 
+export type CityBuildingType =
+  | "castle"
+  | "barracks"
+  | "workshop"
+  | "farm"
+  | "mine"
+  | "wheat"
+  | "hospital"
+  | "tower"
+  | "wall"
+  | "market"
+  | "mosque"
+  | "house"
+  | "well";
+
+export type CityBuildingInstance = {
+  id: string;
+  type: CityBuildingType;
+  x: number;
+  y: number;
+  level: number;
+};
+
 export type GameState = {
   resources: Resources;
   army: Army;
   buildings: Buildings;
+  cityBuildings: CityBuildingInstance[];
   power: number;
   vip: number;
   playerName: string;
@@ -33,10 +57,30 @@ export type GameState = {
   wins: number;
 };
 
+const DEFAULT_CITY_BUILDINGS: CityBuildingInstance[] = [
+  { id: "castle-1", type: "castle", x: 48, y: 42, level: 8 },
+  { id: "barracks-1", type: "barracks", x: 26, y: 54, level: 5 },
+  { id: "workshop-1", type: "workshop", x: 67, y: 53, level: 3 },
+  { id: "farm-1", type: "farm", x: 22, y: 73, level: 6 },
+  { id: "mine-1", type: "mine", x: 72, y: 72, level: 4 },
+  { id: "wheat-1", type: "wheat", x: 34, y: 72, level: 2 },
+  { id: "hospital-1", type: "hospital", x: 44, y: 67, level: 1 },
+  { id: "tower-1", type: "tower", x: 14, y: 29, level: 1 },
+  { id: "tower-2", type: "tower", x: 82, y: 32, level: 1 },
+  { id: "wall-1", type: "wall", x: 18, y: 41, level: 1 },
+  { id: "wall-2", type: "wall", x: 80, y: 46, level: 1 },
+  { id: "market-1", type: "market", x: 54, y: 61, level: 1 },
+  { id: "mosque-1", type: "mosque", x: 59, y: 33, level: 1 },
+  { id: "house-1", type: "house", x: 39, y: 57, level: 1 },
+  { id: "house-2", type: "house", x: 58, y: 77, level: 1 },
+  { id: "well-1", type: "well", x: 46, y: 76, level: 1 },
+];
+
 const DEFAULT_STATE: GameState = {
-  resources: { food: 12500, wood: 8700, gold: 11554, iron: 4200 },
+  resources: { food: 18500, wood: 12700, gold: 18554, iron: 8200 },
   army: { soldiers: 240, archers: 180, cavalry: 60 },
   buildings: { castle: 8, barracks: 5, farm: 6, mine: 4, workshop: 3 },
+  cityBuildings: DEFAULT_CITY_BUILDINGS,
   power: 77650,
   vip: 4,
   playerName: "السلطان",
@@ -45,15 +89,45 @@ const DEFAULT_STATE: GameState = {
   wins: 0,
 };
 
-const KEY = "sultan_game_v1";
+const KEY = "sultan_game_v2";
+
+function makeId(type: CityBuildingType, i: number) {
+  return `${type}-${i}`;
+}
+
+function legacyCity(buildings: Buildings): CityBuildingInstance[] {
+  return DEFAULT_CITY_BUILDINGS.map((b, i) => {
+    if (b.type === "castle") return { ...b, id: makeId(b.type, i + 1), level: buildings.castle };
+    if (b.type === "barracks") return { ...b, id: makeId(b.type, i + 1), level: buildings.barracks };
+    if (b.type === "farm") return { ...b, id: makeId(b.type, i + 1), level: buildings.farm };
+    if (b.type === "mine") return { ...b, id: makeId(b.type, i + 1), level: buildings.mine };
+    if (b.type === "workshop") return { ...b, id: makeId(b.type, i + 1), level: buildings.workshop };
+    return { ...b, id: makeId(b.type, i + 1) };
+  });
+}
+
+function normalize(parsed: Partial<GameState>): GameState {
+  const mergedBuildings = { ...DEFAULT_STATE.buildings, ...(parsed.buildings ?? {}) };
+  const merged: GameState = {
+    ...DEFAULT_STATE,
+    ...parsed,
+    resources: { ...DEFAULT_STATE.resources, ...(parsed.resources ?? {}) },
+    army: { ...DEFAULT_STATE.army, ...(parsed.army ?? {}) },
+    buildings: mergedBuildings,
+    cityBuildings:
+      parsed.cityBuildings?.length
+        ? parsed.cityBuildings.map((b, i) => ({ id: b.id ?? makeId(b.type, i + 1), level: b.level ?? 1, ...b }))
+        : legacyCity(mergedBuildings),
+  };
+  return merged;
+}
 
 function load(): GameState {
   if (typeof window === "undefined") return DEFAULT_STATE;
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem("sultan_game_v1");
     if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as GameState;
-    return { ...DEFAULT_STATE, ...parsed };
+    return normalize(JSON.parse(raw) as Partial<GameState>);
   } catch {
     return DEFAULT_STATE;
   }
@@ -64,13 +138,17 @@ function save(s: GameState) {
   localStorage.setItem(KEY, JSON.stringify(s));
 }
 
-// Per-second production rates (scale with buildings)
-function rates(b: Buildings) {
+function sumLevels(cityBuildings: CityBuildingInstance[], type: CityBuildingType) {
+  return cityBuildings.reduce((sum, b) => (b.type === type ? sum + b.level : sum), 0);
+}
+
+function ratesFromState(state: GameState) {
+  const c = (type: CityBuildingType) => sumLevels(state.cityBuildings, type);
   return {
-    food: b.farm * 12,
-    wood: b.workshop * 8,
-    gold: b.castle * 6 + b.mine * 4,
-    iron: b.mine * 5,
+    food: c("farm") * 14 + c("wheat") * 10 + c("well") * 3,
+    wood: state.buildings.workshop * 8 + c("house") * 2,
+    gold: state.buildings.castle * 6 + c("mine") * 7 + c("market") * 10 + c("mosque") * 3 + c("house") * 2,
+    iron: c("mine") * 6 + c("tower") * 2,
   };
 }
 
@@ -83,14 +161,13 @@ export function useGame() {
     setHydrated(true);
   }, []);
 
-  // Tick resources every second, catch up on remount using lastTick
   useEffect(() => {
     if (!hydrated) return;
     const now = Date.now();
     const elapsed = Math.min(60 * 60 * 8, Math.floor((now - state.lastTick) / 1000));
     if (elapsed > 0) {
       setState((s) => {
-        const r = rates(s.buildings);
+        const r = ratesFromState(s);
         return {
           ...s,
           resources: {
@@ -105,7 +182,7 @@ export function useGame() {
     }
     const id = setInterval(() => {
       setState((s) => {
-        const r = rates(s.buildings);
+        const r = ratesFromState(s);
         const next: GameState = {
           ...s,
           resources: {
@@ -132,7 +209,7 @@ export function useGame() {
     });
   }, []);
 
-  return { state, update, rates: rates(state.buildings), hydrated };
+  return { state, update, rates: ratesFromState(state), hydrated };
 }
 
 export function fmt(n: number) {
