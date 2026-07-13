@@ -1,18 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import cityBg from "@/assets/city-bg.jpg";
-import bCastle from "@/assets/b-castle.png";
-import bBarracks from "@/assets/b-barracks.png";
-import bWorkshop from "@/assets/b-workshop.png";
-import bFarm from "@/assets/b-farm.png";
-import bMine from "@/assets/b-mine.png";
-import bWheat from "@/assets/b-wheat.png";
-import bHospital from "@/assets/b-hospital.png";
-import bTower from "@/assets/b-tower.png";
-import bWall from "@/assets/b-wall.png";
-import bMarket from "@/assets/b-market.png";
-import bMosque from "@/assets/b-mosque.png";
-import bHouse from "@/assets/b-house.png";
-import bWell from "@/assets/b-well.png";
 import vMan from "@/assets/villager-man.png";
 import vWoman from "@/assets/villager-woman.png";
 import vGuard from "@/assets/villager-guard.png";
@@ -44,8 +31,6 @@ type BuildingMeta = {
   type: CityBuildingType;
   name: string;
   role: string;
-  img: string;
-  baseSize: number;
   icon: React.ReactNode;
   cost: { food: number; wood: number; gold: number; iron: number };
   walkTarget?: boolean;
@@ -53,20 +38,21 @@ type BuildingMeta = {
 };
 
 const BUILDING_META: Record<CityBuildingType, BuildingMeta> = {
-  castle: { type: "castle", name: "القصر", role: "مركز المملكة", img: bCastle, baseSize: 270, icon: <Crown className="w-4 h-4" />, cost: { food: 900, wood: 1200, gold: 1800, iron: 600 }, walkTarget: true, unique: true },
-  barracks: { type: "barracks", name: "الثكنة", role: "تدريب الجيش", img: bBarracks, baseSize: 160, icon: <Swords className="w-4 h-4" />, cost: { food: 450, wood: 600, gold: 750, iron: 220 }, walkTarget: true },
-  workshop: { type: "workshop", name: "الحدادة", role: "العتاد والأسلحة", img: bWorkshop, baseSize: 170, icon: <Hammer className="w-4 h-4" />, cost: { food: 350, wood: 800, gold: 600, iron: 400 }, walkTarget: true },
-  farm: { type: "farm", name: "المزرعة", role: "إنتاج الطعام", img: bFarm, baseSize: 170, icon: <Wheat className="w-4 h-4" />, cost: { food: 120, wood: 340, gold: 250, iron: 60 }, walkTarget: true },
-  mine: { type: "mine", name: "المنجم", role: "ذهب وحديد", img: bMine, baseSize: 170, icon: <Coins className="w-4 h-4" />, cost: { food: 240, wood: 420, gold: 530, iron: 150 }, walkTarget: true },
-  wheat: { type: "wheat", name: "حقل قمح", role: "زيادة الطعام", img: bWheat, baseSize: 150, icon: <Wheat className="w-4 h-4" />, cost: { food: 90, wood: 260, gold: 180, iron: 40 }, walkTarget: true },
-  hospital: { type: "hospital", name: "خيمة علاج", role: "استشفاء الجنود", img: bHospital, baseSize: 160, icon: <Shield className="w-4 h-4" />, cost: { food: 260, wood: 360, gold: 460, iron: 120 }, walkTarget: true },
-  tower: { type: "tower", name: "برج مراقبة", role: "الدفاع والرؤية", img: bTower, baseSize: 120, icon: <Shield className="w-4 h-4" />, cost: { food: 180, wood: 220, gold: 380, iron: 260 }, walkTarget: true },
-  wall: { type: "wall", name: "سور", role: "تحصين المدينة", img: bWall, baseSize: 155, icon: <Shield className="w-4 h-4" />, cost: { food: 80, wood: 180, gold: 220, iron: 140 } },
-  market: { type: "market", name: "السوق", role: "دخل وازدحام", img: bMarket, baseSize: 190, icon: <Coins className="w-4 h-4" />, cost: { food: 240, wood: 430, gold: 700, iron: 90 }, walkTarget: true },
-  mosque: { type: "mosque", name: "المسجد", role: "هيبة المدينة", img: bMosque, baseSize: 180, icon: <Crown className="w-4 h-4" />, cost: { food: 220, wood: 380, gold: 660, iron: 100 }, walkTarget: true, unique: true },
-  house: { type: "house", name: "بيت سكان", role: "حيوية المدينة", img: bHouse, baseSize: 140, icon: <Users className="w-4 h-4" />, cost: { food: 100, wood: 220, gold: 170, iron: 30 }, walkTarget: true },
-  well: { type: "well", name: "بئر", role: "ماء وزراعة", img: bWell, baseSize: 135, icon: <TreePine className="w-4 h-4" />, cost: { food: 110, wood: 250, gold: 210, iron: 70 }, walkTarget: true, unique: true },
+  castle: { type: "castle", name: "القصر", role: "مركز المملكة", icon: <Crown className="w-4 h-4" />, cost: { food: 900, wood: 1200, gold: 1800, iron: 600 }, walkTarget: true, unique: true },
+  barracks: { type: "barracks", name: "الثكنة", role: "تدريب الجيش", icon: <Swords className="w-4 h-4" />, cost: { food: 450, wood: 600, gold: 750, iron: 220 }, walkTarget: true },
+  workshop: { type: "workshop", name: "الحدادة", role: "العتاد والأسلحة", icon: <Hammer className="w-4 h-4" />, cost: { food: 350, wood: 800, gold: 600, iron: 400 }, walkTarget: true },
+  farm: { type: "farm", name: "المزرعة", role: "إنتاج الطعام", icon: <Wheat className="w-4 h-4" />, cost: { food: 120, wood: 340, gold: 250, iron: 60 }, walkTarget: true },
+  mine: { type: "mine", name: "المنجم", role: "ذهب وحديد", icon: <Coins className="w-4 h-4" />, cost: { food: 240, wood: 420, gold: 530, iron: 150 }, walkTarget: true },
+  wheat: { type: "wheat", name: "حقل قمح", role: "زيادة الطعام", icon: <Wheat className="w-4 h-4" />, cost: { food: 90, wood: 260, gold: 180, iron: 40 }, walkTarget: true },
+  hospital: { type: "hospital", name: "خيمة علاج", role: "استشفاء الجنود", icon: <Shield className="w-4 h-4" />, cost: { food: 260, wood: 360, gold: 460, iron: 120 }, walkTarget: true },
+  tower: { type: "tower", name: "برج مراقبة", role: "الدفاع والرؤية", icon: <Shield className="w-4 h-4" />, cost: { food: 180, wood: 220, gold: 380, iron: 260 }, walkTarget: true },
+  wall: { type: "wall", name: "سور", role: "تحصين المدينة", icon: <Shield className="w-4 h-4" />, cost: { food: 80, wood: 180, gold: 220, iron: 140 } },
+  market: { type: "market", name: "السوق", role: "دخل وازدحام", icon: <Coins className="w-4 h-4" />, cost: { food: 240, wood: 430, gold: 700, iron: 90 }, walkTarget: true },
+  mosque: { type: "mosque", name: "المسجد", role: "هيبة المدينة", icon: <Crown className="w-4 h-4" />, cost: { food: 220, wood: 380, gold: 660, iron: 100 }, walkTarget: true, unique: true },
+  house: { type: "house", name: "بيت سكان", role: "حيوية المدينة", icon: <Users className="w-4 h-4" />, cost: { food: 100, wood: 220, gold: 170, iron: 30 }, walkTarget: true },
+  well: { type: "well", name: "بئر", role: "ماء وزراعة", icon: <TreePine className="w-4 h-4" />, cost: { food: 110, wood: 250, gold: 210, iron: 70 }, walkTarget: true, unique: true },
 };
+
 
 const BUILDABLE_TYPES: CityBuildingType[] = [
   "farm",
@@ -337,9 +323,11 @@ export function CityScreen() {
 
   state.cityBuildings.forEach((building) => {
     const meta = BUILDING_META[building.type];
-    const scale = building.type === "castle" ? castleScale(building.level) : 1 + (building.level - 1) * 0.06;
-    const size = meta.baseSize * zoom * scale;
-    const glow = building.type === "castle" && building.level >= 10;
+    const isSelected = selectedId === building.id;
+    const isCastle = building.type === "castle";
+    const scale = isCastle ? castleScale(building.level) : 1;
+    const hotspot = (isCastle ? 130 : 78) * zoom * scale;
+    const glow = isCastle && building.level >= 10;
     entities.push({
       key: building.id,
       y: building.y,
@@ -347,24 +335,32 @@ export function CityScreen() {
         <div
           onPointerDown={(e) => onPointerDown(e, building.id)}
           onClick={() => !editMode && setSelectedId(building.id)}
-          className={`absolute cursor-pointer ${editMode ? "ring-2 ring-[var(--color-gold)]/70 rounded-xl" : ""}`}
-          style={{ left: `${building.x}%`, top: `${building.y}%`, width: size, height: size, transform: "translate(-50%,-100%)", zIndex: Math.round(building.y * 10) }}
+          className="absolute cursor-pointer group"
+          style={{ left: `${building.x}%`, top: `${building.y}%`, width: hotspot, height: hotspot, transform: "translate(-50%,-50%)", zIndex: Math.round(building.y * 10) }}
         >
-          <img
-            src={meta.img}
-            alt={meta.name}
-            draggable={false}
-            className="w-full h-full object-contain"
-            style={{ filter: glow ? "drop-shadow(0 0 20px rgba(255,205,84,0.4)) drop-shadow(0 10px 18px rgba(0,0,0,0.5))" : "drop-shadow(0 10px 16px rgba(0,0,0,0.5))" }}
+          <div
+            className={`absolute inset-0 rounded-full transition-all ${editMode ? "ring-2 ring-[var(--color-gold)]" : isSelected ? "ring-2 ring-[var(--color-gold)]" : "ring-1 ring-[var(--color-gold)]/0 group-hover:ring-[var(--color-gold)]/60"}`}
+            style={{
+              background: isSelected || editMode
+                ? "radial-gradient(circle, rgba(255,205,84,0.28) 0%, rgba(255,205,84,0.05) 60%, transparent 75%)"
+                : glow
+                ? "radial-gradient(circle, rgba(255,205,84,0.18) 0%, transparent 70%)"
+                : "transparent",
+            }}
           />
-          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/88 border border-[var(--color-gold)]/70 whitespace-nowrap text-[10px]">
+          <div
+            className="absolute left-1/2 -translate-x-1/2 -top-2 px-2 py-0.5 rounded-full bg-black/88 border border-[var(--color-gold)]/70 whitespace-nowrap text-[10px] flex items-center gap-1 shadow-lg"
+            style={{ boxShadow: glow ? "0 0 12px rgba(255,205,84,0.55)" : undefined }}
+          >
+            <span className="text-[var(--color-gold)]">{meta.icon}</span>
             <span className="gold-text font-bold">{meta.name}</span>
-            <span className="text-[var(--color-gold)] mr-1">Lv.{building.level}</span>
+            <span className="text-[var(--color-gold)]">Lv.{building.level}</span>
           </div>
         </div>
       ),
     });
   });
+
 
   villagers.forEach((v) => {
     if (v.phase === "inside") return;

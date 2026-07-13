@@ -58,22 +58,22 @@ export type GameState = {
 };
 
 const DEFAULT_CITY_BUILDINGS: CityBuildingInstance[] = [
-  { id: "castle-1", type: "castle", x: 48, y: 42, level: 8 },
-  { id: "barracks-1", type: "barracks", x: 26, y: 54, level: 5 },
-  { id: "workshop-1", type: "workshop", x: 67, y: 53, level: 3 },
-  { id: "farm-1", type: "farm", x: 22, y: 73, level: 6 },
-  { id: "mine-1", type: "mine", x: 72, y: 72, level: 4 },
-  { id: "wheat-1", type: "wheat", x: 34, y: 72, level: 2 },
-  { id: "hospital-1", type: "hospital", x: 44, y: 67, level: 1 },
-  { id: "tower-1", type: "tower", x: 14, y: 29, level: 1 },
-  { id: "tower-2", type: "tower", x: 82, y: 32, level: 1 },
-  { id: "wall-1", type: "wall", x: 18, y: 41, level: 1 },
-  { id: "wall-2", type: "wall", x: 80, y: 46, level: 1 },
-  { id: "market-1", type: "market", x: 54, y: 61, level: 1 },
-  { id: "mosque-1", type: "mosque", x: 59, y: 33, level: 1 },
-  { id: "house-1", type: "house", x: 39, y: 57, level: 1 },
-  { id: "house-2", type: "house", x: 58, y: 77, level: 1 },
-  { id: "well-1", type: "well", x: 46, y: 76, level: 1 },
+  { id: "castle-1", type: "castle", x: 48, y: 30, level: 8 },
+  { id: "mosque-1", type: "mosque", x: 68, y: 22, level: 1 },
+  { id: "barracks-1", type: "barracks", x: 84, y: 22, level: 5 },
+  { id: "market-1", type: "market", x: 26, y: 42, level: 1 },
+  { id: "house-1", type: "house", x: 14, y: 32, level: 1 },
+  { id: "house-2", type: "house", x: 78, y: 46, level: 1 },
+  { id: "hospital-1", type: "hospital", x: 55, y: 62, level: 1 },
+  { id: "workshop-1", type: "workshop", x: 42, y: 74, level: 3 },
+  { id: "farm-1", type: "farm", x: 68, y: 58, level: 6 },
+  { id: "wheat-1", type: "wheat", x: 84, y: 70, level: 2 },
+  { id: "mine-1", type: "mine", x: 9, y: 78, level: 4 },
+  { id: "well-1", type: "well", x: 48, y: 55, level: 1 },
+  { id: "tower-1", type: "tower", x: 20, y: 14, level: 1 },
+  { id: "tower-2", type: "tower", x: 90, y: 58, level: 1 },
+  { id: "wall-1", type: "wall", x: 8, y: 55, level: 1 },
+  { id: "wall-2", type: "wall", x: 92, y: 38, level: 1 },
 ];
 
 const DEFAULT_STATE: GameState = {
@@ -89,7 +89,7 @@ const DEFAULT_STATE: GameState = {
   wins: 0,
 };
 
-const KEY = "sultan_game_v2";
+const KEY = "sultan_game_v3";
 
 function makeId(type: CityBuildingType, i: number) {
   return `${type}-${i}`;
