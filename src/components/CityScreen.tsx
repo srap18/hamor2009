@@ -91,11 +91,11 @@ function useVillagers(positions: PosMap, count = 7) {
         targetKey: key,
         tx: posRef.current[key].x,
         ty: posRef.current[key].y - 2,
-        speed: 0.08 + Math.random() * 0.06,
+        speed: 0.12 + Math.random() * 0.08,
         dir: 1,
         phase: "walking",
         phaseUntil: 0,
-        size: 44 + Math.floor(Math.random() * 14),
+        size: 26 + Math.floor(Math.random() * 8),
       } as Villager;
     });
   }
@@ -254,23 +254,32 @@ export function CityScreen() {
       y: v.y,
       key: `v-${v.id}`,
       el: (
-        <img
-          src={v.sprite}
-          alt=""
-          draggable={false}
-          className="absolute pointer-events-none select-none drop-shadow-[0_6px_6px_rgba(0,0,0,0.6)]"
-          style={{
-            left: `${v.x}%`,
-            top: `${v.y}%`,
-            height: v.size,
-            width: "auto",
-            transform: `translate(-50%,-100%) scaleX(${v.dir})`,
-            animation: "march 0.5s ease-in-out infinite",
-          }}
-        />
+        <div
+          className="absolute pointer-events-none select-none"
+          style={{ left: `${v.x}%`, top: `${v.y}%`, transform: "translate(-50%,-100%)" }}
+        >
+          {/* ground shadow */}
+          <div
+            className="absolute left-1/2 -translate-x-1/2 rounded-[50%] bg-black/45 blur-[2px]"
+            style={{ bottom: -2, width: v.size * 0.7, height: v.size * 0.18 }}
+          />
+          <img
+            src={v.sprite}
+            alt=""
+            draggable={false}
+            style={{
+              height: v.size,
+              width: "auto",
+              transform: `scaleX(${v.dir})`,
+              filter: "brightness(0.9) saturate(1.05) drop-shadow(0 2px 2px rgba(0,0,0,0.55))",
+            }}
+          />
+        </div>
       ),
     });
   });
+
+
 
   allEntities.sort((a, b) => a.y - b.y);
 
