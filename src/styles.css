@@ -45,6 +45,10 @@
   --animate-float-up: floatUp 1s ease-out forwards;
   --animate-torch: torch 1.2s ease-in-out infinite;
   --animate-shimmer: shimmer 3s linear infinite;
+  --animate-breathe: breathe 2.6s ease-in-out infinite;
+  --animate-prowl: prowl 3.4s ease-in-out infinite;
+  --animate-slither: slither 2.2s ease-in-out infinite;
+  --animate-hover-drift: hoverDrift 4s ease-in-out infinite;
 
   @keyframes march {
     0%, 100% { transform: translateY(0) rotate(-1deg); }
