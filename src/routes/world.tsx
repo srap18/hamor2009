@@ -130,7 +130,15 @@ function WorldScreen() {
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    setPan({ x: el.clientWidth / 2 - 0.5 * MAP_W * 0.9, y: el.clientHeight / 2 - 0.5 * MAP_H * 0.9 });
+    const z = 0.9;
+    const cx = (me.x / WORLD) * MAP_W;
+    const cy = (me.y / WORLD) * MAP_H;
+    setZoom(z);
+    setPan({
+      x: Math.min(0, Math.max(el.clientWidth - MAP_W * z, el.clientWidth / 2 - cx * z)),
+      y: Math.min(0, Math.max(el.clientHeight - MAP_H * z, el.clientHeight / 2 - cy * z)),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // animation ticker
