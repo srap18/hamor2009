@@ -583,6 +583,18 @@ function WorldScreen() {
           viewport={viewportRef.current}
           onClick={centerOnMe}
         />
+
+        {/* Floating chat ticker */}
+        <ChatTicker />
+
+        {/* Quick Zina button */}
+        <Link
+          to="/zina"
+          className="absolute top-14 right-2 z-20 flex flex-col items-center bg-black/75 border border-[var(--color-gold)]/70 rounded-lg px-2 py-1 text-[10px] text-[var(--color-gold)] font-bold"
+        >
+          <span className="text-base leading-none">🎨</span>
+          <span>زينة</span>
+        </Link>
       </div>
 
       {/* Selected info card */}
