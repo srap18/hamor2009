@@ -130,7 +130,15 @@ function WorldScreen() {
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    setPan({ x: el.clientWidth / 2 - 0.5 * MAP_W * 0.9, y: el.clientHeight / 2 - 0.5 * MAP_H * 0.9 });
+    const z = 0.9;
+    const cx = (me.x / WORLD) * MAP_W;
+    const cy = (me.y / WORLD) * MAP_H;
+    setZoom(z);
+    setPan({
+      x: Math.min(0, Math.max(el.clientWidth - MAP_W * z, el.clientWidth / 2 - cx * z)),
+      y: Math.min(0, Math.max(el.clientHeight - MAP_H * z, el.clientHeight / 2 - cy * z)),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // animation ticker
@@ -141,7 +149,42 @@ function WorldScreen() {
   }, [marches.length]);
 
   const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number; moved: boolean } | null>(null);
-  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const pinchRef = useRef<{ dist: number; zoom: number; cx: number; cy: number } | null>(null);
+
+  function clampPan(p: { x: number; y: number }, z: number) {
+    const el = viewportRef.current;
+    if (!el) return p;
+    const vw = el.clientWidth;
+    const vh = el.clientHeight;
+    const mw = MAP_W * z;
+    const mh = MAP_H * z;
+    // ensure at least the viewport is covered by map — never let it go fully off
+    const minX = Math.min(0, vw - mw);
+    const maxX = 0;
+    const minY = Math.min(0, vh - mh);
+    const maxY = 0;
+    return {
+      x: Math.max(minX, Math.min(maxX, p.x)),
+      y: Math.max(minY, Math.min(maxY, p.y)),
+    };
+  }
+
+  // Zoom around a fixed anchor point (viewport-local px) — keeps the world point under the anchor stable.
+  function zoomAround(newZoom: number, ax?: number, ay?: number) {
+    const el = viewportRef.current;
+    if (!el) return;
+    const anchorX = ax ?? el.clientWidth / 2;
+    const anchorY = ay ?? el.clientHeight / 2;
+    const clamped = Math.max(0.35, Math.min(2.2, newZoom));
+    setPan((prev) => {
+      const worldX = (anchorX - prev.x) / zoom;
+      const worldY = (anchorY - prev.y) / zoom;
+      const nx = anchorX - worldX * clamped;
+      const ny = anchorY - worldY * clamped;
+      return clampPan({ x: nx, y: ny }, clamped);
+    });
+    setZoom(clamped);
+  }
 
   function onPointerDown(e: React.PointerEvent) {
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -152,25 +195,35 @@ function WorldScreen() {
     if (!d) return;
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
-    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
-    setPan({ x: d.panX + dx, y: d.panY + dy });
+    if (Math.abs(dx) + Math.abs(dy) > 5) d.moved = true;
+    setPan(clampPan({ x: d.panX + dx, y: d.panY + dy }, zoom));
   }
   function onPointerUp() { dragRef.current = null; }
   function onWheel(e: React.WheelEvent) {
-    setZoom((z) => Math.max(0.3, Math.min(2.2, z * (e.deltaY > 0 ? 0.9 : 1.1))));
+    const rect = viewportRef.current?.getBoundingClientRect();
+    const ax = rect ? e.clientX - rect.left : undefined;
+    const ay = rect ? e.clientY - rect.top : undefined;
+    zoomAround(zoom * (e.deltaY > 0 ? 0.94 : 1.06), ax, ay);
   }
   function onTouchStart(e: React.TouchEvent) {
     if (e.touches.length === 2) {
+      const rect = viewportRef.current?.getBoundingClientRect();
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
-      pinchRef.current = { dist: Math.hypot(dx, dy), zoom };
+      const cx = rect ? (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left : 0;
+      const cy = rect ? (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top : 0;
+      pinchRef.current = { dist: Math.hypot(dx, dy), zoom, cx, cy };
+      dragRef.current = null;
     }
   }
   function onTouchMove(e: React.TouchEvent) {
     if (e.touches.length === 2 && pinchRef.current) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
-      setZoom(Math.max(0.3, Math.min(2.2, pinchRef.current.zoom * (Math.hypot(dx, dy) / pinchRef.current.dist))));
+      const scale = Math.hypot(dx, dy) / pinchRef.current.dist;
+      // dampen pinch sensitivity
+      const target = pinchRef.current.zoom * (1 + (scale - 1) * 0.7);
+      zoomAround(target, pinchRef.current.cx, pinchRef.current.cy);
     }
   }
   function onTouchEnd() { pinchRef.current = null; }
@@ -178,12 +231,15 @@ function WorldScreen() {
   const centerOnMe = useCallback(() => {
     const el = viewportRef.current;
     if (!el) return;
-    const z = 1;
-    setZoom(z);
+    const z = Math.max(0.9, zoom);
     const cx = (me.x / WORLD) * MAP_W;
     const cy = (me.y / WORLD) * MAP_H;
-    setPan({ x: el.clientWidth / 2 - cx * z, y: el.clientHeight / 2 - cy * z });
-  }, [me]);
+    setZoom(z);
+    setPan(clampPan({ x: el.clientWidth / 2 - cx * z, y: el.clientHeight / 2 - cy * z }, z));
+    setSelected(null);
+    setAttackPanel(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, zoom]);
 
   function launchAttack(target: Entity, chosen: { soldiers: number; archers: number; cavalry: number }) {
     const total = chosen.soldiers + chosen.archers + chosen.cavalry;
@@ -505,10 +561,10 @@ function WorldScreen() {
 
         {/* Zoom controls */}
         <div className="absolute bottom-3 right-2 flex flex-col gap-1 z-10">
-          <button onClick={() => setZoom((z) => Math.min(2.2, z * 1.2))} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
+          <button onClick={() => zoomAround(zoom * 1.15)} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
             <Plus className="w-4 h-4" />
           </button>
-          <button onClick={() => setZoom((z) => Math.max(0.3, z * 0.83))} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
+          <button onClick={() => zoomAround(zoom * 0.87)} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
             <Minus className="w-4 h-4" />
           </button>
           <button onClick={centerOnMe} className="w-9 h-9 rounded-full bg-gradient-to-b from-yellow-500 to-orange-800 border-2 border-white flex items-center justify-center text-black text-[10px] font-bold">
