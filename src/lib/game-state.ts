@@ -116,7 +116,7 @@ function normalize(parsed: Partial<GameState>): GameState {
     buildings: mergedBuildings,
     cityBuildings:
       parsed.cityBuildings?.length
-        ? parsed.cityBuildings.map((b, i) => ({ id: b.id ?? makeId(b.type, i + 1), level: b.level ?? 1, ...b }))
+        ? parsed.cityBuildings.map((b, i) => ({ ...b, id: b.id ?? makeId(b.type, i + 1), level: b.level ?? 1 }))
         : legacyCity(mergedBuildings),
   };
   return merged;
