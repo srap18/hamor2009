@@ -89,7 +89,7 @@ const DEFAULT_STATE: GameState = {
   wins: 0,
 };
 
-const KEY = "sultan_game_v2";
+const KEY = "sultan_game_v3";
 
 function makeId(type: CityBuildingType, i: number) {
   return `${type}-${i}`;
