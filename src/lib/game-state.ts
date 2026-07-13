@@ -121,6 +121,8 @@ function normalize(parsed: Partial<GameState>): GameState {
     resources: { ...DEFAULT_STATE.resources, ...(parsed.resources ?? {}) },
     army: { ...DEFAULT_STATE.army, ...(parsed.army ?? {}) },
     buildings: mergedBuildings,
+    zina: { ...DEFAULT_STATE.zina, ...(parsed.zina ?? {}) },
+    ownedZina: Array.from(new Set([...(DEFAULT_STATE.ownedZina), ...(parsed.ownedZina ?? [])])),
     cityBuildings:
       parsed.cityBuildings?.length
         ? parsed.cityBuildings.map((b, i) => ({ ...b, id: b.id ?? makeId(b.type, i + 1), level: b.level ?? 1 }))
