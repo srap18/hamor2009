@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ZinaRouteImport } from './routes/zina'
 import { Route as WorldRouteImport } from './routes/world'
 import { Route as HeroRouteImport } from './routes/hero'
 import { Route as BattleRouteImport } from './routes/battle'
@@ -16,6 +17,11 @@ import { Route as BagRouteImport } from './routes/bag'
 import { Route as ArmyRouteImport } from './routes/army'
 import { Route as IndexRouteImport } from './routes/index'
 
+const ZinaRoute = ZinaRouteImport.update({
+  id: '/zina',
+  path: '/zina',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorldRoute = WorldRouteImport.update({
   id: '/world',
   path: '/world',
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/battle': typeof BattleRoute
   '/hero': typeof HeroRoute
   '/world': typeof WorldRoute
+  '/zina': typeof ZinaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/battle': typeof BattleRoute
   '/hero': typeof HeroRoute
   '/world': typeof WorldRoute
+  '/zina': typeof ZinaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +79,22 @@ export interface FileRoutesById {
   '/battle': typeof BattleRoute
   '/hero': typeof HeroRoute
   '/world': typeof WorldRoute
+  '/zina': typeof ZinaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world'
+  fullPaths: '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world' | '/zina'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world'
-  id: '__root__' | '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world'
+  to: '/' | '/army' | '/bag' | '/battle' | '/hero' | '/world' | '/zina'
+  id:
+    | '__root__'
+    | '/'
+    | '/army'
+    | '/bag'
+    | '/battle'
+    | '/hero'
+    | '/world'
+    | '/zina'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -87,10 +104,18 @@ export interface RootRouteChildren {
   BattleRoute: typeof BattleRoute
   HeroRoute: typeof HeroRoute
   WorldRoute: typeof WorldRoute
+  ZinaRoute: typeof ZinaRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/zina': {
+      id: '/zina'
+      path: '/zina'
+      fullPath: '/zina'
+      preLoaderRoute: typeof ZinaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/world': {
       id: '/world'
       path: '/world'
@@ -143,6 +168,7 @@ const rootRouteChildren: RootRouteChildren = {
   BattleRoute: BattleRoute,
   HeroRoute: HeroRoute,
   WorldRoute: WorldRoute,
+  ZinaRoute: ZinaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
