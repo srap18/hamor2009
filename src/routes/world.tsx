@@ -320,14 +320,14 @@ function WorldScreen() {
             height: MAP_H,
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             backgroundImage: `url(${worldBg})`,
-            backgroundSize: "800px 800px",
-            backgroundRepeat: "repeat",
-            filter: "saturate(1.05)",
+            backgroundSize: "100% 100%",
+            backgroundRepeat: "no-repeat",
+            filter: "saturate(1.08) contrast(1.02)",
           }}
         >
-          {/* subtle grid */}
-          <div className="absolute inset-0 pointer-events-none opacity-20" style={{
-            backgroundImage: "repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 200px), repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 1px, transparent 1px 200px)",
+          {/* soft vignette to blend edges */}
+          <div className="absolute inset-0 pointer-events-none" style={{
+            background: "radial-gradient(ellipse at center, transparent 55%, rgba(20,10,0,.45) 100%)",
           }} />
 
           {filtered.map((e) => {
@@ -335,15 +335,51 @@ function WorldScreen() {
             const top = (e.y / WORLD) * MAP_H;
             if (e.kind === "monster") {
               const size = 110 * e.scale;
+              const isSerpent = e.sprite === mSerpent;
+              const animCls = isSerpent ? "animate-slither" : "animate-prowl";
+              // stagger animation start per monster so they don't move in sync
+              const delay = ((parseInt(e.id.replace(/\D/g, "")) || 0) % 17) * 0.13;
               return (
                 <button
                   key={e.id}
                   onClick={(ev) => { ev.stopPropagation(); if (!dragRef.current?.moved) setSelected(e); }}
-                  className="absolute flex flex-col items-center"
-                  style={{ left, top, transform: "translate(-50%,-90%)", width: size }}
+                  className="absolute flex flex-col items-center animate-hover-drift"
+                  style={{ left, top, transform: "translate(-50%,-90%)", width: size, animationDelay: `${delay}s` }}
                 >
-                  <img src={e.sprite} alt="" draggable={false} style={{ width: size, height: size, filter: "drop-shadow(0 6px 4px rgba(0,0,0,.55))" }} />
-                  <div className="-mt-3 flex items-center gap-1">
+                  {/* aura pulse */}
+                  <div
+                    className="absolute rounded-full pointer-events-none"
+                    style={{
+                      width: size * 0.9,
+                      height: size * 0.28,
+                      bottom: 18,
+                      background: isSerpent
+                        ? "radial-gradient(ellipse, rgba(140,255,180,.35), transparent 70%)"
+                        : "radial-gradient(ellipse, rgba(255,120,60,.35), transparent 70%)",
+                      filter: "blur(4px)",
+                      animation: `breathe 2.6s ease-in-out infinite`,
+                      animationDelay: `${delay}s`,
+                    }}
+                  />
+                  {/* ground shadow */}
+                  <div
+                    className="absolute rounded-full bg-black/50 blur-md pointer-events-none"
+                    style={{ width: size * 0.55, height: 10, bottom: 10 }}
+                  />
+                  <img
+                    src={e.sprite}
+                    alt=""
+                    draggable={false}
+                    className={animCls}
+                    style={{
+                      width: size,
+                      height: size,
+                      filter: "drop-shadow(0 6px 4px rgba(0,0,0,.55))",
+                      transformOrigin: "50% 90%",
+                      animationDelay: `${delay}s`,
+                    }}
+                  />
+                  <div className="-mt-3 flex items-center gap-1 relative z-10">
                     <span className="w-5 h-5 rounded-full bg-black/85 border border-[var(--color-gold)] text-[10px] font-bold flex items-center justify-center text-parchment">{e.level}</span>
                     <span className="text-[10px] bg-black/70 text-parchment px-1.5 rounded whitespace-nowrap">{e.name}</span>
                   </div>

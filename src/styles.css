@@ -45,6 +45,10 @@
   --animate-float-up: floatUp 1s ease-out forwards;
   --animate-torch: torch 1.2s ease-in-out infinite;
   --animate-shimmer: shimmer 3s linear infinite;
+  --animate-breathe: breathe 2.6s ease-in-out infinite;
+  --animate-prowl: prowl 3.4s ease-in-out infinite;
+  --animate-slither: slither 2.2s ease-in-out infinite;
+  --animate-hover-drift: hoverDrift 4s ease-in-out infinite;
 
   @keyframes march {
     0%, 100% { transform: translateY(0) rotate(-1deg); }
@@ -79,6 +83,22 @@
   @keyframes shimmer {
     0% { background-position: -200% 0; }
     100% { background-position: 200% 0; }
+  }
+  @keyframes breathe {
+    0%,100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.05) translateY(-2px); }
+  }
+  @keyframes prowl {
+    0%,100% { transform: translateX(0) rotate(-1.5deg); }
+    50% { transform: translateX(4px) rotate(1.5deg); }
+  }
+  @keyframes slither {
+    0%,100% { transform: rotate(-4deg) scaleX(1); }
+    50% { transform: rotate(4deg) scaleX(1.03); }
+  }
+  @keyframes hoverDrift {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
   }
 }
 
