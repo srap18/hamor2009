@@ -524,7 +524,8 @@ function WorldScreen() {
 
         {/* Minimap */}
         <div className="absolute top-2 right-2 w-32 h-24 rounded border-2 border-[var(--color-gold)]/70 overflow-hidden shadow-lg bg-black/70">
-          <div className="w-full h-full relative" style={{ backgroundImage: `url(${worldBg})`, backgroundSize: "cover" }}>
+          <div className="w-full h-full relative bg-gradient-to-br from-[#e8c47a] via-[#d4a45a] to-[#a87a3c]">
+
             {/* view rect */}
             {viewportRef.current && (
               <div
