@@ -2,13 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useGame, fmt, type GameState } from "@/lib/game-state";
 import { Crown, Users, Swords, Zap, Shield, Plus, Minus, ChevronRight, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import worldBg from "@/assets/world-bg.jpg";
 import mSerpent from "@/assets/m-serpent.png";
 import mWolf from "@/assets/m-wolf.png";
 import mCastle from "@/assets/m-castle.png";
 import soldierImg from "@/assets/soldier-right.png";
 import horsemanImg from "@/assets/soldier-left.png";
 import archerImg from "@/assets/archer-right.png";
+import { WorldMapSVG } from "@/components/WorldMapSVG";
 
 export const Route = createFileRoute("/world")({
   head: () => ({
