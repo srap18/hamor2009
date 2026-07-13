@@ -128,18 +128,16 @@ function WorldScreen() {
   const [, forceTick] = useState(0);
 
   useEffect(() => {
+    if (!hydrated) return;
     const el = viewportRef.current;
-    if (!el) return;
+    if (!el || el.clientWidth === 0) return;
     const z = 0.9;
     const cx = (me.x / WORLD) * MAP_W;
     const cy = (me.y / WORLD) * MAP_H;
     setZoom(z);
-    setPan({
-      x: Math.min(0, Math.max(el.clientWidth - MAP_W * z, el.clientWidth / 2 - cx * z)),
-      y: Math.min(0, Math.max(el.clientHeight - MAP_H * z, el.clientHeight / 2 - cy * z)),
-    });
+    setPan(clampPan({ x: el.clientWidth / 2 - cx * z, y: el.clientHeight / 2 - cy * z }, z));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hydrated]);
 
   // animation ticker
   useEffect(() => {
