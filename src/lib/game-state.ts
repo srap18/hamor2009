@@ -44,6 +44,9 @@ export type CityBuildingInstance = {
   level: number;
 };
 
+export type ZinaCategory = "castle" | "banner" | "march" | "frame";
+export type ZinaEquipped = { castle: string; banner: string; march: string; frame: string };
+
 export type GameState = {
   resources: Resources;
   army: Army;
@@ -55,6 +58,8 @@ export type GameState = {
   lastTick: number;
   chapter: number;
   wins: number;
+  zina: ZinaEquipped;
+  ownedZina: string[];
 };
 
 const DEFAULT_CITY_BUILDINGS: CityBuildingInstance[] = [
@@ -87,6 +92,8 @@ const DEFAULT_STATE: GameState = {
   lastTick: Date.now(),
   chapter: 2,
   wins: 0,
+  zina: { castle: "default", banner: "default", march: "default", frame: "default" },
+  ownedZina: ["default"],
 };
 
 const KEY = "sultan_game_v3";
@@ -114,6 +121,8 @@ function normalize(parsed: Partial<GameState>): GameState {
     resources: { ...DEFAULT_STATE.resources, ...(parsed.resources ?? {}) },
     army: { ...DEFAULT_STATE.army, ...(parsed.army ?? {}) },
     buildings: mergedBuildings,
+    zina: { ...DEFAULT_STATE.zina, ...(parsed.zina ?? {}) },
+    ownedZina: Array.from(new Set([...(DEFAULT_STATE.ownedZina), ...(parsed.ownedZina ?? [])])),
     cityBuildings:
       parsed.cityBuildings?.length
         ? parsed.cityBuildings.map((b, i) => ({ ...b, id: b.id ?? makeId(b.type, i + 1), level: b.level ?? 1 }))
