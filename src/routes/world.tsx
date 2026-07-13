@@ -820,3 +820,32 @@ function CastlePointer({
   );
 }
 
+const CHAT_MSGS = [
+  { tag: "SVIP10", user: "Wert", txt: "التحالف (Xxx) نتظر(Xxx) قام بتفعيل مكافأة الـ..." },
+  { tag: "SVIP8",  user: "Nour", txt: "من عنده تحالف قوي في السيرفر؟" },
+  { tag: "VIP6",   user: "سلطان", txt: "هجمنا على قلعة المومياء وكسبنا 200K ذهب 🏆" },
+  { tag: "SVIP12", user: "Malek", txt: "بيع كنز نادر — راسلوني على الخاص" },
+  { tag: "VIP4",   user: "ريّان", txt: "تجمّع تحالف الفجر الساعة 10 مساءً" },
+  { tag: "SVIP9",  user: "Zaid",  txt: "مبروك للفائز بكأس الموسم 🏆🏆" },
+];
+
+function ChatTicker() {
+  return (
+    <div className="absolute bottom-2 left-2 right-2 z-20 h-8 overflow-hidden rounded-full border border-[var(--color-gold)]/50 bg-black/70 flex items-center px-2 text-[11px] pointer-events-none">
+      <span className="mr-2 text-lg">💬</span>
+      <div className="flex-1 overflow-hidden">
+        <div className="whitespace-nowrap animate-[shimmer_45s_linear_infinite] flex gap-8" style={{ animation: "chatScroll 40s linear infinite" }}>
+          {[...CHAT_MSGS, ...CHAT_MSGS].map((m, i) => (
+            <span key={i} className="inline-flex items-center gap-1">
+              <span className="text-amber-300 font-bold">{m.tag}</span>
+              <span className="text-[var(--color-gold)]">({m.user})</span>
+              <span className="text-parchment/85">{m.txt}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <style>{`@keyframes chatScroll { from { transform: translateX(100%);} to { transform: translateX(-100%);} }`}</style>
+    </div>
+  );
+}
+
