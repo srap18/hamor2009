@@ -484,6 +484,15 @@ function WorldScreen() {
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/80 border border-[var(--color-gold)]/60 rounded-full px-3 py-1 text-[11px] font-bold flex items-center gap-2">
           <span>الحجم: {(zoom * 100).toFixed(0)}%</span>
         </div>
+
+        {/* Castle pointer arrow (like the "448 KM" compass in reference) */}
+        <CastlePointer
+          me={me}
+          pan={pan}
+          zoom={zoom}
+          viewport={viewportRef.current}
+          onClick={centerOnMe}
+        />
       </div>
 
       {/* Selected info card */}
