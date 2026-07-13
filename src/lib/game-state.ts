@@ -92,6 +92,8 @@ const DEFAULT_STATE: GameState = {
   lastTick: Date.now(),
   chapter: 2,
   wins: 0,
+  zina: { castle: "default", banner: "default", march: "default", frame: "default" },
+  ownedZina: ["default"],
 };
 
 const KEY = "sultan_game_v3";
