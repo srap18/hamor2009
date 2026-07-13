@@ -129,13 +129,21 @@ function WorldScreen() {
 
   useEffect(() => {
     if (!hydrated) return;
-    const el = viewportRef.current;
-    if (!el || el.clientWidth === 0) return;
-    const z = 0.9;
-    const cx = (me.x / WORLD) * MAP_W;
-    const cy = (me.y / WORLD) * MAP_H;
-    setZoom(z);
-    setPan(clampPan({ x: el.clientWidth / 2 - cx * z, y: el.clientHeight / 2 - cy * z }, z));
+    let raf = 0;
+    const tryInit = () => {
+      const el = viewportRef.current;
+      if (!el || el.clientWidth === 0 || el.clientHeight === 0) {
+        raf = requestAnimationFrame(tryInit);
+        return;
+      }
+      const z = 1.4;
+      const cx = (me.x / WORLD) * MAP_W;
+      const cy = (me.y / WORLD) * MAP_H;
+      setZoom(z);
+      setPan(clampPan({ x: el.clientWidth / 2 - cx * z, y: el.clientHeight / 2 - cy * z }, z));
+    };
+    tryInit();
+    return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
 
@@ -229,15 +237,15 @@ function WorldScreen() {
   const centerOnMe = useCallback(() => {
     const el = viewportRef.current;
     if (!el) return;
-    const z = Math.max(0.9, zoom);
+    const z = 1.8;
     const cx = (me.x / WORLD) * MAP_W;
     const cy = (me.y / WORLD) * MAP_H;
     setZoom(z);
     setPan(clampPan({ x: el.clientWidth / 2 - cx * z, y: el.clientHeight / 2 - cy * z }, z));
-    setSelected(null);
+    setSelected(me);
     setAttackPanel(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, zoom]);
+  }, [me]);
 
   function launchAttack(target: Entity, chosen: { soldiers: number; archers: number; cavalry: number }) {
     const total = chosen.soldiers + chosen.archers + chosen.cavalry;
