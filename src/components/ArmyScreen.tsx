@@ -64,7 +64,7 @@ export function ArmyScreen() {
       <div className="p-3 grid grid-cols-3 gap-2">
         {totals.map((t) => (
           <div key={t.k} className="ornate-frame rounded-lg p-2 text-center">
-            <img src={TRAIN[t.k].img} alt="" className="w-14 h-14 mx-auto object-contain" />
+            <img src={TRAIN[t.k].img} alt="" className={`w-14 h-14 mx-auto object-contain ${t.k === "cavalry" ? "animate-gallop" : "animate-march"}`} />
             <div className="text-xs text-muted-foreground">{TRAIN[t.k].name}</div>
             <div className="gold-text text-lg font-bold">{fmt(t.count)}</div>
           </div>
