@@ -640,3 +640,81 @@ function NavBtn({ to, icon, label, active, highlight }: { to: string; icon: Reac
     </Link>
   );
 }
+
+function CastlePointer({
+  me, pan, zoom, viewport, onClick,
+}: {
+  me: Entity;
+  pan: { x: number; y: number };
+  zoom: number;
+  viewport: HTMLDivElement | null;
+  onClick: () => void;
+}) {
+  if (!viewport) return null;
+  const vw = viewport.clientWidth;
+  const vh = viewport.clientHeight;
+  // castle position in screen coords (within viewport)
+  const sx = pan.x + (me.x / WORLD) * MAP_W * zoom;
+  const sy = pan.y + (me.y / WORLD) * MAP_H * zoom;
+
+  // viewport center in world units — for KM distance
+  const centerWorldX = (-pan.x + vw / 2) / zoom / MAP_W * WORLD;
+  const centerWorldY = (-pan.y + vh / 2) / zoom / MAP_H * WORLD;
+  const distWorld = Math.hypot(me.x - centerWorldX, me.y - centerWorldY);
+  const km = Math.round(distWorld * 0.55); // scale to feel like KM
+
+  const onScreen = sx >= 40 && sx <= vw - 40 && sy >= 40 && sy <= vh - 40;
+  if (onScreen) return null;
+
+  // clamp to edge of viewport with padding
+  const pad = 64;
+  const cx = vw / 2;
+  const cy = vh / 2;
+  const dx = sx - cx;
+  const dy = sy - cy;
+  const angle = Math.atan2(dy, dx);
+  // find edge intersection
+  const halfW = vw / 2 - pad;
+  const halfH = vh / 2 - pad;
+  const tX = halfW / Math.abs(Math.cos(angle) || 0.0001);
+  const tY = halfH / Math.abs(Math.sin(angle) || 0.0001);
+  const t = Math.min(tX, tY);
+  const ex = cx + Math.cos(angle) * t;
+  const ey = cy + Math.sin(angle) * t;
+  const rot = (angle * 180) / Math.PI;
+
+  return (
+    <button
+      onClick={onClick}
+      className="absolute z-20 flex flex-col items-center animate-fade-in"
+      style={{ left: ex, top: ey, transform: "translate(-50%,-50%)" }}
+    >
+      <div
+        className="w-14 h-14 rounded-full bg-gradient-to-b from-yellow-500 to-orange-900 border-2 border-[var(--color-gold)] shadow-[0_0_18px_rgba(255,200,60,.7)] flex items-center justify-center relative"
+      >
+        {/* rotating arrow */}
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          style={{ transform: `rotate(${rot}deg)` }}
+        >
+          <div
+            className="w-0 h-0 absolute"
+            style={{
+              right: -6,
+              borderTop: "10px solid transparent",
+              borderBottom: "10px solid transparent",
+              borderLeft: "14px solid #ffd76a",
+              filter: "drop-shadow(0 0 4px rgba(255,200,60,.9))",
+            }}
+          />
+        </div>
+        {/* castle icon */}
+        <span className="text-2xl leading-none">🏰</span>
+      </div>
+      <div className="mt-1 px-2 py-0.5 rounded bg-black/85 border border-[var(--color-gold)]/70 text-[10px] font-bold text-[var(--color-gold)] whitespace-nowrap">
+        {km} KM
+      </div>
+    </button>
+  );
+}
+
