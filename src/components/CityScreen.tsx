@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import cityBg from "@/assets/city-bg.jpg";
+import bCastle from "@/assets/b-castle.png";
+import bBarracks from "@/assets/b-barracks.png";
+import bWorkshop from "@/assets/b-workshop.png";
+import bFarm from "@/assets/b-farm.png";
+import bMine from "@/assets/b-mine.png";
+import vMan from "@/assets/villager-man.png";
+import vWoman from "@/assets/villager-woman.png";
+import vGuard from "@/assets/villager-guard.png";
 import { useGame, fmt, type GameState } from "@/lib/game-state";
 import { Link } from "@tanstack/react-router";
 import { Coins, Wheat, TreePine, Hammer, Crown, Swords, Shield, Users, Zap, Move } from "lucide-react";
@@ -10,190 +18,128 @@ type BuildingSpec = {
   key: BuildingKey;
   name: string;
   role: string;
-  icon: React.ReactNode;
-  x: number; // percent
-  y: number;
-  render: (level: number) => React.ReactNode;
+  img: string;
+  size: number; // width in px
+  x: number;    // percent center
+  y: number;    // percent bottom of building
+  doorY: number; // percent offset from top for door
 };
 
-/* ---------- Building visuals (each unique) ---------- */
-
-function Castle({ level }: { level: number }) {
-  return (
-    <div className="relative flex flex-col items-center pointer-events-none select-none">
-      <div className="flex items-end">
-        <Tower h={38} />
-        <div className="relative -mx-1">
-          <div className="w-14 h-10 bg-gradient-to-b from-[#c9a15a] to-[#6a4a1e] border-2 border-[#3a2410] rounded-t-md" />
-          <div className="absolute top-0 left-0 right-0 h-2 flex justify-around">
-            <span className="w-1.5 h-2 bg-[#3a2410]" />
-            <span className="w-1.5 h-2 bg-[#3a2410]" />
-            <span className="w-1.5 h-2 bg-[#3a2410]" />
-          </div>
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-5 bg-[#2a1808] rounded-t-md" />
-        </div>
-        <Tower h={38} />
-      </div>
-      <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-red-600 text-lg">🚩</span>
-      <span className="text-[10px] gold-text font-bold mt-0.5 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">القصر · {level}</span>
-    </div>
-  );
-}
-function Tower({ h }: { h: number }) {
-  return (
-    <div className="relative w-6 flex flex-col items-center">
-      <div className="w-0 h-0 border-l-[10px] border-r-[10px] border-b-[10px] border-l-transparent border-r-transparent border-b-red-700" />
-      <div style={{ height: h }} className="w-6 bg-gradient-to-b from-[#b48a4a] to-[#5a3d16] border-2 border-[#3a2410] rounded-t-sm" />
-    </div>
-  );
-}
-
-function Barracks({ level }: { level: number }) {
-  return (
-    <div className="relative flex flex-col items-center pointer-events-none select-none">
-      <div className="relative">
-        <div className="w-0 h-0 border-l-[26px] border-r-[26px] border-b-[18px] border-l-transparent border-r-transparent border-b-[#8a1a1a]" />
-        <div className="w-[52px] h-6 bg-gradient-to-b from-[#c2a06a] to-[#6a4a1e] border-2 border-[#3a2410]" />
-        <span className="absolute left-1/2 -translate-x-1/2 -top-6 text-lg">⚔️</span>
-      </div>
-      <span className="text-[10px] gold-text font-bold drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">الثكنة · {level}</span>
-    </div>
-  );
-}
-
-function Workshop({ level }: { level: number }) {
-  return (
-    <div className="relative flex flex-col items-center pointer-events-none select-none">
-      <div className="relative">
-        <div className="w-12 h-3 bg-[#5a3d16]" />
-        <div className="w-14 h-8 -ml-1 bg-gradient-to-b from-[#a67c48] to-[#4a2f10] border-2 border-[#3a2410] flex items-center justify-center">
-          <Hammer className="w-4 h-4 text-orange-300" />
-        </div>
-        <span className="absolute -top-3 right-0 w-2 h-4 bg-[#5a3d16]" />
-        <span className="absolute -top-6 right-0 w-2 h-2 rounded-full bg-orange-400 animate-torch" />
-      </div>
-      <span className="text-[10px] gold-text font-bold drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">الحدادة · {level}</span>
-    </div>
-  );
-}
-
-function Farm({ level }: { level: number }) {
-  return (
-    <div className="relative flex flex-col items-center pointer-events-none select-none">
-      <div className="relative">
-        <div className="w-0 h-0 border-l-[24px] border-r-[24px] border-b-[14px] border-l-transparent border-r-transparent border-b-[#7a5a2a]" />
-        <div className="w-12 h-6 bg-gradient-to-b from-[#c9a15a] to-[#8a6a2a] border-2 border-[#3a2410]" />
-        <div className="absolute -bottom-2 -left-3 flex gap-0.5">
-          <span className="text-sm">🌾</span><span className="text-sm">🌾</span><span className="text-sm">🌾</span>
-        </div>
-        <div className="absolute -bottom-2 -right-3 flex gap-0.5">
-          <span className="text-sm">🌾</span><span className="text-sm">🌾</span>
-        </div>
-      </div>
-      <span className="text-[10px] gold-text font-bold mt-2 drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">المزرعة · {level}</span>
-    </div>
-  );
-}
-
-function Mine({ level }: { level: number }) {
-  return (
-    <div className="relative flex flex-col items-center pointer-events-none select-none">
-      <div className="relative w-14 h-10">
-        <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-[#4a3a2a] to-[#1a0f08] rounded-t-full border-2 border-[#2a1808]" />
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-0 w-5 h-6 bg-black rounded-t-full" />
-        <span className="absolute -top-1 right-0 text-base">⛏️</span>
-        <span className="absolute bottom-1 left-1 text-[10px]">💰</span>
-      </div>
-      <span className="text-[10px] gold-text font-bold drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]">المنجم · {level}</span>
-    </div>
-  );
-}
-
 const BUILDINGS: BuildingSpec[] = [
-  { key: "castle",   name: "القصر",         role: "قوة الملك",    icon: <Crown className="w-4 h-4" />,   x: 50, y: 30, render: (l) => <Castle level={l} /> },
-  { key: "barracks", name: "الثكنة",         role: "تدريب الجيش",  icon: <Swords className="w-4 h-4" />,  x: 20, y: 52, render: (l) => <Barracks level={l} /> },
-  { key: "workshop", name: "ورشة الحدادة",   role: "خشب وأسلحة",    icon: <Hammer className="w-4 h-4" />,  x: 80, y: 52, render: (l) => <Workshop level={l} /> },
-  { key: "farm",     name: "المزرعة",        role: "طعام للجنود",  icon: <Wheat className="w-4 h-4" />,   x: 28, y: 78, render: (l) => <Farm level={l} /> },
-  { key: "mine",     name: "المنجم",         role: "ذهب وحديد",     icon: <Coins className="w-4 h-4" />,   x: 72, y: 78, render: (l) => <Mine level={l} /> },
+  { key: "castle",   name: "القصر",       role: "قوة الملك",   img: bCastle,   size: 200, x: 50, y: 46, doorY: 0.85 },
+  { key: "barracks", name: "الثكنة",       role: "تدريب الجيش", img: bBarracks, size: 130, x: 18, y: 62, doorY: 0.80 },
+  { key: "workshop", name: "الحدادة",      role: "خشب وأسلحة",  img: bWorkshop, size: 140, x: 82, y: 62, doorY: 0.82 },
+  { key: "farm",     name: "المزرعة",      role: "طعام للجنود", img: bFarm,     size: 130, x: 26, y: 88, doorY: 0.80 },
+  { key: "mine",     name: "المنجم",       role: "ذهب وحديد",    img: bMine,     size: 140, x: 74, y: 88, doorY: 0.85 },
 ];
 
 const UPGRADE_COST = (lvl: number) => ({
   food: 200 * lvl, wood: 250 * lvl, gold: 400 * lvl, iron: 150 * lvl,
 });
 
-const POS_KEY = "sultan_positions_v1";
+const POS_KEY = "sultan_positions_v2";
 type PosMap = Record<BuildingKey, { x: number; y: number }>;
-
 function loadPositions(): PosMap {
-  const fallback = Object.fromEntries(BUILDINGS.map((b) => [b.key, { x: b.x, y: b.y }])) as PosMap;
-  if (typeof window === "undefined") return fallback;
+  const fb = Object.fromEntries(BUILDINGS.map((b) => [b.key, { x: b.x, y: b.y }])) as PosMap;
+  if (typeof window === "undefined") return fb;
   try {
     const raw = localStorage.getItem(POS_KEY);
-    if (!raw) return fallback;
-    return { ...fallback, ...JSON.parse(raw) };
-  } catch { return fallback; }
+    if (!raw) return fb;
+    return { ...fb, ...JSON.parse(raw) };
+  } catch { return fb; }
 }
 
-/* ---------- Villagers (walking sprites) ---------- */
+/* ---------- Villagers walking + entering buildings ---------- */
 
+type Phase = "walking" | "entering" | "inside" | "leaving";
 type Villager = {
   id: number;
-  emoji: string;
-  x: number; // percent
-  y: number;
-  tx: number;
-  ty: number;
+  sprite: string;
+  x: number; y: number;
+  targetKey: BuildingKey;
+  tx: number; ty: number;
   speed: number;
   dir: 1 | -1;
+  phase: Phase;
+  phaseUntil: number;
+  size: number;
 };
 
-function useVillagers(count = 8) {
-  const [tick, setTick] = useState(0);
+function useVillagers(positions: PosMap, count = 7) {
+  const sprites = [vMan, vWoman, vGuard];
+  const [, force] = useState(0);
   const ref = useRef<Villager[]>([]);
+  const posRef = useRef(positions);
+  posRef.current = positions;
+
+  const doorOf = (key: BuildingKey) => {
+    const b = BUILDINGS.find((x) => x.key === key)!;
+    const p = posRef.current[key];
+    return { x: p.x, y: p.y - 1 }; // approx door location (bottom center of building)
+    // small offset already in placement
+    void b;
+  };
+
   if (ref.current.length === 0) {
-    const pool = ["🧑‍🌾", "👨‍🌾", "👩‍🌾", "🧕", "👷", "🧙", "🐐", "🐎", "🐕"];
     ref.current = Array.from({ length: count }, (_, i) => {
-      const x = 10 + Math.random() * 80;
-      const y = 40 + Math.random() * 45;
+      const key = BUILDINGS[i % BUILDINGS.length].key;
+      const d = { x: 20 + Math.random() * 60, y: 55 + Math.random() * 30 };
       return {
         id: i,
-        emoji: pool[i % pool.length],
-        x, y,
-        tx: 10 + Math.random() * 80,
-        ty: 40 + Math.random() * 45,
-        speed: 0.05 + Math.random() * 0.08,
-        dir: Math.random() > 0.5 ? 1 : -1,
-      };
+        sprite: sprites[i % sprites.length],
+        x: d.x, y: d.y,
+        targetKey: key,
+        tx: posRef.current[key].x,
+        ty: posRef.current[key].y - 2,
+        speed: 0.08 + Math.random() * 0.06,
+        dir: 1,
+        phase: "walking",
+        phaseUntil: 0,
+        size: 44 + Math.floor(Math.random() * 14),
+      } as Villager;
     });
   }
+
   useEffect(() => {
     let raf = 0;
     const step = () => {
+      const now = performance.now();
       ref.current = ref.current.map((v) => {
+        if (v.phase === "inside") {
+          if (now >= v.phaseUntil) {
+            // come back out
+            const d = doorOf(v.targetKey);
+            const nextKey = BUILDINGS[(BUILDINGS.findIndex((b) => b.key === v.targetKey) + 1 + Math.floor(Math.random() * (BUILDINGS.length - 1))) % BUILDINGS.length].key;
+            const nd = posRef.current[nextKey];
+            return { ...v, phase: "leaving", x: d.x, y: d.y, tx: nd.x, ty: nd.y - 2, targetKey: nextKey, phaseUntil: 0 };
+          }
+          return v;
+        }
         const dx = v.tx - v.x;
         const dy = v.ty - v.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 0.6) {
-          return {
-            ...v,
-            tx: 10 + Math.random() * 80,
-            ty: 40 + Math.random() * 45,
-          };
+        if (dist < 0.8) {
+          if (v.phase === "walking" || v.phase === "leaving") {
+            // arrived at building -> enter
+            return { ...v, phase: "inside", phaseUntil: now + 1500 + Math.random() * 2000 };
+          }
         }
         const nx = v.x + (dx / dist) * v.speed;
         const ny = v.y + (dy / dist) * v.speed;
-        return { ...v, x: nx, y: ny, dir: dx >= 0 ? 1 : -1 };
+        return { ...v, x: nx, y: ny, dir: dx >= 0 ? 1 : -1, phase: v.phase === "leaving" ? "walking" : v.phase };
       });
-      setTick((t) => (t + 1) % 1_000_000);
+      force((t) => (t + 1) % 1_000_000);
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   return ref.current;
 }
 
-/* ---------- Main screen ---------- */
+/* ---------- Main ---------- */
 
 export function CityScreen() {
   const { state, update, rates, hydrated } = useGame();
@@ -203,7 +149,7 @@ export function CityScreen() {
   const [editMode, setEditMode] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ key: BuildingKey; offX: number; offY: number } | null>(null);
-  const villagers = useVillagers(9);
+  const villagers = useVillagers(positions, 8);
 
   useEffect(() => {
     if (typeof window !== "undefined") localStorage.setItem(POS_KEY, JSON.stringify(positions));
@@ -241,6 +187,7 @@ export function CityScreen() {
 
   function onPointerDown(e: React.PointerEvent, key: BuildingKey) {
     if (!editMode) return;
+    e.stopPropagation();
     const rect = mapRef.current?.getBoundingClientRect();
     if (!rect) return;
     const px = ((e.clientX - rect.left) / rect.width) * 100;
@@ -255,13 +202,77 @@ export function CityScreen() {
     const px = ((e.clientX - rect.left) / rect.width) * 100;
     const py = ((e.clientY - rect.top) / rect.height) * 100;
     const { key, offX, offY } = dragRef.current;
-    const nx = Math.max(6, Math.min(94, px - offX));
-    const ny = Math.max(15, Math.min(92, py - offY));
+    const nx = Math.max(8, Math.min(92, px - offX));
+    const ny = Math.max(28, Math.min(95, py - offY));
     setPositions((p) => ({ ...p, [key]: { x: nx, y: ny } }));
   }
   function onPointerUp() { dragRef.current = null; }
 
   if (!hydrated) return <div className="min-h-screen bg-background" />;
+
+  // sort villagers/buildings by y for correct depth stacking
+  const allEntities: Array<{ y: number; el: React.ReactNode; key: string }> = [];
+
+  BUILDINGS.forEach((b) => {
+    const pos = positions[b.key];
+    const lvl = state.buildings[b.key];
+    allEntities.push({
+      y: pos.y,
+      key: `b-${b.key}`,
+      el: (
+        <div
+          onPointerDown={(e) => onPointerDown(e, b.key)}
+          onClick={() => { if (!editMode) setSelected(b.key); }}
+          className={`absolute cursor-pointer group ${editMode ? "ring-2 ring-[var(--color-gold)] rounded-lg animate-pulse" : ""}`}
+          style={{
+            left: `${pos.x}%`,
+            top: `${pos.y}%`,
+            width: b.size,
+            height: b.size,
+            transform: "translate(-50%,-100%)",
+            touchAction: "none",
+          }}
+        >
+          <img
+            src={b.img}
+            alt={b.name}
+            className="w-full h-full object-contain drop-shadow-[0_10px_10px_rgba(0,0,0,0.55)] transition-transform group-hover:-translate-y-1"
+            draggable={false}
+          />
+          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/85 border border-[var(--color-gold)]/70 text-[10px] whitespace-nowrap">
+            <span className="gold-text font-bold">{b.name}</span>
+            <span className="text-[var(--color-gold)]">Lv.{lvl}</span>
+          </div>
+        </div>
+      ),
+    });
+  });
+
+  villagers.forEach((v) => {
+    if (v.phase === "inside") return;
+    allEntities.push({
+      y: v.y,
+      key: `v-${v.id}`,
+      el: (
+        <img
+          src={v.sprite}
+          alt=""
+          draggable={false}
+          className="absolute pointer-events-none select-none drop-shadow-[0_6px_6px_rgba(0,0,0,0.6)]"
+          style={{
+            left: `${v.x}%`,
+            top: `${v.y}%`,
+            height: v.size,
+            width: "auto",
+            transform: `translate(-50%,-100%) scaleX(${v.dir})`,
+            animation: "march 0.5s ease-in-out infinite",
+          }}
+        />
+      ),
+    });
+  });
+
+  allEntities.sort((a, b) => a.y - b.y);
 
   return (
     <div className="min-h-screen relative overflow-hidden bg-background">
@@ -270,63 +281,29 @@ export function CityScreen() {
       <div
         ref={mapRef}
         className="relative w-full touch-none"
-        style={{ height: "calc(100vh - 220px)", minHeight: 420 }}
+        style={{ height: "calc(100vh - 220px)", minHeight: 480 }}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <img src={cityBg} alt="مدينة السلطنة" className="absolute inset-0 w-full h-full object-cover" style={{ filter: "brightness(0.9) saturate(1.1)" }} />
+        <img src={cityBg} alt="مدينة السلطنة" className="absolute inset-0 w-full h-full object-cover" style={{ filter: "brightness(0.92) saturate(1.05)" }} />
         <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%)" }} />
 
-        {/* Edit toggle */}
         <button
           onClick={() => setEditMode((v) => !v)}
-          className={`absolute top-2 left-2 z-30 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 ${editMode ? "bg-[var(--color-gold)] text-black border-black" : "bg-black/70 text-[var(--color-gold)] border-[var(--color-gold)]"}`}
+          className={`absolute top-2 left-2 z-40 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1 ${editMode ? "bg-[var(--color-gold)] text-black border-black" : "bg-black/70 text-[var(--color-gold)] border-[var(--color-gold)]"}`}
         >
           <Move className="w-3 h-3" />
-          {editMode ? "تم الترتيب" : "تحريك المباني"}
+          {editMode ? "تم" : "تحريك"}
         </button>
 
-        {/* Villagers */}
-        {villagers.map((v) => (
-          <span
-            key={v.id}
-            className="absolute pointer-events-none select-none text-lg drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]"
-            style={{
-              left: `${v.x}%`,
-              top: `${v.y}%`,
-              transform: `translate(-50%,-50%) scaleX(${v.dir}) translateY(var(--bob,0px))`,
-              animation: "march 0.45s ease-in-out infinite",
-              zIndex: 5,
-            }}
-          >
-            {v.emoji}
-          </span>
+        {allEntities.map((e) => (
+          <div key={e.key} style={{ position: "absolute", inset: 0 }}>{e.el}</div>
         ))}
-
-        {/* Buildings */}
-        {BUILDINGS.map((b) => {
-          const pos = positions[b.key];
-          return (
-            <div
-              key={b.key}
-              onPointerDown={(e) => onPointerDown(e, b.key)}
-              onClick={() => { if (!editMode) setSelected(b.key); }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer ${editMode ? "ring-2 ring-[var(--color-gold)] ring-offset-2 ring-offset-black/50 rounded-md animate-pulse" : ""}`}
-              style={{ left: `${pos.x}%`, top: `${pos.y}%`, zIndex: 10, touchAction: "none" }}
-            >
-              {b.render(state.buildings[b.key])}
-            </div>
-          );
-        })}
-
-        {/* Torches near castle */}
-        <span className="absolute w-3 h-3 rounded-full bg-orange-400 animate-torch pointer-events-none" style={{ left: "48%", top: "34%" }} />
-        <span className="absolute w-2 h-2 rounded-full bg-orange-300 animate-torch pointer-events-none" style={{ left: "52%", top: "34%", animationDelay: "0.4s" }} />
       </div>
 
       {sel && !editMode && (
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-[180px] w-[92%] max-w-md ornate-frame rounded-xl p-4 z-30 animate-scale-in">
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-[180px] w-[92%] max-w-md ornate-frame rounded-xl p-4 z-40 animate-scale-in">
           <div className="flex items-center justify-between mb-2">
             <div>
               <h3 className="text-xl gold-text font-bold">{sel.name}</h3>
