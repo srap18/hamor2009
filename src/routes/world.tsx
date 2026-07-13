@@ -553,10 +553,10 @@ function WorldScreen() {
 
         {/* Zoom controls */}
         <div className="absolute bottom-3 right-2 flex flex-col gap-1 z-10">
-          <button onClick={() => setZoom((z) => Math.min(2.2, z * 1.2))} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
+          <button onClick={() => zoomAround(zoom * 1.15)} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
             <Plus className="w-4 h-4" />
           </button>
-          <button onClick={() => setZoom((z) => Math.max(0.3, z * 0.83))} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
+          <button onClick={() => zoomAround(zoom * 0.87)} className="w-9 h-9 rounded-full bg-black/80 border border-[var(--color-gold)]/70 flex items-center justify-center text-[var(--color-gold)]">
             <Minus className="w-4 h-4" />
           </button>
           <button onClick={centerOnMe} className="w-9 h-9 rounded-full bg-gradient-to-b from-yellow-500 to-orange-800 border-2 border-white flex items-center justify-center text-black text-[10px] font-bold">
