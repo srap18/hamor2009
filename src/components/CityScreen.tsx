@@ -91,11 +91,11 @@ function useVillagers(positions: PosMap, count = 7) {
         targetKey: key,
         tx: posRef.current[key].x,
         ty: posRef.current[key].y - 2,
-        speed: 0.08 + Math.random() * 0.06,
+        speed: 0.12 + Math.random() * 0.08,
         dir: 1,
         phase: "walking",
         phaseUntil: 0,
-        size: 44 + Math.floor(Math.random() * 14),
+        size: 26 + Math.floor(Math.random() * 8),
       } as Villager;
     });
   }
