@@ -86,27 +86,55 @@ type Villager = {
   phaseUntil: number;
 };
 
+// Walkable waypoints along the cobblestone paths in the painting (avoid buildings).
+const WAYPOINTS: Array<{ x: number; y: number }> = [
+  { x: 48, y: 42 }, // main plaza in front of palace
+  { x: 48, y: 48 }, // south of plaza
+  { x: 40, y: 47 }, // path west
+  { x: 33, y: 48 }, // toward market
+  { x: 55, y: 50 }, // path east
+  { x: 60, y: 55 }, // toward farm
+  { x: 66, y: 60 }, // farm entry
+  { x: 55, y: 63 }, // hospital area
+  { x: 48, y: 65 }, // south path
+  { x: 45, y: 70 }, // workshop entry
+  { x: 40, y: 60 }, // mid-south
+  { x: 30, y: 55 }, // market south
+  { x: 22, y: 45 }, // market west
+  { x: 58, y: 38 }, // toward mosque
+  { x: 70, y: 45 }, // between houses right
+  { x: 20, y: 40 }, // house left
+];
+
+function nearestWaypoint(x: number, y: number) {
+  let best = WAYPOINTS[0];
+  let bd = Infinity;
+  for (const w of WAYPOINTS) {
+    const d = Math.hypot(w.x - x, w.y - y);
+    if (d < bd) { bd = d; best = w; }
+  }
+  return best;
+}
+
 function useVillagers(cityBuildings: CityBuildingInstance[]) {
-  const targets = cityBuildings.filter((b) => BUILDING_META[b.type].walkTarget);
   const ref = useRef<Villager[]>([]);
   const [, force] = useState(0);
-  const targetsRef = useRef(targets);
-  targetsRef.current = targets;
 
   if (ref.current.length === 0) {
     const sprites = [vMan, vWoman, vGuard];
-    ref.current = Array.from({ length: 10 }, (_, i) => {
-      const target = targets[i % Math.max(1, targets.length)] ?? cityBuildings[0];
+    ref.current = Array.from({ length: 8 }, (_, i) => {
+      const start = WAYPOINTS[i % WAYPOINTS.length];
+      const target = WAYPOINTS[(i + 3) % WAYPOINTS.length];
       return {
         id: i,
         sprite: sprites[i % sprites.length],
-        x: 15 + Math.random() * 70,
-        y: 22 + Math.random() * 62,
-        tx: target?.x ?? 50,
-        ty: target?.y ?? 55,
+        x: start.x,
+        y: start.y,
+        tx: target.x,
+        ty: target.y,
         dir: 1,
-        speed: 0.016 + Math.random() * 0.01,
-        targetId: target?.id ?? "castle-1",
+        speed: 0.014 + Math.random() * 0.008,
+        targetId: `wp-${(i + 3) % WAYPOINTS.length}`,
         phase: "walking",
         phaseUntil: 0,
       };
@@ -115,25 +143,32 @@ function useVillagers(cityBuildings: CityBuildingInstance[]) {
 
   useEffect(() => {
     let raf = 0;
-    const chooseTarget = (exclude?: string) => {
-      const pool = targetsRef.current.filter((b) => b.id !== exclude);
-      return pool[Math.floor(Math.random() * pool.length)] ?? targetsRef.current[0];
+    const pickNext = (curX: number, curY: number) => {
+      // pick a random waypoint that's not the current one
+      const near = nearestWaypoint(curX, curY);
+      let next = WAYPOINTS[Math.floor(Math.random() * WAYPOINTS.length)];
+      let tries = 0;
+      while ((next.x === near.x && next.y === near.y) && tries < 5) {
+        next = WAYPOINTS[Math.floor(Math.random() * WAYPOINTS.length)];
+        tries++;
+      }
+      return next;
     };
     const step = () => {
       const now = performance.now();
       ref.current = ref.current.map((v) => {
         if (v.phase === "inside") {
           if (now >= v.phaseUntil) {
-            const next = chooseTarget(v.targetId);
-            return { ...v, phase: "walking", targetId: next.id, tx: next.x, ty: next.y };
+            const next = pickNext(v.x, v.y);
+            return { ...v, phase: "walking", tx: next.x, ty: next.y };
           }
           return v;
         }
         const dx = v.tx - v.x;
         const dy = v.ty - v.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 0.55) {
-          return { ...v, phase: "inside", phaseUntil: now + 1600 + Math.random() * 2600 };
+        if (dist < 0.5) {
+          return { ...v, phase: "inside", phaseUntil: now + 900 + Math.random() * 1800 };
         }
         return {
           ...v,
@@ -149,8 +184,11 @@ function useVillagers(cityBuildings: CityBuildingInstance[]) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  // suppress unused param warning
+  void cityBuildings;
   return ref.current;
 }
+
 
 function upgradeCost(b: CityBuildingInstance) {
   const base = BUILDING_META[b.type].cost;
