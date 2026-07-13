@@ -82,16 +82,21 @@ export function BattleScreen() {
     // Allies (right side, facing left)... wait — we're RTL. Let's say ally starts LEFT going right toward enemy on right.
     // Actually to match Arabic feel let's do ally on right going LEFT. Use side sign accordingly.
     // Simpler: ally at x=15 marching right; enemy at x=85 marching left.
-    let n = 0;
+    // spread y widely across battlefield, jitter x slightly
+    const laneY = (i: number, count: number) => {
+      const H = 260; // total vertical spread px
+      const step = count > 1 ? H / (count - 1) : 0;
+      return -H / 2 + step * i + (Math.random() - 0.5) * 12;
+    };
+
     for (let i = 0; i < selCount.soldier; i++) {
-      arr.push(makeUnit("soldier", "ally", 12 + (i % 3) * 3, -40 + Math.floor(i / 3) * 40));
-      n++;
+      arr.push(makeUnit("soldier", "ally", 14 + (i % 2) * 3, laneY(i, selCount.soldier)));
     }
     for (let i = 0; i < selCount.archer; i++) {
-      arr.push(makeUnit("archer", "ally", 4 + (i % 2) * 3, -30 + Math.floor(i / 2) * 45));
+      arr.push(makeUnit("archer", "ally", 5 + (i % 2) * 2, laneY(i, selCount.archer)));
     }
     for (let i = 0; i < selCount.cavalry; i++) {
-      arr.push(makeUnit("cavalry", "ally", 18 + (i % 2) * 4, -20 + Math.floor(i / 2) * 55));
+      arr.push(makeUnit("cavalry", "ally", 22 + (i % 2) * 3, laneY(i, selCount.cavalry)));
     }
 
     // Enemy composition scales with player wins
@@ -99,9 +104,9 @@ export function BattleScreen() {
     const eSoldier = 8 + w * 2;
     const eArcher = 5 + w;
     const eCav = 3 + Math.floor(w / 2);
-    for (let i = 0; i < eSoldier; i++) arr.push(makeUnit("soldier", "enemy", 88 - (i % 3) * 3, -40 + Math.floor(i / 3) * 40));
-    for (let i = 0; i < eArcher; i++) arr.push(makeUnit("archer", "enemy", 96 - (i % 2) * 3, -30 + Math.floor(i / 2) * 45));
-    for (let i = 0; i < eCav; i++) arr.push(makeUnit("cavalry", "enemy", 82 - (i % 2) * 4, -20 + Math.floor(i / 2) * 55));
+    for (let i = 0; i < eSoldier; i++) arr.push(makeUnit("soldier", "enemy", 86 - (i % 2) * 3, laneY(i, eSoldier)));
+    for (let i = 0; i < eArcher; i++) arr.push(makeUnit("archer", "enemy", 95 - (i % 2) * 2, laneY(i, eArcher)));
+    for (let i = 0; i < eCav; i++) arr.push(makeUnit("cavalry", "enemy", 78 - (i % 2) * 3, laneY(i, eCav)));
 
     setUnits(arr);
     setArrows([]);
