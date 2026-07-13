@@ -9,10 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WorldRouteImport } from './routes/world'
+import { Route as HeroRouteImport } from './routes/hero'
 import { Route as BattleRouteImport } from './routes/battle'
 import { Route as ArmyRouteImport } from './routes/army'
 import { Route as IndexRouteImport } from './routes/index'
 
+const WorldRoute = WorldRouteImport.update({
+  id: '/world',
+  path: '/world',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeroRoute = HeroRouteImport.update({
+  id: '/hero',
+  path: '/hero',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BattleRoute = BattleRouteImport.update({
   id: '/battle',
   path: '/battle',
@@ -33,34 +45,56 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/army': typeof ArmyRoute
   '/battle': typeof BattleRoute
+  '/hero': typeof HeroRoute
+  '/world': typeof WorldRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/army': typeof ArmyRoute
   '/battle': typeof BattleRoute
+  '/hero': typeof HeroRoute
+  '/world': typeof WorldRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/army': typeof ArmyRoute
   '/battle': typeof BattleRoute
+  '/hero': typeof HeroRoute
+  '/world': typeof WorldRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/army' | '/battle'
+  fullPaths: '/' | '/army' | '/battle' | '/hero' | '/world'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/army' | '/battle'
-  id: '__root__' | '/' | '/army' | '/battle'
+  to: '/' | '/army' | '/battle' | '/hero' | '/world'
+  id: '__root__' | '/' | '/army' | '/battle' | '/hero' | '/world'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArmyRoute: typeof ArmyRoute
   BattleRoute: typeof BattleRoute
+  HeroRoute: typeof HeroRoute
+  WorldRoute: typeof WorldRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/world': {
+      id: '/world'
+      path: '/world'
+      fullPath: '/world'
+      preLoaderRoute: typeof WorldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hero': {
+      id: '/hero'
+      path: '/hero'
+      fullPath: '/hero'
+      preLoaderRoute: typeof HeroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/battle': {
       id: '/battle'
       path: '/battle'
@@ -89,6 +123,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArmyRoute: ArmyRoute,
   BattleRoute: BattleRoute,
+  HeroRoute: HeroRoute,
+  WorldRoute: WorldRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

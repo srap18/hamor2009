@@ -388,18 +388,20 @@ export function CityScreen() {
       <TopHUD state={state} totalPower={totalPower} />
 
       <div className="relative" style={{ height: "calc(100vh - 250px)", minHeight: 480 }}>
-        <div ref={scrollRef} className="absolute inset-0 overflow-auto overscroll-contain" dir="ltr">
+        <div ref={scrollRef} className="absolute inset-0 overflow-auto overscroll-contain" dir="ltr" style={{ WebkitOverflowScrolling: "touch" }}>
           <div
             ref={sceneRef}
-            className="relative touch-none"
-            style={{ width: sceneWidth, height: sceneHeight }}
+            className="relative"
+            style={{ width: sceneWidth, height: sceneHeight, touchAction: editMode ? "none" : "pan-x pan-y" }}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           >
-            <img src={cityBg} alt="ساحة القلعة من الداخل" className="absolute inset-0 w-full h-full object-cover" />
+            <img src={cityBg} alt="ساحة القلعة من الداخل" className="absolute inset-0 w-full h-full object-cover pointer-events-none" draggable={false} />
             <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.28) 100%)" }} />
-            {entities.map((entity) => entity.el)}
+            {entities.map((entity) => (
+              <div key={entity.key} className="contents">{entity.el}</div>
+            ))}
           </div>
         </div>
 
