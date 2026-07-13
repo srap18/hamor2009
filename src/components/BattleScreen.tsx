@@ -121,7 +121,7 @@ export function BattleScreen() {
         cavalry: Math.max(0, s.army.cavalry - selCount.cavalry),
       },
     }));
-    void n;
+    
   }, [selCount, state.wins, update]);
 
   // Battle loop
