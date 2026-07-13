@@ -320,14 +320,14 @@ function WorldScreen() {
             height: MAP_H,
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             backgroundImage: `url(${worldBg})`,
-            backgroundSize: "800px 800px",
-            backgroundRepeat: "repeat",
-            filter: "saturate(1.05)",
+            backgroundSize: "100% 100%",
+            backgroundRepeat: "no-repeat",
+            filter: "saturate(1.08) contrast(1.02)",
           }}
         >
-          {/* subtle grid */}
-          <div className="absolute inset-0 pointer-events-none opacity-20" style={{
-            backgroundImage: "repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 200px), repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 1px, transparent 1px 200px)",
+          {/* soft vignette to blend edges */}
+          <div className="absolute inset-0 pointer-events-none" style={{
+            background: "radial-gradient(ellipse at center, transparent 55%, rgba(20,10,0,.45) 100%)",
           }} />
 
           {filtered.map((e) => {
