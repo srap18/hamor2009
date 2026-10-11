@@ -71,6 +71,13 @@
       "when": 1791753926160,
       "tag": "0009_arabic_admin_staff_events",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791753958410,
+      "tag": "0010_admin_game_gem_paths",
+      "breakpoints": true
     }
   ]
 }

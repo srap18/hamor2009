@@ -275,6 +275,11 @@ export type Database = {
         Args: { p_actor: string; p_permission: string }
         Returns: boolean
       }
+      admin_currency_set: {
+        Args: { k: string; n: number; s: Json }
+        Returns: Json
+      }
+      admin_currency_value: { Args: { k: string; s: Json }; Returns: number }
       admin_transaction: {
         Args: {
           p_action: string
