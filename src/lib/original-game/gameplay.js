@@ -6746,13 +6746,11 @@ async function _openQabilaInner() {
   // user doc. Without this, the tribe icon would keep showing the
   // create/join screen even though the player is already a real member.
   if (typeof oaSyncRealEconomy === 'function') await oaSyncRealEconomy();
-  if (STATE.tribeId) {
-    if (typeof window.oaFetchTribe === 'function') await window.oaFetchTribe();
-    if (window._tribeData) {
-      showScreen('tribeDataScreen');
-      openTribeTab('info');
-      return;
-    }
+  if (typeof window.oaFetchTribe === 'function') await window.oaFetchTribe();
+  if (window._tribeData) {
+    showScreen('tribeDataScreen');
+    openTribeTab('info');
+    return;
   }
   const invites = (typeof window.oaFetchTribeInvites === 'function') ? await window.oaFetchTribeInvites() : [];
   window._tribeInvites = invites;
