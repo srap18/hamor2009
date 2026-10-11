@@ -77,6 +77,7 @@ setInterval(async () => {
   finally { refreshingOnline = false; }
 }, 15000);
 window.onlineRequest('load').then(result => {
+  if (result.uid) window.oaAuth.uid = result.uid;
   window.applyOnlineState(result.state, 'load');
   updateHudProfilePic(); showScreen('mainScreen');
   GameMusic.allow();
