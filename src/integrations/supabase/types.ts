@@ -249,6 +249,83 @@ export type Database = {
         }
         Relationships: []
       }
+      game_tribe_members: {
+        Row: {
+          donations: number
+          joined_at: string
+          player_id: string
+          tribe_id: string
+        }
+        Insert: {
+          donations?: number
+          joined_at?: string
+          player_id: string
+          tribe_id: string
+        }
+        Update: {
+          donations?: number
+          joined_at?: string
+          player_id?: string
+          tribe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_tribe_members_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_tribe_members_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "game_tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_tribes: {
+        Row: {
+          created_at: string
+          donation: number
+          id: string
+          leader_id: string
+          level: number
+          logo: string
+          name: string
+          statement: string
+        }
+        Insert: {
+          created_at?: string
+          donation?: number
+          id?: string
+          leader_id: string
+          level?: number
+          logo?: string
+          name: string
+          statement?: string
+        }
+        Update: {
+          created_at?: string
+          donation?: number
+          id?: string
+          leader_id?: string
+          level?: number
+          logo?: string
+          name?: string
+          statement?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_tribes_leader_id_fkey"
+            columns: ["leader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_games: {
         Row: {
           banned: boolean
@@ -404,6 +481,15 @@ export type Database = {
       }
       game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      tribe_transaction: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_request: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
