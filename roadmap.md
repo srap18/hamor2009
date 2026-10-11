@@ -1,6 +1,8 @@
 # Original fishing game import
 
 ## Online accounts and secure administration
+- [ ] Fix overlapping ocean ships and verify layout after refresh and island visits.
+- [ ] Repair secure task claims and tier progression; audit sibling actions and test supported gameplay regressions, documenting unavailable services.
 - [x] Repair and browser-test assignment of all five ship crew types, global fish trader activation, duplicate-assignment prevention, crew persistence, sailor trip timing, rename, monster attacks/retaliation/repair/gift, real-player atomic and message explosions, saved attack messages, and friend repairs. Duplicate weapon requests do not spend twice; self-target sign writes are rejected. Temporary QA accounts removed; no runtime errors observed. This is bounded verification, not a claim that every legacy action works.
 - [x] Add verified email/Google accounts, profiles, and password recovery. Email/Google enabled; password login tested. Actual email-link delivery/consumption and Google consent remain user-side checks.
 - [x] Move balances, inventory, fishing, and purchases to server-authoritative transactions; validated quantities, prices, locks, idempotency, and action limits. Unsupported former services fail closed.
