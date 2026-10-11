@@ -12425,7 +12425,14 @@ function renderBgsTab() {
     { id: 'nightLake', name: 'خلفية ليلية', thumb: BG_DEFS.nightLake?.thumb },
   ];
   const body = document.getElementById('mktBody');
-  body.innerHTML = `<div class="mk-grid">` +
+  const warBgActive = !!(STATE._ownWarBgType && (STATE._ownWarBgExpiry || 0) > Date.now());
+  const repairBgCard = warBgActive ? `
+      <div onclick="repairWarBg()" class="mk-card" style="border:2px solid #e74c3c;background:rgba(231,76,60,0.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">
+        <div style="font-size:26px;">🧯</div>
+        <div style="font-size:11px;font-weight:bold;color:#7a1f1f;text-align:center;">إصلاح الخلفية المحترقة</div>
+        <div style="font-size:10px;color:#7a1f1f;">500,000 🪙</div>
+      </div>` : '';
+  body.innerHTML = `<div class="mk-grid">` + repairBgCard +
     bgs.map(b => `
       <div onclick="openBgDetail('${b.id}')" class="mk-card${STATE.activeBg === b.id ? ' mine' : ''}">
         <img src="${b.thumb}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
