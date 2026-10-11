@@ -1,7 +1,7 @@
 # Original fishing game import
 
 ## Game branding
-- [ ] Rename visible game branding and page titles; add the named nautical cover and verify it renders.
+- [x] Rename visible game branding and page titles; add the named nautical cover. Browser verified sign-in title, complete image loading and no horizontal overflow; preview build OK.
 
 ## Online accounts and secure administration
 - [x] Separate ocean fleet slots and scale ship hitboxes relative to the ocean artwork; browser-verified three docked/fishing ships, large vessels, periodic refresh and real-player island visits.
