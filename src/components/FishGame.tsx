@@ -203,7 +203,7 @@ function Chart({ base, seed }: { base: number; seed: number }) {
   const W = 300, H = 140;
   const d = pts.map((p, i) => `${i ? "L" : "M"}${30 + (i / 24) * (W - 40)},${10 + (1 - (p - min) / (max - min || 1)) * (H - 30)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-xl border-2 border-sky-200 bg-white" dir="ltr">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-xl border-2 border-sky-200 bg-white" direction="ltr">
       <line x1="30" y1="10" x2="30" y2={H - 20} stroke="#333" /><line x1="30" y1={H - 20} x2={W - 5} y2={H - 20} stroke="#333" />
       {[-20, -16, -12, -8, -4, 0].map((x, i) => <text key={x} x={30 + (i * 4 / 24) * (W - 40)} y={H - 6} fontSize="9" fill="#555">{x}</text>)}
       <text x="2" y="16" fontSize="9" fill="#555">{max.toFixed(1)}</text>
