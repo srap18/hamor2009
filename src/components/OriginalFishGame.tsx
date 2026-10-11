@@ -9,6 +9,8 @@ import originalGameplay from '@/lib/original-game/gameplay.js?raw';
 import onlineAdapter from '@/lib/original-game/online.js?raw';
 import startGame from '@/lib/original-game/online-start.js?raw';
 import assets from '@/lib/original-game/assets.json';
+import { Button } from '@/components/ui/button';
+import { ShieldCheck } from 'lucide-react';
 
 function restrictGameInteractions() {
   const stop = (event: Event) => event.preventDefault();
@@ -62,6 +64,7 @@ function createOriginalDocument() {
 
 export function OriginalFishGame() {
   const [document, setDocument] = useState<string>();
+  const [admin,setAdmin]=useState(false);
   const iframe = useRef<HTMLIFrameElement>(null);
   const operation = useServerFn(gameOperation);
   const navigate = useNavigate();
@@ -85,6 +88,7 @@ export function OriginalFishGame() {
           // The sandbox cannot select another user or send admin operations.
           if (action.startsWith('admin:')) throw new Error('غير مصرح');
           const result = await operation({ data: { action, payload, requestId: crypto.randomUUID() } });
+          if(action==='load'&&result&&typeof result==='object'&&!Array.isArray(result)&&'admin' in result)setAdmin(Boolean(result.admin));
           respond({ result });
         } catch (error) { respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' }); }
       });
@@ -94,5 +98,6 @@ export function OriginalFishGame() {
   }, [operation, navigate, queryClient]);
   return <div className="bg-background">
     <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
+    {admin&&<Button size="sm" className="fixed bottom-4 right-3 z-50 gap-2 shadow-md" onClick={()=>void navigate({to:'/admin'})}><ShieldCheck size={16}/>الإدارة</Button>}
   </div>;
 }

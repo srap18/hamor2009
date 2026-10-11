@@ -7,7 +7,7 @@ const permissionKeys = ['players','rewards','sanctions','events','logs'] as cons
 const currency = z.enum(['coins','balance','topaz','ruby','emerald']);
 const reward = z.object({ type: z.enum(['currency','bg']), key: z.string().min(1).max(50), amount: z.number().int().min(1).max(1000000) }).strict();
 const reason = z.string().trim().min(3).max(200);
-const request = z.object({ action:z.enum(['grant','sanction','staff:save','staff:remove','event:create','event:toggle']), playerId:z.string().uuid().optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
+const request = z.object({ action:z.enum(['grant','sanction','staff:save','staff:remove','event:create','event:toggle']), playerId:z.string().uuid().optional(), email:z.string().trim().email().max(254).optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
 const schemas: Record<string,z.ZodTypeAny> = {
   grant:z.object({type:z.enum(['currency','crew','weapon','toolbox','bg']),key:z.string().min(1).max(50),amount:z.number().int().min(0).max(1000000000),mode:z.enum(['add','set']),reason}).strict().refine(v => v.type!=='currency'||currency.safeParse(v.key).success),
   sanction:z.object({kind:z.enum(['warning','ban','unban']),reason}).strict(),
@@ -22,7 +22,7 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
   const allowed=owner.data ? [...permissionKeys,'staff'] : staff.data?.permissions ?? [];
   const can=(p:string)=>allowed.includes(p);
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const [profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount] = await Promise.all([
+  const [profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount,activeCount] = await Promise.all([
     supabaseAdmin.from('profiles').select('id,display_name,avatar_url,created_at').order('created_at',{ascending:false}).limit(500),
     can('players')||can('rewards')||can('sanctions') ? supabaseAdmin.from('player_games').select('*').limit(500) : Promise.resolve({data:[],error:null}),
     can('logs') ? supabaseAdmin.from('game_audit').select('id,actor_id,player_id,action,details,created_at').order('created_at',{ascending:false}).limit(200) : Promise.resolve({data:[],error:null}),
@@ -35,19 +35,35 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
     can('players')||can('rewards')||can('sanctions') ? supabaseAdmin.from('player_games').select('user_id',{count:'exact',head:true}).eq('banned',true) : Promise.resolve({count:null,error:null}),
     can('events') ? supabaseAdmin.from('game_events').select('id',{count:'exact',head:true}).eq('active',true).lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()) : Promise.resolve({count:null,error:null}),
     can('logs') ? supabaseAdmin.from('game_audit').select('id',{count:'exact',head:true}) : Promise.resolve({count:null,error:null}),
+    supabaseAdmin.from('player_games').select('user_id',{count:'exact',head:true}).gte('last_active_at',new Date(Date.now()-86400000).toISOString()),
   ]);
-  if([profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount].some(r=>r.error)) throw new Error('تعذر تحميل لوحة الإدارة؛ حاول مجددًا');
-  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],sanctions:sanctions.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
+  if([profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount,activeCount].some(r=>r.error)) throw new Error('تعذر تحميل لوحة الإدارة؛ حاول مجددًا');
+  const staffEmails = can('staff') ? await Promise.all((team.data??[]).map(async member=>{const {data,error}=await supabaseAdmin.auth.admin.getUserById(member.user_id);if(error)throw new Error('تعذر تحميل بريد فريق الإدارة');return {userId:member.user_id,email:data.user?.email??''};})) : [];
+  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],staffEmails,sanctions:sanctions.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,active:activeCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
 });
 export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
   const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
   const parsed=schema.safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الحقول والسبب والقيم المطلوبة');
-  if(['grant','sanction','staff:save','staff:remove'].includes(data.action)&&!data.playerId) throw new Error('اختر اللاعب أولًا');
+  if(['grant','sanction'].includes(data.action)&&!data.playerId) throw new Error('اختر اللاعب أولًا');
+  if(data.action.startsWith('staff:')&&!data.email) throw new Error('أدخل البريد الإلكتروني أولًا');
   const permission=data.action.startsWith('staff:')?'staff':data.action.startsWith('event:')?'events':data.action==='grant'?'rewards':'sanctions';
   const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:permission});
   if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const {data:result,error}=await supabaseAdmin.rpc('admin_transaction',{p_actor:context.userId,p_player:data.playerId??context.userId,p_action:data.action,p_payload:parsed.data as Json,p_request:data.requestId});
+  let target=data.playerId??context.userId;
+  if(data.action.startsWith('staff:')) {
+    let found: {id:string;email_confirmed_at?:string}|undefined;
+    for(let page=1;!found;page++) {
+      const {data:users,error}=await supabaseAdmin.auth.admin.listUsers({page,perPage:1000});
+      if(error) throw new Error('تعذر البحث عن الحساب');
+      found=users.users.find(u=>u.email?.toLowerCase()===data.email?.toLowerCase());
+      if(users.users.length<1000)break;
+    }
+    if(!found) throw new Error('لا يوجد حساب مسجل بهذا البريد');
+    if(!found.email_confirmed_at) throw new Error('يجب تأكيد البريد الإلكتروني قبل منح الصلاحيات');
+    target=found.id;
+  }
+  const {data:result,error}=await supabaseAdmin.rpc('admin_transaction',{p_actor:context.userId,p_player:target,p_action:data.action,p_payload:parsed.data as Json,p_request:data.requestId});
   if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ العملية؛ تحقق من القيم وحاول مجددًا');
   return result;
 });
