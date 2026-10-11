@@ -29,6 +29,13 @@
       "when": 1791750750945,
       "tag": "0003_game_repairs_upgrades_and_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791751359192,
+      "tag": "0004_secure_ship_combat_and_crew",
+      "breakpoints": true
     }
   ]
 }
