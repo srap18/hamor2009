@@ -64,6 +64,13 @@
       "when": 1791752583111,
       "tag": "0008_verify_task_sale_rating_from_server",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791753926160,
+      "tag": "0009_arabic_admin_staff_events",
+      "breakpoints": true
     }
   ]
 }
