@@ -176,6 +176,13 @@
       "when": 1791761247336,
       "tag": "0024_repair_attack_points_chat_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1791761384171,
+      "tag": "0025_fix_chat_tribe_variable",
+      "breakpoints": true
     }
   ]
 }
