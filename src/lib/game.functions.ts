@@ -104,6 +104,18 @@ export const gameOperation = createServerFn({ method: 'POST' })
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
     }
+    if (data.action === 'createTribe' || data.action === 'getTribe' || data.action === 'leaveTribe') {
+      const { data: tribeResult, error: tribeError } = await supabaseAdmin.rpc('tribe_transaction', {
+        p_actor: context.userId, p_action: data.action, p_payload: payload, p_request: data.requestId,
+      });
+      if (tribeError) {
+        console.error('Tribe transaction rejected', tribeError.message);
+        const tribeErrors: Record<string, string> = { 'Already in tribe': 'لديك قبيلة بالفعل', 'Invalid tribe name': 'اسم القبيلة غير صالح', 'Not in a tribe': 'لست في قبيلة', 'Duplicate request': 'تم تنفيذ هذا الطلب من قبل' };
+        const msg = tribeError.message.includes('Insufficient') ? 'رصيد غير كافٍ لإنشاء قبيلة' : tribeError.message.includes('duplicate key') ? 'اسم القبيلة مستخدم من قبل' : tribeErrors[tribeError.message] ?? 'تعذر تنفيذ العملية';
+        throw new Error(msg);
+      }
+      return tribeResult;
+    }
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,
       p_payload: payload, p_request: data.requestId,
