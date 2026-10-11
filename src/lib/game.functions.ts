@@ -19,6 +19,8 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   applyAttack: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId.nullable(), weaponKey: z.string().min(1).max(50) }).strict(),
   attackMonster: z.object({ boatId, weaponKey: z.string().min(1).max(50) }).strict(),
   getTribeMonster: z.object({}).strict(), claimMonsterGift: z.object({}).strict(),
+  createTribe: z.object({ name: z.string().trim().min(1).max(20).regex(/^[^<>]*$/), logo: z.string().min(1).max(50) }).strict(),
+  getTribe: z.object({}).strict(), leaveTribe: z.object({}).strict(),
   claimTaskReward: z.object({ taskId: z.string().min(1).max(50) }).strict(),
   saveTaskTier: z.object({ tier: z.number().int().min(1).max(5) }).strict(),
   triggerAttackSign: z.object({ targetUid: z.string().uuid(), message: z.string().max(200) }).strict(),
@@ -101,6 +103,18 @@ export const gameOperation = createServerFn({ method: 'POST' })
         return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
+    }
+    if (data.action === 'createTribe' || data.action === 'getTribe' || data.action === 'leaveTribe') {
+      const { data: tribeResult, error: tribeError } = await supabaseAdmin.rpc('tribe_transaction', {
+        p_actor: context.userId, p_action: data.action, p_payload: payload, p_request: data.requestId,
+      });
+      if (tribeError) {
+        console.error('Tribe transaction rejected', tribeError.message);
+        const tribeErrors: Record<string, string> = { 'Already in tribe': 'لديك قبيلة بالفعل', 'Invalid tribe name': 'اسم القبيلة غير صالح', 'Not in a tribe': 'لست في قبيلة', 'Duplicate request': 'تم تنفيذ هذا الطلب من قبل' };
+        const msg = tribeError.message.includes('Insufficient') ? 'رصيد غير كافٍ لإنشاء قبيلة' : tribeError.message.includes('duplicate key') ? 'اسم القبيلة مستخدم من قبل' : tribeErrors[tribeError.message] ?? 'تعذر تنفيذ العملية';
+        throw new Error(msg);
+      }
+      return tribeResult;
     }
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,

@@ -59,3 +59,27 @@ window.oaDockTruth = async () => null;
 window.oaApplyServerFishInv = () => {};
 window.oaFetchLeaderboard = () => window.onlineRequest('getPlayers');
 window.oaFetchPlayerIsland = uid => window.onlineRequest('getIsland', { targetUid: uid });
+window.oaFetchTribe = async () => {
+  const tribe = await window.onlineRequest('getTribe');
+  if (!tribe) { window._tribeData = null; if (window.STATE) window.STATE.tribeId = null; return null; }
+  const members = tribe.members || [];
+  window._tribeData = {
+    id: tribe.id,
+    name: tribe.name,
+    logo: tribe.logo,
+    sheikh: (members.find(m => m.isSheikh) || {}).name || 'القائد',
+    statement: tribe.statement || '',
+    level: tribe.level || 1,
+    rank: 1,
+    membersCount: members.length,
+    membersMax: 5 + (tribe.level || 1),
+    donation: tribe.donation || 0,
+    donationGoal: 10000,
+    myDonations: (members.find(m => m.isMe) || {}).donations || 0,
+    isLeader: !!tribe.isLeader,
+    members,
+    messages: []
+  };
+  if (window.STATE) window.STATE.tribeId = tribe.id;
+  return window._tribeData;
+};
