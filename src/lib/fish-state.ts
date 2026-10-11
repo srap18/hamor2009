@@ -36,13 +36,18 @@ export type GameState = {
   merchantUntil: number;
   claimed: string[];
   sales: number;
+  lastDaily: number;
+  dailyStreak: number;
+  tribe: string | null;
+  avatar: string;
 };
-
+ 
 const KEY = "fish_game_v1";
 const initial: GameState = {
   name: "ABDULLAH", gold: 67_908, cash: 0, boats: ["sail", "small"],
   fish: { sardine: 100, shrimp: 3600, hafash: 3600 }, missiles: 0, bombs: 0,
   donations: 50, medals: 0, crew: "sailor", bg: "sunset", merchantUntil: 0, claimed: [], sales: 0,
+  lastDaily: 0, dailyStreak: 0, tribe: null, avatar: "🧔",
 };
 
 export function useGame() {
