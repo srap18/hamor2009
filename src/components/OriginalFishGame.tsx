@@ -10,6 +10,7 @@ import originalGameplay from '@/lib/original-game/gameplay.js?raw';
 import onlineAdapter from '@/lib/original-game/online.js?raw';
 import startGame from '@/lib/original-game/online-start.js?raw';
 import assets from '@/lib/original-game/assets.json';
+import gameCover from '@/assets/hamour-shabik-361.jpg';
 
 function createOriginalDocument() {
   const replaceAssets = (source: string) => source.replace(
@@ -58,7 +59,7 @@ export function OriginalFishGame() {
     return () => window.removeEventListener('message', onMessage);
   }, [operation, navigate, queryClient]);
   return <div className="bg-background">
-    <header dir="rtl" className="flex items-center justify-between gap-3 px-3 py-2 text-foreground"><span>هامور · أونلاين</span><div className="flex items-center gap-2">{admin && <Button variant="outline" size="sm" asChild><Link to="/admin">لوحة الإدارة</Link></Button>}<Button variant="outline" size="sm" asChild><Link to="/account">حسابي</Link></Button><Button variant="ghost" size="sm" onClick={logout}>خروج</Button></div></header>
-    <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور — اللعبة الأصلية" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
+    <header dir="rtl" className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-foreground"><div className="flex items-center gap-2"><img src={gameCover} alt="شعار هامور شابك 361" width={72} height={48} className="h-12 w-[72px] rounded-sm object-cover" /><span className="font-bold text-sm">هامور شابك 361</span></div><div className="flex items-center gap-2">{admin && <Button variant="outline" size="sm" asChild><Link to="/admin">لوحة الإدارة</Link></Button>}<Button variant="outline" size="sm" asChild><Link to="/account">حسابي</Link></Button><Button variant="ghost" size="sm" onClick={logout}>خروج</Button></div></header>
+    <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
   </div>;
 }
