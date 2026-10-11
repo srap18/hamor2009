@@ -1,8 +1,8 @@
 # Original fishing game import
 
 ## Notifications and weapon purchases
-- [ ] Restore real player notifications and unread indicators without former network services.
-- [ ] Repair weapon purchases and verify inventory and balances persist.
+- [x] Restore audit-backed notifications and unread indicators without former network services; received gifts and saved read status browser-verified. Unsupported friend/tribe services remain unavailable.
+- [x] Repair weapon purchases and verify all nine weapons, atomic/message package prices, gold checkout, balance deductions and inventory persistence with an isolated account and no runtime errors.
 
 ## Expanded Arabic administration
 - [x] Arabic sectioned administration, player search and currency/background grants; original background thumbnails verified loaded.
