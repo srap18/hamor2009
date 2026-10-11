@@ -9,7 +9,17 @@ window.oaIsNativeApp = () => false;
 window.oaSplashAssetProgress = () => {};
 const pendingOnline = new Map();
 let requestSequence = 0;
+let queuedSnapshot = null;
+let snapshotTimer;
+function reconcileOnlineSnapshot() {
+  if (!queuedSnapshot) return;
+  clearTimeout(snapshotTimer);
+  const saved = queuedSnapshot;
+  queuedSnapshot = null;
+  window.applyOnlineState?.(saved.state, saved.action);
+}
 window.onlineRequest = (action, payload = {}) => new Promise((resolve, reject) => {
+  reconcileOnlineSnapshot();
   const id = String(++requestSequence);
   const timer = setTimeout(() => { pendingOnline.delete(id); reject(new Error('انتهت مهلة الاتصال')); }, 30000);
   pendingOnline.set(id, { resolve, reject, timer });
@@ -31,7 +41,12 @@ window.oaCallFunction = async (name, region, payload = {}) => {
     window.onlineRequest('load').then(r => window.applyOnlineState?.(r.state, 'reconcile')).catch(() => {});
     throw error;
   }
-  if (result?.state) setTimeout(() => window.applyOnlineState?.(result.state, name), 120);
+  if (result?.state) {
+    queuedSnapshot = { state: result.state, action: name };
+    // Allow the legacy continuation to finish, then reconcile immediately.
+    // Flush before the next request so older responses cannot overwrite it.
+    snapshotTimer = setTimeout(reconcileOnlineSnapshot, 0);
+  }
   return result;
 };
 window.saveOriginalProgress = () => {};
