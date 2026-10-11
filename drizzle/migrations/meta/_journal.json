@@ -85,6 +85,13 @@
       "when": 1791754944700,
       "tag": "0011_weapon_package_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791755827301,
+      "tag": "0012_player_daily_activity",
+      "breakpoints": true
     }
   ]
 }

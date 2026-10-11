@@ -201,18 +201,21 @@ export type Database = {
       player_games: {
         Row: {
           banned: boolean
+          last_active_at: string | null
           state: Json
           updated_at: string
           user_id: string
         }
         Insert: {
           banned?: boolean
+          last_active_at?: string | null
           state?: Json
           updated_at?: string
           user_id: string
         }
         Update: {
           banned?: boolean
+          last_active_at?: string | null
           state?: Json
           updated_at?: string
           user_id?: string
