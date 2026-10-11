@@ -1,3 +1,7 @@
+STATE.coins = 0;
+STATE.balance = 0;
+STATE.boats = [];
+updateCoinHud();
 window.applyOnlineState = function (snapshot, action) {
   const previousBoats = STATE.boats || [];
   // Always restore authoritative amounts after the original UI's optimistic updates.
