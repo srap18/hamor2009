@@ -92,6 +92,13 @@
       "when": 1791755827301,
       "tag": "0012_player_daily_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791756359007,
+      "tag": "0013_game_competitions",
+      "breakpoints": true
     }
   ]
 }

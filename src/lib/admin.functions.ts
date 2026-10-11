@@ -77,4 +77,23 @@ export const claimEvent = createServerFn({method:'POST'}).middleware([requireSup
   const {data:result,error}=await supabaseAdmin.rpc('claim_game_event',{p_actor:context.userId,p_event:data.eventId,p_request:data.requestId});
   if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر استلام الجائزة');
   return result;
+});const competitionSchemas: Record<string,z.ZodTypeAny> = {
+  'competition:create':z.object({title:z.string().trim().min(2).max(80),description:z.string().max(500),metric:z.enum(['fishSold','fishCaught','fishType','attackDamage','attackCount','monsterDamage']),fishKey:z.string().max(50).optional(),winners:z.number().int().min(1).max(100),reward,startsAt:z.string().datetime(),endsAt:z.string().datetime(),reason}).strict(),
+  'competition:toggle':z.object({competitionId:z.string().uuid(),active:z.boolean(),reason}).strict(),
+  'competition:settle':z.object({competitionId:z.string().uuid(),reason}).strict(),
+};
+export const competitionAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({action:z.enum(['competition:create','competition:toggle','competition:settle']),requestId:z.string().uuid(),payload:z.record(z.unknown())}).strict().parse(input)).handler(async ({data,context})=>{
+  const parsed=competitionSchemas[data.action].safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من بيانات المنافسة والسبب');
+  const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'events'});
+  if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:result,error}=await supabaseAdmin.rpc('competition_admin',{p_actor:context.userId,p_action:data.action,p_payload:parsed.data as Json,p_request:data.requestId});
+  if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ المنافسة');
+  return result;
+});
+export const listCompetitions = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
+  const {data:list,error}=await context.supabase.from('game_competitions').select('*').order('ends_at',{ascending:false}).limit(30);
+  if(error) throw new Error('تعذر تحميل المنافسات');
+  const boards=await Promise.all(list.map(async c=>{const {data:rows,error:e}=await context.supabase.rpc('competition_scores',{p_comp:c.id});if(e)throw new Error('تعذر تحميل الترتيب');return {...c,board:(rows??[]).slice(0,50),mine:(rows??[]).findIndex(r=>r.player_id===context.userId)+1,myScore:(rows??[]).find(r=>r.player_id===context.userId)?.score??0};}));
+  return {userId:context.userId,competitions:boards};
 });

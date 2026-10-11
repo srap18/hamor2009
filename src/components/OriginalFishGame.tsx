@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
+import { listCompetitions } from '@/lib/admin.functions';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -67,6 +68,7 @@ export function OriginalFishGame() {
   const [admin,setAdmin]=useState(false);
   const iframe = useRef<HTMLIFrameElement>(null);
   const operation = useServerFn(gameOperation);
+  const competitions = useServerFn(listCompetitions);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   async function logout() {
@@ -85,6 +87,7 @@ export function OriginalFishGame() {
       chain = chain.then(async () => {
         try {
           if (action === 'logout') { await logout(); return; }
+          if (action === 'competitions') { const r = await competitions(); respond({ result: r.competitions.filter(c => !c.settled_at || Date.now() - new Date(c.ends_at).getTime() < 7 * 86400000).map(c => ({ title: c.title, description: c.description, metric: c.metric, fishKey: c.fish_key, winners: c.winners, reward: c.reward, startsAt: c.starts_at, endsAt: c.ends_at, settled: Boolean(c.settled_at), mine: c.mine, myScore: c.myScore, board: c.board.slice(0, 20).map(b => ({ name: b.display_name, score: b.score })) })) }); return; }
           // The sandbox cannot select another user or send admin operations.
           if (action.startsWith('admin:')) throw new Error('غير مصرح');
           const result = await operation({ data: { action, payload, requestId: crypto.randomUUID() } });
@@ -95,7 +98,7 @@ export function OriginalFishGame() {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [operation, navigate, queryClient]);
+  }, [operation, competitions, navigate, queryClient]);
   return <div className="bg-background">
     <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
     {admin&&<Button size="sm" className="fixed top-[68px] right-2 z-50 h-7 gap-1 px-2 text-xs shadow-md" onClick={()=>void navigate({to:'/admin'})}><ShieldCheck size={14}/>الإدارة</Button>}
