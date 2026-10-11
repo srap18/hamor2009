@@ -3801,8 +3801,22 @@ function renderRankTab() {
     const sectionOpen = window._rankSectionOpen !== false;
     body.innerHTML = rankSectionHTML('tribe', 'القبيلة', buildTribeRankingListHTML(), sectionOpen, 'openTribeSearch') + backBtn;
   } else {
-    const labels = { compete: 'المنافسه' };
-    body.innerHTML = `<div class="rk-empty">${labels[_rankTab]} قريباً!</div>` + backBtn;
+    body.innerHTML = `<div class="rk-empty">جارٍ تحميل المنافسات…</div>` + backBtn;
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const metrics = { fishSold:'أكثر بيع سمك', fishCaught:'أكثر صيد سمك', fishType:'أكثر صيد لنوع محدد', attackDamage:'أكثر ضرر على اللاعبين', attackCount:'أكثر عدد هجمات', monsterDamage:'أكثر ضرر على الوحش' };
+    const cur = { coins:'ذهب', balance:'رصيد', topaz:'توباز', ruby:'ياقوت', emerald:'زمرد' };
+    const fmt = n => Number(n || 0).toLocaleString('ar-SA');
+    (window.onlineRequest ? window.onlineRequest('competitions') : Promise.resolve([])).then(list => {
+      if (_rankTab !== 'compete') return;
+      const now = Date.now();
+      const html = (list || []).map(c => {
+        const status = c.settled ? 'انتهت ووُزعت الجوائز' : new Date(c.endsAt).getTime() <= now ? 'انتهت — بانتظار توزيع الجوائز' : new Date(c.startsAt).getTime() > now ? 'تبدأ ' + new Date(c.startsAt).toLocaleString('ar-SA') : 'تنتهي ' + new Date(c.endsAt).toLocaleString('ar-SA');
+        const r = c.reward || {};
+        const rows = (c.board || []).map((b, i) => `<div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid rgba(240,192,96,.15);${i < c.winners ? 'color:#f0c060;font-weight:bold' : 'color:#e8dcc0'}"><span>${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}. ${esc(b.name)}</span><span>${fmt(b.score)}</span></div>`).join('') || '<div style="padding:10px;color:#cbb">لا يوجد مشاركون بعد</div>';
+        return `<div style="margin:12px;border:1px solid #c9a050;border-radius:12px;background:rgba(0,0,0,.25);overflow:hidden"><div style="padding:12px;background:rgba(201,160,80,.15)"><div style="color:#f0c060;font-size:16px;font-weight:bold">🏆 ${esc(c.title)}</div><div style="color:#e8dcc0;font-size:12px;margin-top:4px">${metrics[c.metric] || ''}${c.fishKey ? ' — ' + esc((typeof FISH_NAMES !== 'undefined' && FISH_NAMES[c.fishKey]) || c.fishKey) : ''} · أفضل ${fmt(c.winners)} يفوزون بـ ${fmt(r.amount)} ${r.type === 'currency' ? cur[r.key] || '' : 'خلفية'}</div>${c.description ? `<div style="color:#cbb;font-size:12px;margin-top:4px">${esc(c.description)}</div>` : ''}<div style="color:#9fc;font-size:11px;margin-top:4px">${status}</div><div style="color:#fff;font-size:12px;margin-top:6px">ترتيبك: ${c.mine ? fmt(c.mine) : '—'} · نقاطك: ${fmt(c.myScore)}</div></div>${rows}</div>`;
+      }).join('');
+      body.innerHTML = (html || `<div class="rk-empty">لا توجد منافسات حاليًا</div>`) + backBtn;
+    }).catch(err => { if (_rankTab === 'compete') body.innerHTML = `<div class="rk-empty">${esc(err.message)}</div>` + backBtn; });
   }
 }
 
