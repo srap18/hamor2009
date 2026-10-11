@@ -97,3 +97,23 @@ export const listCompetitions = createServerFn({method:'GET'}).middleware([requi
   const boards=await Promise.all(list.map(async c=>{const {data:rows,error:e}=await context.supabase.rpc('competition_scores',{p_comp:c.id});if(e)throw new Error('تعذر تحميل الترتيب');return {...c,board:(rows??[]).slice(0,50),mine:(rows??[]).findIndex(r=>r.player_id===context.userId)+1,myScore:(rows??[]).find(r=>r.player_id===context.userId)?.score??0};}));
   return {userId:context.userId,competitions:boards};
 });
+
+const codeReward = z.object({ type: z.enum(['currency','crew','weapon','toolbox','bg']), key: z.string().min(1).max(50), amount: z.number().int().min(1).max(1000000000) }).strict();
+const codeSchemas: Record<string,z.ZodTypeAny> = {
+  'code:create':z.object({code:z.string().trim().regex(/^[A-Za-z0-9_-]{3,32}$/),rewards:z.array(codeReward).min(1).max(20),maxUses:z.number().int().min(0).max(1000000),expiresAt:z.string().datetime().optional(),reason}).strict(),
+  'code:toggle':z.object({codeId:z.string().uuid(),active:z.boolean(),reason}).strict(),
+};
+export const codeAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({action:z.enum(['code:create','code:toggle']),requestId:z.string().uuid(),payload:z.record(z.unknown())}).strict().parse(input)).handler(async ({data,context})=>{
+  const parsed=codeSchemas[data.action].safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الكود والجوائز والسبب');
+  const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:result,error}=await supabaseAdmin.rpc('code_admin',{p_actor:context.userId,p_action:data.action,p_payload:parsed.data as Json,p_request:data.requestId});
+  if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ الكود');
+  return result;
+});
+export const listCodes = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
+  const {data,error}=await context.supabase.from('game_codes').select('*').order('created_at',{ascending:false}).limit(100);
+  if(error) throw new Error('تعذر تحميل الأكواد');
+  return {codes:data??[]};
+});

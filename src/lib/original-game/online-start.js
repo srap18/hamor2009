@@ -88,3 +88,35 @@ window.onlineRequest('load').then(result => {
   updateHudProfilePic(); showScreen('mainScreen');
   GameMusic.allow();
 }).catch(error => showSbcMessage(error.message));
+// Redeem codes are validated, single-use per player and credited only by the server.
+window.openRedeemCode = () => {
+  let o = document.getElementById('redeemCodeOverlay');
+  if (!o) {
+    o = document.createElement('div'); o.id = 'redeemCodeOverlay';
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99999;';
+    o.innerHTML = '<div style="background:linear-gradient(#0c4a6e,#082f49);border:2px solid #fbbf24;border-radius:16px;padding:18px;width:min(320px,88vw);text-align:center;color:#fff;direction:rtl">' +
+      '<div style="font-size:18px;font-weight:800;margin-bottom:10px">🎟️ استبدال كود</div>' +
+      '<input id="redeemCodeInput" dir="ltr" maxlength="32" placeholder="اكتب الكود" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:2px solid #38bdf8;font-size:16px;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text">' +
+      '<div id="redeemCodeMsg" style="min-height:20px;margin:8px 0;font-size:14px"></div>' +
+      '<div style="display:flex;gap:8px"><button id="redeemCodeBtn" style="flex:1;padding:10px;border-radius:10px;border:0;background:#10b981;color:#fff;font-weight:800;font-size:15px">تفعيل</button>' +
+      '<button id="redeemCodeClose" style="flex:1;padding:10px;border-radius:10px;border:0;background:#475569;color:#fff;font-weight:800;font-size:15px">إغلاق</button></div></div>';
+    document.body.appendChild(o);
+    o.querySelector('#redeemCodeClose').onclick = () => { o.style.display = 'none'; };
+    o.querySelector('#redeemCodeBtn').onclick = async () => {
+      const input = o.querySelector('#redeemCodeInput'), msg = o.querySelector('#redeemCodeMsg'), btn = o.querySelector('#redeemCodeBtn');
+      const code = input.value.trim();
+      if (code.length < 3) { msg.style.color = '#fca5a5'; msg.textContent = 'اكتب الكود أولاً'; return; }
+      btn.disabled = true; msg.style.color = '#fff'; msg.textContent = 'جارٍ التحقق...';
+      try {
+        const r = await oaCallFunction('redeemCode', '', { code });
+        if (r && r.state) applyOnlineState(r.state, 'refresh');
+        msg.style.color = '#86efac'; msg.textContent = 'تم تفعيل الكود واستلام الجوائز 🎉'; input.value = '';
+        if (typeof refreshMarketCurrencyBar === 'function') refreshMarketCurrencyBar();
+      } catch (e) { msg.style.color = '#fca5a5'; msg.textContent = e.message || 'الكود غير صحيح'; }
+      finally { btn.disabled = false; }
+    };
+  }
+  o.querySelector('#redeemCodeMsg').textContent = '';
+  o.style.display = 'flex';
+  setTimeout(() => o.querySelector('#redeemCodeInput').focus(), 50);
+};

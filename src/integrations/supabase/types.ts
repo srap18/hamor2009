@@ -129,6 +129,90 @@ export type Database = {
         }
         Relationships: []
       }
+      game_code_attempts: {
+        Row: {
+          created_at: string
+          player_id: string
+        }
+        Insert: {
+          created_at?: string
+          player_id: string
+        }
+        Update: {
+          created_at?: string
+          player_id?: string
+        }
+        Relationships: []
+      }
+      game_code_redemptions: {
+        Row: {
+          code_id: string
+          player_id: string
+          redeemed_at: string
+        }
+        Insert: {
+          code_id: string
+          player_id: string
+          redeemed_at?: string
+        }
+        Update: {
+          code_id?: string
+          player_id?: string
+          redeemed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_code_redemptions_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "game_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_code_redemptions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          max_uses: number
+          rewards: Json
+          uses: number
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          rewards: Json
+          uses?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          rewards?: Json
+          uses?: number
+        }
+        Relationships: []
+      }
       game_competitions: {
         Row: {
           active: boolean
@@ -425,6 +509,15 @@ export type Database = {
         Args: { p_actor: string; p_event: string; p_request: string }
         Returns: Json
       }
+      code_admin: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_request: string
+        }
+        Returns: Json
+      }
       competition_admin: {
         Args: {
           p_action: string
@@ -481,6 +574,10 @@ export type Database = {
       }
       game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      redeem_game_code: {
+        Args: { p_actor: string; p_code: string; p_request: string }
+        Returns: Json
+      }
       tribe_transaction: {
         Args: {
           p_action: string
