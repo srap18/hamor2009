@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "هامور شابك 361",
+  "short_name": "هامور 361",
+  "description": "هامور شابك 361 — لعبة الصيد والسفن",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/play",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/__l5e/assets-v1/e6283c82-d8bd-4f0c-bf79-bef4f9c5a6c2/hamour-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/__l5e/assets-v1/b696c333-950f-43cf-8f26-fd90332ea88e/hamour-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

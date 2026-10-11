@@ -26,3 +26,4 @@
 - Keep the administration overview derived from real authorized data and its navigation scoped to existing permissions; reference-project presentation must not introduce synthetic counts or disconnected controls.
 - Record daily gameplay activity in a dedicated server-owned timestamp on successful loads, throttled to five minutes; administrative economy changes must not count as player activity.
 - Resolve staff assignments by verified account email only after checking owner permission, then use the audited transaction; expose staff emails only to staff-management-authorized callers.
+- Keep home-screen icons derived from the approved game cover as Lovable asset pointers, linked through shared Apple metadata and a public web manifest so all entry pages support saved shortcuts.

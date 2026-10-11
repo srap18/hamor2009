@@ -11,6 +11,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import homeIcon from '../assets/hamour-icon-180.png.asset.json';
+import browserIcon from '../assets/hamour-icon-192.png.asset.json';
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from '@/integrations/supabase/client';
 
@@ -79,6 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "application-name", content: "هامور شابك 361" },
+      { name: "apple-mobile-web-app-title", content: "هامور شابك 361" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "هامور شابك 361" },
       { name: "description", content: "هامور شابك 361 — لعبة الصيد والسفن" },
       { name: "author", content: "Lovable" },
@@ -93,7 +99,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: browserIcon.url, type: "image/png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: homeIcon.url, sizes: "180x180" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
