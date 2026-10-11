@@ -5268,7 +5268,7 @@ async function finishStealingReal(myBoat, allowReward) {
   if (myBoat._stealInterval) { clearInterval(myBoat._stealInterval); myBoat._stealInterval = null; }
   showFullLoadingOverlay();
   try {
-    const result = await oaCallFunction('finishSteal', 'europe-west1', {});
+    const result = await oaCallFunction('finishSteal', 'europe-west1', { myBoatId: String(myBoat.id), cancel: !allowReward });
     hideFullLoadingOverlay();
     const stolen = result.stolen || 0;
     if (stolen > 0 && STATE._visiting && STATE._visitBoats) {
