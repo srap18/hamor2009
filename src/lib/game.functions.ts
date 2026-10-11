@@ -43,9 +43,11 @@ export const gameOperation = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => operationSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const schema = payloadSchemas[data.action];
+    if (data.action === 'purchaseItem' && data.payload.itemType === 'tribeLogo') { data.action = 'buyTribeLogo'; }
+    const schema = payloadSchemas[data.action] ?? extraSchemas[data.action];
     if (!schema) throw new Error('هذه الخدمة غير مفعلة أونلاين بعد');
     const payload = schema.parse(data.payload);
+    if (extraSchemas[data.action]) return handleExtra(data.action, payload as Record<string, unknown>, data.requestId, context.userId);
     const playerId = data.playerId ?? context.userId;
     if (data.action.startsWith('admin:') || playerId !== context.userId) {
       const { data: admin, error } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
