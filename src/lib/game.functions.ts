@@ -62,7 +62,7 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
   const tribeOf = async () => (await supabaseAdmin.from('game_tribe_members').select('tribe_id').eq('player_id', userId).maybeSingle()).data?.tribe_id ?? null;
   if (action === 'buyTribeShip') {
     if (!(await tribeOf())) throw new Error('يجب أن تكون في قبيلة لشراء السفن الخاصة');
-    const { data, error } = await supabaseAdmin.rpc('game_transaction', { p_actor: userId, p_player: userId, p_action: 'buyBoat', p_payload: { boatType: payload.shipType, currency: payload.currency ?? 'coins' }, p_request: requestId });
+    const { data, error } = await supabaseAdmin.rpc('game_transaction', { p_actor: userId, p_player: userId, p_action: 'buyBoat', p_payload: { boatType: String(payload.shipType), currency: String(payload.currency ?? 'coins') }, p_request: requestId });
     if (error) fail(error.message);
     return data;
   }
