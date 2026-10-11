@@ -1,6 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import harbor from "@/assets/harbor.jpg";
 import boatImg from "@/assets/boat.png";
+import ic_home from "@/assets/ic-home.png";
+import ic_store from "@/assets/ic-store.png";
+import ic_tribe from "@/assets/ic-tribe.png";
+import ic_shop from "@/assets/ic-shop.png";
+import ic_rank from "@/assets/ic-rank.png";
+import ic_skull from "@/assets/ic-skull.png";
+import ic_helm from "@/assets/ic-helm.png";
+import ic_gift from "@/assets/ic-gift.png";
+import ic_scroll from "@/assets/ic-scroll.png";
+import ic_medal from "@/assets/ic-medal.png";
+import ic_coin from "@/assets/ic-coin.png";
+import ic_cash from "@/assets/ic-cash.png";
 import { BOATS, FISH, fmt, priceAt, useGame, type GameState } from "@/lib/fish-state";
 
 type Screen =
@@ -132,9 +144,9 @@ function Home({ g, upd, go, say }: P) {
         <button onClick={() => go("settings")} className="grid h-12 w-12 place-items-center rounded-full border-2 border-[var(--gold)] bg-neutral-700 text-2xl">{g.avatar}</button>
         <div className="flex-1">
           <div className="flex gap-2">{g.boats.slice(0, 3).map((b) => <span key={b} className="rounded border border-white/30 bg-sky-900/60 px-1 text-sm">🚢</span>)}</div>
-          <div className="mt-1 flex gap-3 text-xs"><span>🪙 {fmt(g.gold)}</span><span>💵 {fmt(g.cash)}</span><span>🐟 {fmt(totalFish)}</span></div>
+          <div className="mt-1 flex gap-3 text-xs"><span className="flex items-center gap-1"><img src={ic_coin} alt="" className="h-4 w-4 object-contain drop-shadow" />{fmt(g.gold)}</span><span className="flex items-center gap-1"><img src={ic_cash} alt="" className="h-4 w-4 object-contain drop-shadow" />{fmt(g.cash)}</span><span>🐟 {fmt(totalFish)}</span></div>
         </div>
-        <button onClick={() => go("daily")} className="text-3xl" title="المكافآت اليومية">🎁</button>
+        <button onClick={() => go("daily")} title="المكافآت اليومية"><img src={ic_gift} alt="" className="h-12 w-12 animate-pulse object-contain drop-shadow" /></button>
       </div>
       <div className="z-10 mr-auto ml-2 w-fit rounded bg-[var(--paper-2)] px-6 py-1 text-sm font-bold text-neutral-900" dir="ltr">{g.name}</div>
 
@@ -153,8 +165,8 @@ function Home({ g, upd, go, say }: P) {
       </div>
 
       <div className="absolute bottom-24 left-3 z-10 flex flex-col gap-3">
-        <button onClick={() => go("donate")} className="text-4xl drop-shadow">🏅</button>
-        <button onClick={() => go("missions")} className="text-4xl drop-shadow">📜</button>
+        <button onClick={() => go("donate")} ><img src={ic_medal} alt="" className="h-12 w-12 object-contain drop-shadow" /></button>
+        <button onClick={() => go("missions")} ><img src={ic_scroll} alt="" className="h-12 w-12 object-contain drop-shadow" /></button>
         <button onClick={() => go("enemies")} className="text-4xl drop-shadow" title="الأعداء">⚔️</button>
         <button onClick={() => go("forum")} className="text-4xl drop-shadow" title="المنتدى">💬</button>
       </div>
@@ -176,12 +188,12 @@ function Home({ g, upd, go, say }: P) {
       )}
 
       {/* bottom nav */}
-      <nav className="absolute bottom-0 z-10 flex w-full justify-around bg-gradient-to-t from-black/90 to-black/50 py-3 text-3xl" dir="ltr">
-        {([["🏠", "home"], ["💼", "store"], ["👥", "tribe"], ["🏪", "shop"], ["📊", "rank"]] as const).map(([i, s]) => (
-          <button key={s} onClick={() => go(s)}>{i}</button>
+      <nav className="absolute bottom-0 z-10 mx-2 mb-2 flex w-[calc(100%-1rem)] justify-around rounded-2xl border border-white/20 bg-neutral-800/90 py-2 shadow-xl" dir="ltr">
+        {([[ic_home, "home"], [ic_store, "store"], [ic_tribe, "tribe"], [ic_shop, "shop"], [ic_rank, "rank"]] as const).map(([i, s]) => (
+          <button key={s} onClick={() => go(s)} className="active:scale-90 transition"><img src={i} alt="" className="h-10 w-10 object-contain drop-shadow" /></button>
         ))}
-        <button onClick={attack} title="هجوم">💀</button>
-        <button onClick={() => go("boats")}>⚓</button>
+        <button onClick={attack} title="هجوم" className="active:scale-90 transition"><img src={ic_skull} alt="" className="h-10 w-10 object-contain drop-shadow" /></button>
+        <button onClick={() => go("boats")} className="active:scale-90 transition"><img src={ic_helm} alt="" className="h-10 w-10 object-contain drop-shadow" /></button>
       </nav>
     </div>
   );
