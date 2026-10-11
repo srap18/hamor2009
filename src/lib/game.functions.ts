@@ -8,7 +8,7 @@ const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative(
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
   getNotifications: z.object({}).strict(),
-  markNotificationsSeen: z.object({through:z.string().uuid()}).strict(),
+  markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
   purchaseItem: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   spendCoins: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   buyBoat: z.object({ boatType: z.string().min(1).max(50), currency: z.enum(['coins', 'balance']).optional() }).strict(),
@@ -51,19 +51,34 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if(profileError) throw new Error('تعذر تحميل التنبيهات');
       const preferences=(profile.preferences??{}) as Record<string,Json>;
       if(data.action==='markNotificationsSeen') {
-        const {data:entry,error}=await context.supabase.from('game_audit').select('created_at').eq('player_id',context.userId).eq('id',String(payload.through)).single();
-        if(error||!entry) throw new Error('التنبيه غير موجود');
-        const seenAt=Math.max(Number(preferences.notificationSeenAt??0),new Date(entry.created_at).getTime());
+        const through=String(payload.through);
+        let when:string|undefined;
+        if(payload.kind==='event'){const {data:ev}=await context.supabase.from('game_events').select('starts_at').eq('id',through).maybeSingle();when=ev?.starts_at;}
+        else if(payload.kind==='newCompetition'){const {data:cp}=await context.supabase.from('game_competitions').select('starts_at').eq('id',through).maybeSingle();when=cp?.starts_at;}
+        else {const {data:entry}=await context.supabase.from('game_audit').select('created_at').eq('player_id',context.userId).eq('id',through).maybeSingle();when=entry?.created_at;}
+        if(!when) throw new Error('التنبيه غير موجود');
+        const seenAt=Math.min(Date.now(),Math.max(Number(preferences.notificationSeenAt??0),new Date(when).getTime()));
         const {error:saveError}=await context.supabase.from('profiles').update({preferences:{...preferences,notificationSeenAt:seenAt}}).eq('id',context.userId);
         if(saveError) throw new Error('تعذر حفظ قراءة التنبيهات');
         return {seenAt};
       }
-      const {data:entries,error}=await context.supabase.from('game_audit').select('id,actor_id,action,details,created_at').eq('player_id',context.userId).in('action',['repairFriendBoat','useCrewOnFriend','applyAttack','triggerAttackSign','panel:grant','panel:sanction']).order('created_at',{ascending:false}).limit(50);
+      const since=new Date(Date.now()-7*86400000).toISOString(), nowIso=new Date().toISOString();
+      const [{data:entries,error},{data:evs},{data:comps}]=await Promise.all([
+        context.supabase.from('game_audit').select('id,actor_id,action,details,created_at').eq('player_id',context.userId).in('action',['repairFriendBoat','useCrewOnFriend','applyAttack','triggerAttackSign','panel:grant','panel:sanction','competition:reward']).order('created_at',{ascending:false}).limit(50),
+        context.supabase.from('game_events').select('id,title,starts_at').eq('active',true).gte('starts_at',since).lte('starts_at',nowIso).limit(10),
+        context.supabase.from('game_competitions').select('id,title,starts_at').eq('active',true).gte('starts_at',since).lte('starts_at',nowIso).limit(10),
+      ]);
       if(error) throw new Error('تعذر تحميل التنبيهات');
-      const incoming=(entries??[]).filter(e=>e.actor_id!==context.userId||e.action.startsWith('panel:'));
+      const incoming=(entries??[]).filter(e=>e.actor_id!==context.userId||e.action.startsWith('panel:')||e.action==='competition:reward');
       const ids=[...new Set(incoming.map(e=>e.actor_id))];
-      const {data:names}=ids.length?await supabaseAdmin.from('profiles').select('id,display_name').in('id',ids):{data:[]};
-      return {seenAt:Number(preferences.notificationSeenAt??0),items:incoming.map(e=>({id:e.id,type:e.action==='repairFriendBoat'?'repair':e.action==='useCrewOnFriend'?'crew':e.action==='panel:grant'?'grant':e.action==='panel:sanction'?'sanction':'attack',fromUid:e.actor_id,fromName:names?.find(n=>n.id===e.actor_id)?.display_name??'لاعب',ts:new Date(e.created_at).getTime(),crewKey:(e.details as Record<string,Json>)?.key??null}))};
+      const {data:names}=ids.length?await supabaseAdmin.from('profiles').select('id,display_name,avatar_url').in('id',ids):{data:[]};
+      const kind=(a:string)=>a==='repairFriendBoat'?'repair':a==='useCrewOnFriend'?'crew':a==='panel:grant'?'grant':a==='panel:sanction'?'sanction':a==='competition:reward'?'competition':a==='triggerAttackSign'?'message':'attack';
+      const items=[
+        ...incoming.map(e=>{const p=names?.find(n=>n.id===e.actor_id);const d=(e.details??{}) as Record<string,Json>;return {id:e.id,type:kind(e.action),fromUid:e.actor_id,fromName:p?.display_name??'لاعب',fromPic:p?.avatar_url||null,ts:new Date(e.created_at).getTime(),crewKey:d.key??null,weaponKey:d.weaponKey??null};}),
+        ...(evs??[]).map(e=>({id:e.id,type:'event',fromUid:null,fromName:e.title,fromPic:null,ts:new Date(e.starts_at).getTime(),crewKey:null,weaponKey:null})),
+        ...(comps??[]).map(c=>({id:c.id,type:'newCompetition',fromUid:null,fromName:c.title,fromPic:null,ts:new Date(c.starts_at).getTime(),crewKey:null,weaponKey:null})),
+      ].sort((a,b)=>b.ts-a.ts);
+      return {seenAt:Number(preferences.notificationSeenAt??0),items};
     }
     // Gameplay visibility is deliberately projected, never a player's entire snapshot.
     if (data.action === 'getPlayers' || data.action === 'getIsland') {
