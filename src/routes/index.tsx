@@ -1,15 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CityScreen } from "@/components/CityScreen";
+import { FishGame } from "@/components/FishGame";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "سلطان الصحراء — لعبة استراتيجية عربية" },
-      { name: "description", content: "ابنِ مملكتك في الصحراء، درّب جيوش الفرسان والرماة، وخُض معارك حقيقية بحركة الجيش." },
-      { property: "og:title", content: "سلطان الصحراء" },
-      { property: "og:description", content: "لعبة استراتيجية عربية على الويب — مدينة، جيش، ومعارك متحركة." },
+      { title: "صياد البحر — لعبة صيد وسفن" },
+      { name: "description", content: "اصطد السمك، بع في السوق، اشترِ السفن وهاجم اللاعبين بالصواريخ." },
+      { property: "og:title", content: "صياد البحر — لعبة صيد وسفن" },
+      { property: "og:description", content: "اصطد السمك، بع في السوق، اشترِ السفن وهاجم اللاعبين." },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: CityScreen,
+  component: FishGame,
 });
