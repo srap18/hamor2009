@@ -15,6 +15,7 @@ window.applyOnlineState = function (snapshot, action) {
   STATE.activeBgExpiry = snapshot.activeBgExpiryMs;
   STATE._serverLoaded = true;
   STATE._coins = snapshot.coins;
+  if (action === 'load' || action === 'refresh') window.oaCheckNewNotifications?.();
   if (!STATE._visiting) updateUsernamePlateText();
   updateCoinHud(); updateHudSlots(); refreshBgDisplay(); refreshSignDisplay();
   STATE.boats.forEach(b => { refreshEffectsRow(b.id); refreshHealthBar(b.id); });
