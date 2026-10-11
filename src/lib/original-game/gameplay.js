@@ -2148,6 +2148,7 @@ function renderBoats() {
     wrapper.id = 'boat_' + boat.id;
     const dispSize = getBoatDisplaySize(boat);
     wrapper.style.cssText = `left:${pos.left};top:${pos.top};transform:translate(-50%,-50%) rotate(${totalRot}deg);width:${dispSize.width};height:${dispSize.height};`;
+    wrapper.style.zIndex = String(10 + Math.round(parseFloat(pos.top)));
     wrapper.onclick = e => onBoatClick(e, boat.id);
 
     const fishPct = getBoatFishPct(boat);
@@ -4738,6 +4739,7 @@ function renderVisitBoats() {
     // v141: same box size the owner sees (type + slot scale), centred on the spot
     const visitSize = getBoatDisplaySize(boat, STATE._visitBoats.indexOf(boat));
     wrapper.style.cssText = `left:${pos.left};top:${pos.top};transform:translate(-50%,-50%) rotate(${pos.rot});width:${visitSize.width};height:${visitSize.height};`;
+    wrapper.style.zIndex = String(10 + Math.round(parseFloat(pos.top)));
     wrapper.onclick = e => { e.stopPropagation(); openVisitBoatMenu(boat.id); };
     wrapper.innerHTML = `
       <div class="bars visible${boat.fishing ? ' is-fishing' : ''}">
@@ -11167,7 +11169,7 @@ async function sellFish(key) {
   const freshnessSold = (item.freshness != null) ? item.freshness : freshnessBefore;
   // Show sell result popup with quality tiers
   const priceRange = priceMax - priceMin;
-  const pricePct = priceRange > 0 ? (priceNow - priceMin) / priceRange : 1;
+  const pricePct = item.pricePct != null ? item.pricePct / 100 : priceRange > 0 ? (priceNow - priceMin) / priceRange : 1;
   const priceStars = pricePct >= 0.66 ? 3 : pricePct >= 0.33 ? 2 : 1;
   const freshStars = freshnessSold >= 66 ? 3 : freshnessSold >= 33 ? 2 : 1;
 
