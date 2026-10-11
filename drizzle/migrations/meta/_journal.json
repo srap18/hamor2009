@@ -50,6 +50,13 @@
       "when": 1791751639850,
       "tag": "0006_trusted_weapon_damage_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791752445435,
+      "tag": "0007_authoritative_task_rewards_and_progress",
+      "breakpoints": true
     }
   ]
 }

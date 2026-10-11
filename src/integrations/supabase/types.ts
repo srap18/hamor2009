@@ -137,6 +137,11 @@ export type Database = {
     Functions: {
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
+      game_task_completed: {
+        Args: { c: Json; k: string; s: Json }
+        Returns: boolean
+      }
+      game_task_definitions: { Args: never; Returns: Json }
       game_transaction: {
         Args: {
           p_action: string
