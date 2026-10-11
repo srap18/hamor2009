@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import gameCover from '@/assets/hamour-shabik-361.jpg';
 
 export function AuthForm() {
   const navigate = useNavigate();
@@ -34,9 +35,10 @@ export function AuthForm() {
     } catch { setMessage('تعذر إتمام الطلب؛ تأكد من البريد وكلمة المرور وتأكيد حسابك.'); }
     finally { setBusy(false); }
   }
-  return <main dir="rtl" className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">
-    <section className="w-full max-w-sm space-y-6">
-      <div className="text-center"><h1 className="text-4xl font-bold">هامور</h1><p className="mt-2 text-muted-foreground">{mode === 'signup' ? 'حساب جديد' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'تسجيل الدخول'}</p></div>
+  return <main dir="rtl" className="min-h-screen bg-background text-foreground flex flex-col items-center pb-6">
+    <img src={gameCover} alt="هامور شابك 361 — سمكة هامور وسفينة وسط البحر وشعار ذهبي" width={1536} height={1024} fetchPriority="high" className="block w-full max-w-3xl h-auto" />
+    <section className="w-full max-w-sm space-y-6 px-6 pt-6">
+      <div className="text-center"><h1 className="text-3xl font-bold">هامور شابك 361</h1><p className="mt-2 text-muted-foreground">{mode === 'signup' ? 'حساب جديد' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'تسجيل الدخول'}</p></div>
       <form onSubmit={submit} className="space-y-4">
         {mode === 'signup' && <label className="block space-y-2">اسم اللاعب<Input required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>}
         <label className="block space-y-2">البريد الإلكتروني<Input dir="ltr" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>

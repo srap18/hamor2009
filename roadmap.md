@@ -1,5 +1,8 @@
 # Original fishing game import
 
+## Game branding
+- [ ] Rename visible game branding and page titles; add the named nautical cover and verify it renders.
+
 ## Online accounts and secure administration
 - [x] Separate ocean fleet slots and scale ship hitboxes relative to the ocean artwork; browser-verified three docked/fishing ships, large vessels, periodic refresh and real-player island visits.
 - [x] Repair server-authoritative task claims, duplicate rejection, completion checks, tier unlock/save and persistence. Browser-verified first tier and sale rating agreement; sales use trusted server rating, not submitted freshness. Legacy boat sale now uses the server without renumbering boats. Re-ran all five crew, monster/player attack, repair and replay checks with no runtime errors; temporary QA users removed. Unsupported tribe/payment/steal/rental/ad/exchange services remain unavailable, and later-tier tasks depending on them are not claimed as working.

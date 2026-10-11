@@ -18,3 +18,4 @@
 - Public home and auth pages lead to a named protected play route, preserving a single home route and client-side session hydration.
 - Cross-player ship actions lock both player rows in stable order and expose only projected island data; combat animations run only after server acceptance, preventing false attacks and double spending.
 - Task rewards and tier eligibility are defined and checked in the row-locked transaction, never accepted from client flags; rewards reconcile from the returned snapshot to avoid duplicate visual credit.
+- Reuse the bundled game cover on sign-in screens and the outer play header; keep new branding outside the compatibility document's gameplay layout to preserve the imported interface.
