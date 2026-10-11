@@ -479,7 +479,10 @@ function Tribe({ g, go }: { g: GameState; go: (s: Screen) => void }) {
   const ships = [["الإعصار", "🛳️"], ["النار", "🚢"], ["البرق", "⛴️"]];
   return (
     <div className="min-h-screen bg-[oklch(0.2_0.03_60)]">
-      <Plank>بيانات القبيلة</Plank>
+      <Plank>{g.tribe ? `قبيلة ${g.tribe}` : "بيانات القبيلة"}</Plank>
+      {!g.tribe && (
+        <button onClick={() => go("createTribe")} className="wood mx-3 mt-3 block w-[calc(100%-1.5rem)] py-2.5">➕ إنشاء قبيلة</button>
+      )}
       <div className="flex gap-2 p-3 text-sm">
         {[["data", "بيانات القبيلة"], ["members", "أعضاء"], ["msg", "رسالة"], ["own", "ملكية خاصة"]].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`flex-1 py-2 ${tab === k ? "tab-on" : "tab-off bg-neutral-400 text-neutral-800"}`}>{l}</button>
