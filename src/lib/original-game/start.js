@@ -29,7 +29,11 @@ STATE._serverLoaded = false;
 const originalDockBoat = dockBoat;
 dockBoat = function (id, ...rest) {
   const boat = STATE.boats.find(b => b.id === id);
-  if (boat) boat._offlineDockQty = boat.fishCount;
+  if (boat) {
+    refreshBoatFishProgress(boat);
+    const raw = Math.min(boat.fishCount || 0, boat._tripEffectiveCap || 0);
+    boat._offlineDockQty = boat._tripEffectiveCap && raw / boat._tripEffectiveCap * 100 >= MIN_CATCH_PCT ? raw * (isCrewActiveOnBoat(boat, 'lucky') ? 2 : 1) : 0;
+  }
   return originalDockBoat(id, ...rest);
 };
 window.openSupportLink = () => showSbcMessage('رابط الدعم القديم غير متصل بهذه النسخة');

@@ -55,6 +55,12 @@ window.oaCallFunction = async function (name, region, p = {}) {
   if (name === 'getIncomingSteals' || name === 'getNotifications') return { steals: [], notifications: [] };
   if (name === 'returnRentedShips') return { boats: STATE.boats };
   if (name === 'fixShipIds') return { boats: STATE.boats };
+  if (name === 'claimDailyReward') {
+    const st = dlrStatus();
+    if (st.claimedToday) throw new Error('already claimed');
+    const day = st.todayDay;
+    return { day, lastDate: dlrTodayStr(), cycle: (STATE.dailyLogin?.cycle || 1) + (day === 1 && STATE.dailyLogin?.count === 30 ? 1 : 0), newBalance: (STATE.balance || 0) + (DLR_REWARDS[day] || []).filter(r => r.type === 'balance').reduce((n, r) => n + r.amount, 0) };
+  }
   // Never simulate success for former online services or payments.
   throw new Error('هذه العملية تحتاج تفعيل خدمة اللعبة الجديدة؛ لا يوجد اتصال بخادم اللعبة القديم');
 };

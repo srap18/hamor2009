@@ -10557,13 +10557,13 @@ function hideFullLoadingOverlay() {
 const FISH_PRICES = { sardines: 1, shrimp: 5, sturgeon: 3, oyster: 2 };
 const FISH_CAPACITY = { sardines: 500, shrimp: 1000, sturgeon: 1000, oyster: 1800, salmon: 2400, hamour: 2400, deepmonster: 35000, seahorse: 35000, chinesewhale: 35000, cod: 43000, sawfish: 40000, wildfish: 42000, longnose: 41000, predatoreel: 44000, seaSnake: 70000, carp: 10800, shark: 27000, squid: 27000, tuna: 10800, silver: 5500, shour: 5500, lobster: 3800, crab: 3800, japaneseSpiderCrab: 3800, piranha: 2400, flowerhorn: 3600, mosesSole: 2000, marlin: 4500, killerWhale: 6000, dolphin: 3600, abalone: 1800, seahorseRare: 2000, octopus: 2400, seaUrchin: 1800, humpbackWhale: 7000, dugong: 3600, dragonFish: 1800, mackerel: 1000, mexicanFish: 800, arowana: 2400, krill: 450, starfish: 1800, jellyfish: 1500, flatfish: 2000, seaDevil: 4500, kingfish: 2400, giantMackerel: 1200 };
 function fishIconHTML(info, size) {
-  if(info.icon && /^(data:image|https?:\/\/)/.test(info.icon)) {
+  if(info.icon && /^(data:image|https?:\/\/|\/__l5e\/)/.test(info.icon)) {
     return `<img src="${info.icon}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:6px;vertical-align:middle;">`;
   }
   return info.icon;
 }
 function fishIconFillHTML(info) {
-  if(info.icon && /^(data:image|https?:\/\/)/.test(info.icon)) {
+  if(info.icon && /^(data:image|https?:\/\/|\/__l5e\/)/.test(info.icon)) {
     return `<img src="${info.icon}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;">`;
   }
   return info.icon;
