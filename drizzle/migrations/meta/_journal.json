@@ -36,6 +36,13 @@
       "when": 1791751359192,
       "tag": "0004_secure_ship_combat_and_crew",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791751425551,
+      "tag": "0005_combat_authorization_and_replay_guards",
+      "breakpoints": true
     }
   ]
 }

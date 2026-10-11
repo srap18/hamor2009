@@ -1,0 +1,4 @@
+DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('public.game_transaction(uuid,uuid,text,jsonb,uuid)'::regprocedure) INTO d;
+d:=replace(d,'IF p_action NOT IN (', 'IF p_action IN (''purchaseItem'',''spendCoins'') AND p_payload->>''itemType''=''crew'' AND p_payload->>''itemKey''=''crewPack'' THEN PERFORM user_id FROM public.player_games WHERE user_id=p_player FOR UPDATE; SELECT result INTO r FROM public.game_audit WHERE actor_id=p_actor AND request_id=p_request; IF FOUND THEN RETURN r; END IF; END IF; IF p_action NOT IN (');
+d:=replace(d,'IF t->>''_ownSignAttackerUid''<>p_actor::text', 'IF t->>''_ownSignAttackerUid'' IS DISTINCT FROM p_actor::text');
+EXECUTE d; END $$;
