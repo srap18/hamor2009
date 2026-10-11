@@ -10,6 +10,42 @@ import onlineAdapter from '@/lib/original-game/online.js?raw';
 import startGame from '@/lib/original-game/online-start.js?raw';
 import assets from '@/lib/original-game/assets.json';
 
+function restrictGameInteractions() {
+  const stop = (event: Event) => event.preventDefault();
+  const keydown = (event: KeyboardEvent) => {
+    const key = event.key.toLowerCase();
+    if (key === 'f12' || ((event.ctrlKey || event.metaKey) && ['+', '-', '=', '0'].includes(key)) || ((event.ctrlKey || event.metaKey) && event.shiftKey && ['i', 'j', 'c'].includes(key))) {
+      event.preventDefault(); event.stopImmediatePropagation();
+    }
+  };
+  const wheel = (event: WheelEvent) => { if (event.ctrlKey || event.metaKey) event.preventDefault(); };
+  const touch = (event: TouchEvent) => { if (event.touches.length > 1) event.preventDefault(); };
+  const selection = (event: Event) => {
+    if (event.target instanceof Element && event.target.closest('input,textarea,[contenteditable="true"]')) return;
+    event.preventDefault();
+  };
+  document.addEventListener('keydown', keydown, true);
+  document.addEventListener('contextmenu', stop, true);
+  document.addEventListener('selectstart', selection, true);
+  document.addEventListener('dragstart', selection, true);
+  document.addEventListener('wheel', wheel, { passive: false, capture: true });
+  document.addEventListener('touchstart', touch, { passive: false, capture: true });
+  document.addEventListener('touchmove', touch, { passive: false, capture: true });
+  document.addEventListener('gesturestart', stop, { passive: false });
+  document.addEventListener('gesturechange', stop, { passive: false });
+  return () => {
+    document.removeEventListener('keydown', keydown, true);
+    document.removeEventListener('contextmenu', stop, true);
+    document.removeEventListener('selectstart', selection, true);
+    document.removeEventListener('dragstart', selection, true);
+    document.removeEventListener('wheel', wheel, true);
+    document.removeEventListener('touchstart', touch, true);
+    document.removeEventListener('touchmove', touch, true);
+    document.removeEventListener('gesturestart', stop);
+    document.removeEventListener('gesturechange', stop);
+  };
+}
+
 function createOriginalDocument() {
   const replaceAssets = (source: string) => source.replace(
     /(?:https:\/\/oceanage2-b0350\.web\.app\/assets\/|\.\.\/oceanage2-b0350\.web\.app\/assets\/)([a-zA-Z0-9_.-]+)/g,
@@ -20,7 +56,8 @@ function createOriginalDocument() {
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src ${musicUrl}; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
   return replaceAssets(originalInterface)
     .replace('<head>', `<head>${policy}`)
-    .replace('</body>', `${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
+    .replace('</head>', '<style>html,body{touch-action:pan-x pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}</style></head>')
+    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
 }
 
 export function OriginalFishGame() {
@@ -34,6 +71,7 @@ export function OriginalFishGame() {
     await supabase.auth.signOut(); await navigate({ to: '/auth', replace: true });
   }
   useEffect(() => { setDocument(createOriginalDocument()); }, []);
+  useEffect(() => restrictGameInteractions(), []);
   useEffect(() => {
     let chain = Promise.resolve();
     const onMessage = (event: MessageEvent) => {
