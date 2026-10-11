@@ -78,6 +78,13 @@
       "when": 1791753958410,
       "tag": "0010_admin_game_gem_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791754944700,
+      "tag": "0011_weapon_package_prices",
+      "breakpoints": true
     }
   ]
 }
