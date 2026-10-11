@@ -127,6 +127,13 @@
       "when": 1791758544101,
       "tag": "0017_game_redeem_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1791758886033,
+      "tag": "0018_code_delete",
+      "breakpoints": true
     }
   ]
 }
