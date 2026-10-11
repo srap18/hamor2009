@@ -1,0 +1,2 @@
+CREATE SEQUENCE public.game_boat_ids START 1000; REVOKE ALL ON SEQUENCE public.game_boat_ids FROM PUBLIC,anon,authenticated; GRANT USAGE ON SEQUENCE public.game_boat_ids TO service_role;
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.game_transaction(uuid,uuid,text,jsonb,uuid)'::regprocedure) INTO definition; definition := replace(definition,'''id'',gen_random_uuid(),''type''','''id'',nextval(''public.game_boat_ids''),''type'''); EXECUTE definition; END $$;
