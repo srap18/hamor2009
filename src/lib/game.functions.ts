@@ -32,6 +32,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   repairBoat: z.object({ boatId, itemKey: z.string().min(1).max(50) }).strict(),
   sellFish: z.object({ items: z.array(z.object({ key: z.string().min(1).max(50), qty: z.number().int().min(1).max(100000000), freshness: z.number().finite().optional() }).strict()).min(1).max(60) }).strict(),
   useBackground: z.object({ bgId: z.string().min(1).max(50) }).strict(),
+  repairWarBg: z.object({}).strict(),
   resetBackground: z.object({}).strict(), claimDailyReward: z.object({}).strict(), upgradeMarketLevel: z.object({}).strict(),
   'admin:balance': z.object({ currency: z.enum(['coins', 'balance']), amount: z.number().finite().min(0).max(1000000000), reason: z.string().min(3).max(200) }).strict(),
   'admin:ban': z.object({ banned: z.boolean(), reason: z.string().max(200).optional() }).strict(),

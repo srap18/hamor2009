@@ -141,6 +141,13 @@
       "when": 1791759261842,
       "tag": "0019_steal_warehouse_fallback",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1791759635431,
+      "tag": "0020_fix_war_background_and_repair",
+      "breakpoints": true
     }
   ]
 }
