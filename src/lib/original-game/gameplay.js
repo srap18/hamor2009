@@ -5031,7 +5031,8 @@ async function startStealingReal(myBoat, targetBoat) {
     myBoat._stealing = true;
     myBoat._stealElapsedMs = 0;
     myBoat._stealReal = true;
-    myBoat._stealStartTs = Date.now();
+    myBoat._stealStartTs = (typeof result.serverNow === 'number') ? result.serverNow : (Date.now() + (window.MON_SERVER_OFFSET || 0));
+    if (typeof result.serverNow === 'number') { window.MON_SERVER_OFFSET = result.serverNow - Date.now(); }
     myBoat._stealMax = result.maxStealable;
     myBoat._stealFishType = result.fishType;
     myBoat._stealTargetId = targetBoat.id;
@@ -5040,16 +5041,7 @@ async function startStealingReal(myBoat, targetBoat) {
 
     updateStealBarWidth(myBoat);
     updateHudSlots();
-
-    const TICK_MS = 200;
-    myBoat._stealInterval = setInterval(() => {
-      myBoat._stealElapsedMs += TICK_MS;
-      updateStealBarWidth(myBoat);
-      if (myBoat._stealElapsedMs >= STEAL_MIN_GATE_MS) {
-        clearInterval(myBoat._stealInterval);
-        myBoat._stealInterval = null;
-      }
-    }, TICK_MS);
+    startRealStealTimer(myBoat);
   } catch (err) {
     console.error('startSteal failed:', err);
     myBoat._stealing = false;
@@ -5060,6 +5052,29 @@ async function startStealingReal(myBoat, targetBoat) {
     document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
   }
 }
+
+// Real (server) raids: progress follows the wall clock in server time, so a
+// throttled tab or a reload can't make the countdown drift. When the 4-minute
+// server gate has passed the catch is collected automatically.
+function realStealElapsed(boat) {
+  return Math.max(0, Date.now() + (window.MON_SERVER_OFFSET || 0) - (boat._stealStartTs || 0));
+}
+function startRealStealTimer(boat) {
+  if (boat._stealInterval) clearInterval(boat._stealInterval);
+  const tick = () => {
+    if (!boat._stealing || !boat._stealReal) { clearInterval(boat._stealInterval); boat._stealInterval = null; return; }
+    const real = realStealElapsed(boat);
+    boat._stealElapsedMs = Math.min(STEAL_MIN_GATE_MS, real);
+    updateStealBarWidth(boat);
+    if (real >= STEAL_MIN_GATE_MS + 2000 && !boat._finishing && !(boat._stealRetryAt > Date.now())) {
+      clearInterval(boat._stealInterval); boat._stealInterval = null;
+      finishStealing(boat.id, true);
+    }
+  };
+  tick();
+  if (boat._stealing && !boat._finishing) boat._stealInterval = setInterval(tick, 500);
+}
+window.startRealStealTimer = startRealStealTimer;
 
 function startStealing(myBoatId, targetBoatId) {
   const myBoat = STATE.boats.find(b => String(b.id) === String(myBoatId));
@@ -5191,12 +5206,13 @@ function confirmStopStealing(myBoatId) {
 }
 
 function openStealTooEarlyPopup(myBoatId) {
+  const myBoat0 = STATE.boats.find(b => String(b.id) === String(myBoatId));
   const overlay = document.getElementById('shipBuyConfirmOverlay');
   overlay.dataset.stealBoatId = myBoatId;
-  document.getElementById('sbcTitle').textContent = 'اكمل وقت السرقة للحصول على اسماك';
+  document.getElementById('sbcTitle').textContent = 'باقي ' + formatStealTime(STEAL_MIN_GATE_MS - (myBoat0 && myBoat0._stealElapsedMs || 0)) + ' — إذا أوقفت الآن لن تحصل على أسماك. اترك السفينة وستُجمع الأسماك تلقائياً';
   document.getElementById('sbcBtns').innerHTML = `
     <div style="margin:0 10px 10px;">
-      ${sbcRow(`forceStopStealingNoReward('${myBoatId}')`, 'اوقف الصيد')}
+      ${sbcRow(`forceStopStealingNoReward('${myBoatId}')`, 'إلغاء بدون أسماك')}
       ${sbcRow('', 'عودة', true)}
     </div>`;
   overlay.style.display = 'flex';
@@ -5279,8 +5295,15 @@ async function finishStealingReal(myBoat, allowReward) {
   } catch (err) {
     hideFullLoadingOverlay();
     console.error('finishSteal failed:', err);
-    // "Too early" or any other server rejection — no reward, but still clean
-    // up local state so the boat isn't stuck showing as mid-raid forever.
+    const msg = String((err && err.message) || '');
+    // Server clock says it's not time yet (or a temporary network error):
+    // keep the raid running and try again shortly instead of losing the fish.
+    if (allowReward && msg.indexOf('No active steal') === -1) {
+      myBoat._finishing = false;
+      myBoat._stealRetryAt = Date.now() + 5000;
+      startRealStealTimer(myBoat);
+      return;
+    }
     applyStealResultAndCleanup(myBoat, 0, null, true);
     if (err && String(err.message || '').indexOf('No active steal') !== -1) {
       showSbcMessage('أوقف صاحب السفينة السرقة، لم تحصل على شيء!');
@@ -5317,6 +5340,7 @@ function applyStealResultAndCleanup(myBoat, stolen, stealFishType, serverCredite
   myBoat._stealReal = false;
   myBoat._finishing = false;
   myBoat._stealStartTs = 0;
+  myBoat._stealRetryAt = 0;
 
   const wrapper = document.getElementById('stealBoatWrapper_' + myBoat.id);
   if (wrapper) wrapper.remove();
