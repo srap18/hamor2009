@@ -102,8 +102,9 @@ const codeReward = z.object({ type: z.enum(['currency','crew','weapon','toolbox'
 const codeSchemas: Record<string,z.ZodTypeAny> = {
   'code:create':z.object({code:z.string().trim().regex(/^[A-Za-z0-9_-]{3,32}$/),rewards:z.array(codeReward).min(1).max(20),maxUses:z.number().int().min(0).max(1000000),expiresAt:z.string().datetime().optional(),reason}).strict(),
   'code:toggle':z.object({codeId:z.string().uuid(),active:z.boolean(),reason}).strict(),
+  'code:delete':z.object({codeId:z.string().uuid(),reason}).strict(),
 };
-export const codeAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({action:z.enum(['code:create','code:toggle']),requestId:z.string().uuid(),payload:z.record(z.unknown())}).strict().parse(input)).handler(async ({data,context})=>{
+export const codeAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({action:z.enum(['code:create','code:toggle','code:delete']),requestId:z.string().uuid(),payload:z.record(z.unknown())}).strict().parse(input)).handler(async ({data,context})=>{
   const parsed=codeSchemas[data.action].safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الكود والجوائز والسبب');
   const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
   if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
