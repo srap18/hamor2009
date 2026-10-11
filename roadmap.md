@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Notifications and weapon purchases
+- [ ] Restore real player notifications and unread indicators without former network services.
+- [ ] Repair weapon purchases and verify inventory and balances persist.
+
 ## Expanded Arabic administration
 - [x] Arabic sectioned administration, player search and currency/background grants; original background thumbnails verified loaded.
 - [x] Audited sanctions, events and owner-controlled staff permissions. Currency grants and event claims use the game's nested gemstone fields.

@@ -7,6 +7,8 @@ const operationSchema = z.object({ action: z.string().max(60), payload: z.record
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
+  getNotifications: z.object({}).strict(),
+  markNotificationsSeen: z.object({through:z.string().uuid()}).strict(),
   purchaseItem: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   spendCoins: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   buyBoat: z.object({ boatType: z.string().min(1).max(50), currency: z.enum(['coins', 'balance']).optional() }).strict(),
@@ -44,6 +46,25 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (error || !admin) throw new Error('غير مصرح لك بهذه العملية');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    if (data.action === 'getNotifications' || data.action === 'markNotificationsSeen') {
+      const {data:profile,error:profileError}=await context.supabase.from('profiles').select('preferences').eq('id',context.userId).single();
+      if(profileError) throw new Error('تعذر تحميل التنبيهات');
+      const preferences=(profile.preferences??{}) as Record<string,Json>;
+      if(data.action==='markNotificationsSeen') {
+        const {data:entry,error}=await context.supabase.from('game_audit').select('created_at').eq('player_id',context.userId).eq('id',String(payload.through)).single();
+        if(error||!entry) throw new Error('التنبيه غير موجود');
+        const seenAt=Math.max(Number(preferences.notificationSeenAt??0),new Date(entry.created_at).getTime());
+        const {error:saveError}=await context.supabase.from('profiles').update({preferences:{...preferences,notificationSeenAt:seenAt}}).eq('id',context.userId);
+        if(saveError) throw new Error('تعذر حفظ قراءة التنبيهات');
+        return {seenAt};
+      }
+      const {data:entries,error}=await context.supabase.from('game_audit').select('id,actor_id,action,details,created_at').eq('player_id',context.userId).in('action',['repairFriendBoat','useCrewOnFriend','applyAttack','triggerAttackSign','panel:grant','panel:sanction']).order('created_at',{ascending:false}).limit(50);
+      if(error) throw new Error('تعذر تحميل التنبيهات');
+      const incoming=(entries??[]).filter(e=>e.actor_id!==context.userId||e.action.startsWith('panel:'));
+      const ids=[...new Set(incoming.map(e=>e.actor_id))];
+      const {data:names}=ids.length?await supabaseAdmin.from('profiles').select('id,display_name').in('id',ids):{data:[]};
+      return {seenAt:Number(preferences.notificationSeenAt??0),items:incoming.map(e=>({id:e.id,type:e.action==='repairFriendBoat'?'repair':e.action==='useCrewOnFriend'?'crew':e.action==='panel:grant'?'grant':e.action==='panel:sanction'?'sanction':'attack',fromUid:e.actor_id,fromName:names?.find(n=>n.id===e.actor_id)?.display_name??'لاعب',ts:new Date(e.created_at).getTime(),crewKey:(e.details as Record<string,Json>)?.key??null}))};
+    }
     // Gameplay visibility is deliberately projected, never a player's entire snapshot.
     if (data.action === 'getPlayers' || data.action === 'getIsland') {
       const query = supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false);
