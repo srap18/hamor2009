@@ -35,7 +35,7 @@ export function FishGame() {
           {screen === "recharge" && <Recharge g={g} upd={upd} go={go} say={say} />}
           {screen === "rank" && <Rank g={g} go={go} />}
           {screen === "missions" && <Missions g={g} upd={upd} go={go} say={say} />}
-          {screen === "tribe" && <Tribe go={go} />}
+          {screen === "tribe" && <Tribe g={g} go={go} />}
           {screen === "donate" && <Donate g={g} upd={upd} go={go} say={say} />}
           {screen === "boats" && <BoatsMarket g={g} upd={upd} go={go} say={say} />}
           {screen === "daily" && <DailyRewards g={g} upd={upd} go={go} say={say} />}
@@ -474,7 +474,7 @@ function Missions({ g, upd, go, say }: P) {
   );
 }
 
-function Tribe({ go }: { go: (s: Screen) => void }) {
+function Tribe({ g, go }: { g: GameState; go: (s: Screen) => void }) {
   const [tab, setTab] = useState("own");
   const ships = [["الإعصار", "🛳️"], ["النار", "🚢"], ["البرق", "⛴️"]];
   return (
