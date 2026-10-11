@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { OriginalFishGame } from "@/components/OriginalFishGame";
+import { AuthForm } from "@/components/AuthForm";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -12,5 +12,5 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: OriginalFishGame,
+  component: AuthForm,
 });

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791750255515,
+      "tag": "0000_secure_online_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791750346227,
+      "tag": "0001_authoritative_game_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791750588599,
+      "tag": "0002_compatible_boat_identifiers",
+      "breakpoints": true
+    }
+  ]
+}

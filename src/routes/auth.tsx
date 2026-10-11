@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { AuthForm } from '@/components/AuthForm';
+export const Route = createFileRoute('/auth')({ head: () => ({ meta: [{ title: 'هامور — تسجيل الدخول' }, { name: 'description', content: 'تسجيل الدخول أو إنشاء حساب في هامور.' }, { property: 'og:title', content: 'هامور — تسجيل الدخول' }, { property: 'og:description', content: 'حسابك في لعبة هامور.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }), component: AuthForm });

@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { gameOperation } from '@/lib/game.functions';
+import { Button } from '@/components/ui/button';
 import originalInterface from '@/lib/original-game/interface.html?raw';
 import originalGameplay from '@/lib/original-game/gameplay.js?raw';
-import offlineAdapter from '@/lib/original-game/offline.js?raw';
-import startGame from '@/lib/original-game/start.js?raw';
+import onlineAdapter from '@/lib/original-game/online.js?raw';
+import startGame from '@/lib/original-game/online-start.js?raw';
 import assets from '@/lib/original-game/assets.json';
 
 function createOriginalDocument() {
@@ -14,13 +20,44 @@ function createOriginalDocument() {
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
   return replaceAssets(originalInterface)
     .replace('<head>', `<head>${policy}`)
-    .replace('</body>', `${script(offlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
+    .replace('</body>', `${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
 }
 
 export function OriginalFishGame() {
   const [document, setDocument] = useState<string>();
+  const [admin, setAdmin] = useState(false);
+  const iframe = useRef<HTMLIFrameElement>(null);
+  const operation = useServerFn(gameOperation);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  async function logout() {
+    await queryClient.cancelQueries(); queryClient.clear();
+    await supabase.auth.signOut(); await navigate({ to: '/auth', replace: true });
+  }
   useEffect(() => { setDocument(createOriginalDocument()); }, []);
-  return <main className="original-game-shell">
-    {document && <iframe title="هامور — اللعبة الأصلية" className="original-game-frame" sandbox="allow-scripts allow-same-origin" srcDoc={document} />}
-  </main>;
+  useEffect(() => {
+    let chain = Promise.resolve();
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframe.current?.contentWindow || event.origin !== 'null' || event.data?.type !== 'hamour:request') return;
+      const { id, action, payload } = event.data;
+      if (typeof id !== 'string' || typeof action !== 'string') return;
+      const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
+      chain = chain.then(async () => {
+        try {
+          if (action === 'logout') { await logout(); return; }
+          // The sandbox cannot select another user or send admin operations.
+          if (action.startsWith('admin:')) throw new Error('غير مصرح');
+          const result = await operation({ data: { action, payload, requestId: crypto.randomUUID() } });
+          if (action === 'load' && result && typeof result === 'object' && !Array.isArray(result)) setAdmin(Boolean(result.admin));
+          respond({ result });
+        } catch (error) { respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' }); }
+      });
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [operation, navigate, queryClient]);
+  return <div className="bg-background">
+    <header dir="rtl" className="flex items-center justify-between gap-3 px-3 py-2 text-foreground"><span>هامور · أونلاين</span><div className="flex items-center gap-2">{admin && <Button variant="outline" size="sm" asChild><Link to="/admin">لوحة الإدارة</Link></Button>}<Button variant="outline" size="sm" asChild><Link to="/account">حسابي</Link></Button><Button variant="ghost" size="sm" onClick={logout}>خروج</Button></div></header>
+    <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور — اللعبة الأصلية" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
+  </div>;
 }

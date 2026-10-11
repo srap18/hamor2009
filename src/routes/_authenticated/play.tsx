@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { OriginalFishGame } from '@/components/OriginalFishGame';
+export const Route = createFileRoute('/_authenticated/play')({ head: () => ({ meta: [{ title: 'هامور — الصيد أونلاين' }, { name: 'description', content: 'الصيد والسفن والمتجر بحفظ آمن لحسابك في هامور.' }, { property: 'og:title', content: 'هامور — الصيد أونلاين' }, { property: 'og:description', content: 'العب هامور بحسابك المحفوظ.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }), component: OriginalFishGame });

@@ -1,0 +1,38 @@
+// Opaque sandbox: no credentials, storage, network, or former service access.
+window.fetch = async () => { throw new Error('الخدمات القديمة معطلة'); };
+window.open = () => null;
+window.oaAuth = { uid: 'connected-player', idToken: 'parent-managed' };
+window.oaFirebaseReady = Promise.resolve();
+window.__oaAssetsReady = Promise.resolve();
+window.__oaAssetFrac = 1;
+window.oaIsNativeApp = () => false;
+window.oaSplashAssetProgress = () => {};
+const pendingOnline = new Map();
+let requestSequence = 0;
+window.onlineRequest = (action, payload = {}) => new Promise((resolve, reject) => {
+  const id = String(++requestSequence);
+  const timer = setTimeout(() => { pendingOnline.delete(id); reject(new Error('انتهت مهلة الاتصال')); }, 30000);
+  pendingOnline.set(id, { resolve, reject, timer });
+  parent.postMessage({ type: 'hamour:request', id, action, payload }, '*');
+});
+window.addEventListener('message', event => {
+  if (event.source !== parent || event.data?.type !== 'hamour:response') return;
+  const request = pendingOnline.get(event.data.id);
+  if (!request) return;
+  pendingOnline.delete(event.data.id); clearTimeout(request.timer);
+  if (event.data.error) request.reject(new Error(event.data.error));
+  else request.resolve(event.data.result);
+});
+window.oaCallFunction = async (name, region, payload = {}) => {
+  const result = await window.onlineRequest(name, payload);
+  if (result?.state) setTimeout(() => window.applyOnlineState?.(result.state, name), 120);
+  return result;
+};
+window.saveOriginalProgress = () => {};
+['oaSyncBoats', 'oaSyncRealEconomy', 'oaSyncBg', 'oaSyncProfilePic', 'oaSyncDisplayName', 'oaSyncTribeMemberProfile', 'oaEnsureUserDoc'].forEach(name => { window[name] = async () => {}; });
+['oaFetchLeaderboard', 'oaFetchTribeLeaderboard', 'oaFetchFriends', 'oaFetchFriendRequests', 'oaFetchTribeInvites', 'oaFetchTribeChatMessages', 'oaFetchGlobalChat'].forEach(name => { window[name] = async () => []; });
+window.oaFetchProfilePics = async () => ({});
+window.oaFetchFishInventory = async () => false;
+window.oaFetchPlayerIsland = async () => null;
+window.oaDockTruth = async () => null;
+window.oaApplyServerFishInv = () => {};
