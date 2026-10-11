@@ -60,4 +60,5 @@ setInterval(async () => {
 window.onlineRequest('load').then(result => {
   window.applyOnlineState(result.state, 'load');
   updateHudProfilePic(); showScreen('mainScreen');
+  GameMusic.allow();
 }).catch(error => showSbcMessage(error.message));
