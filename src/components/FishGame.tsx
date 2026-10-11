@@ -58,6 +58,28 @@ export function FishGame() {
   );
 }
 
+/* ---------- splash ---------- */
+function Splash({ done }: { done: () => void }) {
+  const [pct, setPct] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setPct((p) => Math.min(100, p + 4 + Math.random() * 6)), 120);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => { if (pct >= 100) { const t = setTimeout(done, 400); return () => clearTimeout(t); } }, [pct, done]);
+  return (
+    <div dir="rtl" className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-gradient-to-b from-sky-950 to-slate-900 text-white">
+      <div className="mb-6 text-7xl">🎣</div>
+      <h1 className="mb-8 text-3xl font-bold">لعبة الصيد</h1>
+      <div className="w-64">
+        <div className="h-4 overflow-hidden rounded-full border border-white/40 bg-black/40">
+          <div className="h-full rounded-full bg-[var(--gold)] transition-all" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-2 text-center text-sm text-white/80">جارِ التحميل... {Math.floor(pct)}%</p>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- shared ---------- */
 const Plank = ({ children }: { children: ReactNode }) => (
   <div className="wood mx-0 rounded-none rounded-b-xl py-4 text-center text-xl">{children}</div>
