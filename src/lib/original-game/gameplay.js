@@ -1662,11 +1662,19 @@ const LAKE_SPOTS = [
 
 function getDockPos(boat) {
   const idx = STATE.boats.indexOf(boat);
-  return DOCK_SPOTS[idx] || DOCK_SPOTS[0];
+  return fleetSpot(DOCK_SPOTS, idx, false);
 }
 function getLakePos(boat) {
   const idx = STATE.boats.indexOf(boat);
-  return LAKE_SPOTS[idx] || LAKE_SPOTS[0];
+  return fleetSpot(LAKE_SPOTS, idx, true);
+}
+function fleetSpot(spots, index, fishing) {
+  const i = Math.max(0, index);
+  const spot = spots[i % spots.length];
+  const minGap = fishing ? 14 : 11;
+  let top = parseFloat(spots[0].top);
+  for (let n = 1; n <= i; n++) top = Math.max(parseFloat(spots[n % spots.length].top), top + minGap);
+  return { left: spot.left, top: Math.min(89, top) + '%', rot: spot.rot };
 }
 function ownedOfType(type) { return STATE.boats.filter(b=>b.type===type).map(b=>b.id); }
 
@@ -2059,7 +2067,9 @@ function getBoatDisplaySize(boat, slotOverride) {
   const baseWidthPct = parseFloat(def.width);
   return {
     width: (baseWidthPct * scale) + '%',
-    height: (BASE_BOAT_ZONE_HEIGHT_VW * scale) + 'vw'
+    // Tie hitboxes to the ocean artwork rather than viewport width. This
+    // reserves room for health/crew indicators even on short phone screens.
+    height: boat.fishing ? '10%' : '8%'
   };
 }
 
@@ -4722,7 +4732,7 @@ function renderVisitBoats() {
   STATE._visitBoats.forEach(boat => {
     const def = BOAT_TYPES[boat.type];
     const cap = getBoatCapacity(boat);
-    const pos = boat.fishing ? boat._visitSpot : boat._dockSpot;
+    const pos = fleetSpot(boat.fishing ? LAKE_SPOTS : DOCK_SPOTS, STATE._visitBoats.indexOf(boat), boat.fishing);
     const fishPct = getVisitBoatFishPct(boat);
     // getBoatHealth() handles the no-anchor-yet (never damaged) case as
     // full health, and derives the live regen-adjusted value otherwise —

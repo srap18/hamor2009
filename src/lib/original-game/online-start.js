@@ -18,7 +18,9 @@ window.applyOnlineState = function (snapshot, action) {
   if (!STATE._visiting) updateUsernamePlateText();
   updateCoinHud(); updateHudSlots(); refreshBgDisplay(); refreshSignDisplay();
   STATE.boats.forEach(b => { refreshEffectsRow(b.id); refreshHealthBar(b.id); });
-  if (action === 'load' || action === 'buyBoat' || action === 'sellBoat') renderBoats();
+  if (action === 'load' || action === 'buyBoat' || action === 'sellBoat') {
+    if (STATE._visiting) renderVisitBoats(); else renderBoats();
+  }
 };
 window.saveOriginalProgress = () => {};
 window.openSupportLink = () => showSbcMessage('الدعم غير متصل بعد');
