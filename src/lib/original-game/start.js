@@ -33,6 +33,7 @@ dockBoat = function (id, ...rest) {
   return originalDockBoat(id, ...rest);
 };
 window.openSupportLink = () => showSbcMessage('رابط الدعم القديم غير متصل بهذه النسخة');
+window.contactViaWhatsApp = window.contactViaEmail = () => showSbcMessage('التواصل غير متصل في النسخة المحلية');
 window.sendContactMessage = () => showSbcMessage('إرسال الرسائل غير متصل بعد');
 window.deleteAccount = () => showSbcMessage('هذه نسخة محلية؛ لا يوجد حساب متصل');
 window.oaOpenSitePage = () => showSbcMessage('هذه الصفحة تحتاج محتواها الجديد');

@@ -1,4 +1,6 @@
 // Compatibility layer: no original authentication or remote service is loaded.
+window.fetch = async () => { throw new Error('الخدمات الخارجية معطلة في النسخة المحلية'); };
+window.open = () => null;
 window.oaAuth = { uid: 'local-player', idToken: null };
 window.oaFirebaseReady = Promise.resolve();
 window.__oaAssetsReady = Promise.resolve();
