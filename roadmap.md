@@ -1,5 +1,10 @@
 # Original fishing game import
 
+## Repair, attack points and chat moderation
+- [ ] Correct medium repair box healing and attack donation credit; test authoritative state and persistence.
+- [ ] Add Arabic administration chat mute/unmute and server-enforced duplicate/flood protection matching the reference game.
+- [ ] Deep-test permissions, repeated requests, chat visibility, moderation and repair/attack flows with isolated test players.
+
 ## Administration access and daily activity
 - [x] Add role-scoped game administration button without restoring the outer header; browser verified hidden for a player and present for owner and delegated staff.
 - [x] Simplify grants with preset amounts and confirmation; exact player and last-24-hours activity counts with a separate server-observed activity timestamp. Browser verified activity and grant presets.
