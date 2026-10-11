@@ -1,16 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FishGame } from "@/components/FishGame";
+import { OriginalFishGame } from "@/components/OriginalFishGame";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "صياد البحر — لعبة صيد وسفن" },
-      { name: "description", content: "اصطد السمك، بع في السوق، اشترِ السفن وهاجم اللاعبين بالصواريخ." },
-      { property: "og:title", content: "صياد البحر — لعبة صيد وسفن" },
-      { property: "og:description", content: "اصطد السمك، بع في السوق، اشترِ السفن وهاجم اللاعبين." },
+      { title: "هامور — لعبة الصيد الأصلية" },
+      { name: "description", content: "لعبة هامور بصفحاتها ورسوماتها الأصلية: الصيد والسفن ومخزن الأسماك والمتجر." },
+      { property: "og:title", content: "هامور — لعبة الصيد الأصلية" },
+      { property: "og:description", content: "الصيد والسفن ومخزن الأسماك والمتجر برسومات لعبة هامور الأصلية." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: FishGame,
+  component: OriginalFishGame,
 });
