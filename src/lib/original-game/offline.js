@@ -61,6 +61,13 @@ window.oaCallFunction = async function (name, region, p = {}) {
     const day = st.todayDay;
     return { day, lastDate: dlrTodayStr(), cycle: (STATE.dailyLogin?.cycle || 1) + (day === 1 && STATE.dailyLogin?.count === 30 ? 1 : 0), newBalance: (STATE.balance || 0) + (DLR_REWARDS[day] || []).filter(r => r.type === 'balance').reduce((n, r) => n + r.amount, 0) };
   }
+  if (name === 'spendCoins') {
+    const defs = p.itemType === 'crew' ? getCrewDefs() : p.itemType === 'weapon' ? WEAPON_DEFS : REPAIR_DEFS;
+    const qty = Math.max(1, Math.floor(Number(p.qty) || 1));
+    const cost = defs[p.itemKey]?.price * qty;
+    if (!Number.isFinite(cost) || STATE.coins < cost) throw new Error('Insufficient');
+    return { qty, newCoins: STATE.coins - cost };
+  }
   // Never simulate success for former online services or payments.
   throw new Error('هذه العملية تحتاج تفعيل خدمة اللعبة الجديدة؛ لا يوجد اتصال بخادم اللعبة القديم');
 };

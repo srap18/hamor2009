@@ -40,6 +40,8 @@ window.openSupportLink = () => showSbcMessage('رابط الدعم القديم 
 window.contactViaWhatsApp = window.contactViaEmail = () => showSbcMessage('التواصل غير متصل في النسخة المحلية');
 window.sendContactMessage = () => showSbcMessage('إرسال الرسائل غير متصل بعد');
 window.deleteAccount = () => showSbcMessage('هذه نسخة محلية؛ لا يوجد حساب متصل');
+window.doLogout = window.doDeleteAccount = () => showSbcMessage('هذه نسخة محلية؛ لا يوجد حساب متصل');
+window.executeBalancePurchase = () => showSbcMessage('المدفوعات الحقيقية غير مفعلة في هذه النسخة');
 window.oaOpenSitePage = () => showSbcMessage('هذه الصفحة تحتاج محتواها الجديد');
 updateUsernamePlateText();
 updateCoinHud();
