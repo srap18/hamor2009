@@ -43,6 +43,13 @@
       "when": 1791751425551,
       "tag": "0005_combat_authorization_and_replay_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791751639850,
+      "tag": "0006_trusted_weapon_damage_catalog",
+      "breakpoints": true
     }
   ]
 }

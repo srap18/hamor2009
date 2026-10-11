@@ -157,6 +157,7 @@ export type Database = {
         }
         Returns: Json
       }
+      game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
     }
     Enums: {
