@@ -6146,7 +6146,7 @@ async function openTribe() {
   // Bot-simulated entries (still local-only for now) get a synthetic
   // timestamp from their daysAgo field so they interleave by recency
   // with real entries instead of always sitting at the bottom.
-  const fakeEntries = ENEMY_LIST.map(e => ({
+  const fakeEntries = [].map(e => ({
     ...e,
     isReal: false,
     sortTs: Date.now() - (e.daysAgo || 0) * 86400000
@@ -6187,7 +6187,7 @@ function showEnemyAttack(id) {
       title = e.daysAgo === 0 ? `حاول السرقة منك اليوم` : `حاول السرقة منك قبل ${e.daysAgo} يوم`;
     } else {
       const weaponName = (WEAPON_DEFS[e.weaponKey] || {}).name || 'سلاح';
-      title = `هاجم ب${weaponName} قبل ${e.daysAgo} يوم`;
+      title = e.daysAgo === 0 ? `هاجمك ب${weaponName} اليوم` : `هاجمك ب${weaponName} قبل ${e.daysAgo} يوم`;
     }
   } else if (e.action === 'steal') {
     title = e.daysAgo === 0 ? `قام بسرقة السمك منك اليوم` : `قام بسرقة السمك منك قبل ${e.daysAgo} يوم`;
@@ -7440,7 +7440,7 @@ async function confirmBuyTribeShip(key) {
     const result = await oaCallFunction('buyTribeShip', 'europe-west1', { shipType: key });
     hideFullLoadingOverlay();
     STATE.coins = result.newCoins;
-    STATE.boats.push(result.boat);
+    if (!STATE.boats.some(b => String(b.id) === String(result.boat.id))) STATE.boats.push(result.boat);
     updateCoinHud();
     renderBoats();
     updateHudSlots();
@@ -8951,7 +8951,7 @@ async function confirmBuyBoat(type) {
     const result = await oaCallFunction('buyBoat', 'europe-west1', { boatType: type });
     hideFullLoadingOverlay();
     STATE.coins = result.newCoins;
-    STATE.boats.push(result.boat);
+    if (!STATE.boats.some(b => String(b.id) === String(result.boat.id))) STATE.boats.push(result.boat);
     updateCoinHud();
     renderBoats();
     updateHudSlots();
@@ -12874,21 +12874,24 @@ function updateEnemyStar() {
 }
 async function oaCheckNewEnemy() {
   try {
-    if (typeof STATE === 'undefined' || !STATE._serverLoaded || !window.oaAuth || !window.oaAuth.idToken) return;
-    const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId +
-      '/databases/(default)/documents/users/' + window.oaAuth.uid + '/attackLog?orderBy=createdAt%20desc&pageSize=1';
-    const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + window.oaAuth.idToken } });
-    if (!res.ok) return;
-    const data = await res.json();
-    const d = (data.documents || [])[0];
-    const ts = d && d.fields && d.fields.createdAt && d.fields.createdAt.timestampValue;
-    const latest = ts ? new Date(ts).getTime() : 0;
+    if (typeof STATE === 'undefined' || !STATE._serverLoaded || typeof oaFetchEnemyLog !== 'function') return;
+    const list = await oaFetchEnemyLog();
+    const latest = list.reduce((m, e) => Math.max(m, e.sortTs || 0), 0);
     STATE._latestEnemyTs = latest;
-    // First check ever on this device: treat existing history as already seen.
     if (_enemySeenGet() == null) _enemySeenSet(latest);
     updateEnemyStar();
   } catch (e) { /* offline etc — try again next tick */ }
 }
+window.oaFetchEnemyLog = async function () {
+  const res = await oaCallFunction('getNotifications', 'europe-west1', {});
+  const seen = new Set(), out = [];
+  ((res && res.items) || []).forEach(n => {
+    if (n.type !== 'attack' || seen.has(n.fromUid)) return;
+    seen.add(n.fromUid);
+    out.push({ id: 'en_' + n.id, isReal: true, action: 'attack', weaponKey: n.weaponKey || '', name: String(n.fromName || 'لاعب').replace(/[&<>"']/g, ''), img: n.fromPic || null, attackerUid: n.fromUid, sortTs: n.ts || 0, daysAgo: Math.floor((Date.now() - (n.ts || 0)) / 86400000) });
+  });
+  return out;
+};
 function markEnemiesSeen(entries) {
   let latest = (STATE && STATE._latestEnemyTs) || 0;
   (entries || []).forEach(e => { if (e.isReal && e.sortTs > latest) latest = e.sortTs; });
@@ -13001,7 +13004,7 @@ async function oaFetchNotifications() {
   reqs.forEach(r => list.push({ key: 'fr_' + r.id, type: 'friend', fromUid: r.id, name: r.str('name') || 'لاعب', pic: r.str('profilePic') || null, ts: r.ts }));
   invites.forEach(r => list.push({ key: 'ti_' + r.id, type: 'tribe', tribeId: r.id, name: r.str('leaderName') || r.str('tribeName') || 'قبيلة', pic: r.str('tribeLogo') || null, ts: r.ts }));
   ((logRes && logRes.items) || []).forEach(n => {
-    if (!['bg','repair','crew','attack','grant','sanction'].includes(n.type)) return;
+    if (!['bg','repair','crew','attack','grant','sanction','message','competition','event','newCompetition'].includes(n.type)) return;
     list.push({ id:n.id, key: 'n_' + n.id, type: n.type, fromUid: n.fromUid, name: n.fromName || 'لاعب', pic: n.fromPic || null, ts: n.ts || 0, crewKey: n.crewKey || null });
   });
   list.sort((a, b) => b.ts - a.ts);
@@ -13011,6 +13014,10 @@ async function oaFetchNotifications() {
 function notifText(n) {
   if (n.type === 'attack') return `قام ${n.name} بالهجوم على جزيرتك`;
   if (n.type === 'grant') return 'وصلتك هدية من إدارة اللعبة';
+  if (n.type === 'message') return `ترك ${n.name} رسالة على جزيرتك`;
+  if (n.type === 'competition') return 'مبروك! فزت في منافسة ووصلتك الجائزة 🏆';
+  if (n.type === 'event') return `فعالية جديدة: ${n.name}`;
+  if (n.type === 'newCompetition') return `منافسة جديدة: ${n.name}`;
   if (n.type === 'sanction') return 'إشعار إداري جديد على حسابك';
   if (n.type === 'friend') return `قام ${n.name} بإضافتك كصديق`;
   if (n.type === 'tribe') return `قام ${n.name} بدعوتك للقبيلة`;
@@ -13048,7 +13055,7 @@ async function openNotifications() {
   const latest = list.reduce((m, n) => Math.max(m, n.ts || 0), 0);
   if (STATE) STATE._latestNotifTs = latest;
   if (list[0]?.id) {
-    try { const saved = await oaCallFunction('markNotificationsSeen', '', {through:list[0].id}); _notifSeenSet(saved.seenAt); }
+    try { const saved = await oaCallFunction('markNotificationsSeen', '', {through:list[0].id, kind:list[0].type}); _notifSeenSet(saved.seenAt); }
     catch (error) { /* Keep unread until the server confirms reading. */ }
   }
   updateNotifStar();
@@ -13171,7 +13178,7 @@ async function doBuyShipWithBalance(type, isTribe) {
     hideFullLoadingOverlay();
     if (typeof result.newBalance === 'number') STATE.balance = result.newBalance;
     if (typeof result.newCoins === 'number') STATE.coins = result.newCoins;
-    STATE.boats.push(result.boat);
+    if (!STATE.boats.some(b => String(b.id) === String(result.boat.id))) STATE.boats.push(result.boat);
     updateCoinHud();
     renderBoats();
     updateHudSlots();
