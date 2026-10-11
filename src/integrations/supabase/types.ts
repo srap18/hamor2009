@@ -129,6 +129,57 @@ export type Database = {
         }
         Relationships: []
       }
+      game_competitions: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string
+          description: string
+          ends_at: string
+          fish_key: string | null
+          id: string
+          metric: string
+          results: Json
+          reward: Json
+          settled_at: string | null
+          starts_at: string
+          title: string
+          winners: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by: string
+          description?: string
+          ends_at: string
+          fish_key?: string | null
+          id?: string
+          metric: string
+          results?: Json
+          reward: Json
+          settled_at?: string | null
+          starts_at: string
+          title: string
+          winners: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string
+          description?: string
+          ends_at?: string
+          fish_key?: string | null
+          id?: string
+          metric?: string
+          results?: Json
+          reward?: Json
+          settled_at?: string | null
+          starts_at?: string
+          title?: string
+          winners?: number
+        }
+        Relationships: []
+      }
       game_event_claims: {
         Row: {
           claimed_at: string
@@ -296,6 +347,23 @@ export type Database = {
       claim_game_event: {
         Args: { p_actor: string; p_event: string; p_request: string }
         Returns: Json
+      }
+      competition_admin: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_request: string
+        }
+        Returns: Json
+      }
+      competition_scores: {
+        Args: { p_comp: string }
+        Returns: {
+          display_name: string
+          player_id: string
+          score: number
+        }[]
       }
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
