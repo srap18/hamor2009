@@ -1,6 +1,7 @@
 # Original fishing game import
 
 ## Online accounts and secure administration
+- [ ] Verify and repair crew assignment, ship weapons/explosions, repair, and related ship actions through the original interface; report unavailable services explicitly.
 - [x] Add verified email/Google accounts, profiles, and password recovery. Email/Google enabled; password login tested. Actual email-link delivery/consumption and Google consent remain user-side checks.
 - [x] Move balances, inventory, fishing, and purchases to server-authoritative transactions; validated quantities, prices, locks, idempotency, and action limits. Unsupported former services fail closed.
 - [x] Add role-checked player administration: balances, item inventory, suspension, player details, and read-only audit history.
