@@ -48,7 +48,7 @@ export function OriginalFishGame() {
           // The sandbox cannot select another user or send admin operations.
           if (action.startsWith('admin:')) throw new Error('غير مصرح');
           const result = await operation({ data: { action, payload, requestId: crypto.randomUUID() } });
-          if (action === 'load' && result && typeof result === 'object' && !Array.isArray(result)) setAdmin(Boolean(result.admin));
+          if (action === 'load' && result && typeof result === 'object' && !Array.isArray(result) && 'admin' in result) setAdmin(Boolean(result.admin));
           respond({ result });
         } catch (error) { respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' }); }
       });

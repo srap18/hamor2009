@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import type { Json } from '@/integrations/supabase/types';
 
 const operationSchema = z.object({ action: z.string().max(60), payload: z.record(z.unknown()).default({}), requestId: z.string().uuid(), playerId: z.string().uuid().optional() });
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
@@ -54,11 +55,11 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (profileError) throw new Error('تعذر تحميل اللاعبين');
       const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
       const project = (game: typeof games[number]) => {
-        const state = game.state as Record<string, unknown>;
+        const state = game.state as Record<string, Json | undefined>;
         const name = escape(profiles?.find(p => p.id === game.user_id)?.display_name ?? 'اللاعب');
         if (data.action === 'getPlayers') return { id: game.user_id, name, coins: Number(state.totalEarned ?? 0), profilePic: null };
         const fields = ['id', 'type', 'fishing', 'fishCount', 'upgradeLevel', 'customName', '_health', '_healthTs', 'hasMurshid', 'hasSailor', 'hasLucky', 'hasPolice', 'hasThief', 'murshidUntil', 'sailorUntil', 'luckyUntil', 'policeUntil', 'thiefUntil'];
-        const boats = Array.isArray(state.boats) ? state.boats.map((boat: Record<string, unknown>) => Object.fromEntries(fields.filter(k => boat[k] !== undefined).map(k => [k, k === 'customName' ? escape(String(boat[k])) : boat[k]]))) : [];
+        const boats = Array.isArray(state.boats) ? state.boats.filter((b): b is Record<string, Json | undefined> => Boolean(b) && typeof b === 'object' && !Array.isArray(b)).map(boat => Object.fromEntries(fields.filter(k => boat[k] !== undefined).map(k => [k, k === 'customName' ? escape(String(boat[k])) : boat[k]]))) : [];
         return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
