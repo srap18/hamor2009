@@ -22,7 +22,7 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
   const allowed=owner.data ? [...permissionKeys,'staff'] : staff.data?.permissions ?? [];
   const can=(p:string)=>allowed.includes(p);
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const [profiles,games,audit,catalog,team,sanctions,events,roles] = await Promise.all([
+  const [profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount] = await Promise.all([
     supabaseAdmin.from('profiles').select('id,display_name,avatar_url,created_at').order('created_at',{ascending:false}).limit(500),
     can('players')||can('rewards')||can('sanctions') ? supabaseAdmin.from('player_games').select('*').limit(500) : Promise.resolve({data:[],error:null}),
     can('logs') ? supabaseAdmin.from('game_audit').select('id,actor_id,player_id,action,details,created_at').order('created_at',{ascending:false}).limit(200) : Promise.resolve({data:[],error:null}),
@@ -31,9 +31,13 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
     can('sanctions') ? supabaseAdmin.from('admin_sanctions').select('*').order('created_at',{ascending:false}).limit(100) : Promise.resolve({data:[],error:null}),
     can('events') ? supabaseAdmin.from('game_events').select('*').order('created_at',{ascending:false}).limit(100) : Promise.resolve({data:[],error:null}),
     can('staff') ? supabaseAdmin.from('user_roles').select('user_id,role').eq('role','admin') : Promise.resolve({data:[],error:null}),
+    supabaseAdmin.from('profiles').select('id',{count:'exact',head:true}),
+    can('players')||can('rewards')||can('sanctions') ? supabaseAdmin.from('player_games').select('user_id',{count:'exact',head:true}).eq('banned',true) : Promise.resolve({count:null,error:null}),
+    can('events') ? supabaseAdmin.from('game_events').select('id',{count:'exact',head:true}).eq('active',true).lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()) : Promise.resolve({count:null,error:null}),
+    can('logs') ? supabaseAdmin.from('game_audit').select('id',{count:'exact',head:true}) : Promise.resolve({count:null,error:null}),
   ]);
-  if([profiles,games,audit,catalog,team,sanctions,events,roles].some(r=>r.error)) throw new Error('تعذر تحميل لوحة الإدارة؛ حاول مجددًا');
-  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],sanctions:sanctions.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[]};
+  if([profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount].some(r=>r.error)) throw new Error('تعذر تحميل لوحة الإدارة؛ حاول مجددًا');
+  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],sanctions:sanctions.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
 });
 export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
   const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
