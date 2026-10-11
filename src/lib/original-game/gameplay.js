@@ -1660,13 +1660,21 @@ const LAKE_SPOTS = [
   { left:'76.2%', top:'57.6%', rot:'0deg' }
 ];
 
+// Slot index must ALWAYS come from the capacity-sorted order — the same order
+// renderBoats() draws with. Using the raw array index here collided whenever
+// the array was temporarily unsorted (after a server merge or a new purchase):
+// the moving ship took a spot another ship already occupied, and the overlap
+// only cleared on the next full re-render (page refresh).
+function boatSlotIndex(boat) {
+  const ordered = sortBoatsByCapacity(STATE.boats.slice());
+  const i = ordered.indexOf(boat);
+  return i >= 0 ? i : STATE.boats.indexOf(boat);
+}
 function getDockPos(boat) {
-  const idx = STATE.boats.indexOf(boat);
-  return fleetSpot(DOCK_SPOTS, idx, false);
+  return fleetSpot(DOCK_SPOTS, boatSlotIndex(boat), false);
 }
 function getLakePos(boat) {
-  const idx = STATE.boats.indexOf(boat);
-  return fleetSpot(LAKE_SPOTS, idx, true);
+  return fleetSpot(LAKE_SPOTS, boatSlotIndex(boat), true);
 }
 function fleetSpot(spots, index, fishing) {
   const i = Math.max(0, index);
@@ -2061,7 +2069,7 @@ const SLOT_SCALES = [0.95, 0.93, 0.88]; // per dock/lake slot index — depth il
 function getBoatDisplaySize(boat, slotOverride) {
   const def = BOAT_TYPES[boat.type];
   const isUpgraded = !!(TRIBE_SHIP_UPGRADE_REQS[boat.type] && (boat.upgradeLevel || 1) >= 2);
-  const slotIdx = (typeof slotOverride === 'number') ? slotOverride : STATE.boats.indexOf(boat);
+  const slotIdx = (typeof slotOverride === 'number') ? slotOverride : boatSlotIndex(boat);
   const slotScale = SLOT_SCALES[slotIdx] != null ? SLOT_SCALES[slotIdx] : 1;
   const scale = (isUpgraded ? TRIBE_SHIP_UPGRADE_SCALE : 1) * (BOAT_TYPE_SCALES[boat.type] || 1) * slotScale;
   const baseWidthPct = parseFloat(def.width);
