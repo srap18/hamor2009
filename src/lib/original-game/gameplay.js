@@ -326,6 +326,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
         var meT = (window._tribeData.members || []).find(function (m) { return m.isMe; });
         if (meT) { meT.monsterDonDay = res.donDay; meT.monsterDonToday = res.myMonsterDonToday; }
         if (res.myDonationsTotal != null) { window._tribeData.myDonations = res.myDonationsTotal; if (meT) meT.donations = res.myDonationsTotal; }
+        window._tribeData.donation = (window._tribeData.donation || 0) + (res.tribeDonationCredited || 0);
       }
       window.monSetHp(res.monsterHp / res.monsterMaxHp * 100);
       inFlight = false;
@@ -6139,8 +6140,6 @@ async function applyAttackReal(targetUid, targetBoatId, weaponKey) {
         td.donation = (td.donation || 0) + add;
         if (add > 0 && typeof checkTribeLevelUp === 'function') checkTribeLevelUp();
       }
-    } else if (result && result.tribeDonationCredited == null) {
-      awardAttackDamage(result.totalDamage || 0); // older server: local estimate as before
     }
     // v189: the server now uses the weapon up — show its real count
     if (result && result.weaponsLeft != null) { STATE.weapons = STATE.weapons || {}; STATE.weapons[weaponKey] = result.weaponsLeft; }
@@ -7878,8 +7877,8 @@ async function doRepairConfirmed(boatId, key) {
       ? await oaCallFunction('repairBoat', 'europe-west1', { boatId: String(boatId), itemKey: key })
       : await oaCallFunction('repairFriendBoat', 'europe-west1', { targetUid: STATE._visitingBotId, boatId: String(boatId), itemKey: key });
     boat._health = result.newHealth;
-    boat._healthTs = Date.now();
-    STATE.repairItems[key] -= 1;
+    boat._healthTs = result.healthTs || Date.now();
+    STATE.repairItems[key] = result.newQty != null ? result.newQty : (result.state && result.state.repairItems ? result.state.repairItems[key] : Math.max(0, STATE.repairItems[key] - 1));
     hideFullLoadingOverlay();
     hideAllMenus();
     showScreen('mainScreen');
