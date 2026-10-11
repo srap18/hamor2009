@@ -3075,19 +3075,12 @@ function sellBoat(id) {
   document.getElementById('sellPopup').style.display = 'block';
 }
 
-function doSell() {
+async function doSell() {
   document.getElementById('sellPopup').style.display = 'none';
   if (_sellId === null) return;
-  const boat = STATE.boats.find(b => b.id === _sellId);
-  if (!boat) return;
-  const price = Math.floor(BOAT_TYPES[boat.type].cost * 0.25);
-  if (boat.interval) { clearInterval(boat.interval); boat.interval = null; }
-  STATE.boats = STATE.boats.filter(b => b.id !== _sellId);
-  STATE.boats.forEach((b, i) => b.id = i);
-  STATE.coins += price;
+  const id = _sellId;
   _sellId = null;
-  updateCoinHud();
-  renderBoats();
+  await doSellShipServer(id);
 }
 
 function fixBoat(id) { hideAllMenus(); alert('🔨 Boat is being repaired!'); }
@@ -11060,7 +11053,7 @@ async function sellAllFish() {
     const priceMin = STATE[key + 'PriceMin'];
     const priceMax = STATE[key + 'PriceMax'];
     const priceRange = priceMax - priceMin;
-    const pricePct = priceRange > 0 ? (price - priceMin) / priceRange : 1;
+    const pricePct = b.pricePct != null ? b.pricePct / 100 : priceRange > 0 ? (price - priceMin) / priceRange : 1;
     weightedPricePctSum += pricePct * soldQty;
     weightedFreshnessSum += fr * soldQty;
     totalQty += soldQty;
