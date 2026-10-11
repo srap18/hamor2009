@@ -449,21 +449,6 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
   }
   async function fetchTribeMonster() {          // plain read, used every 5 s while you're in the arena
     try { const r = await oaCallFunction('getTribeMonster', 'europe-west1', {}); return { ...r, tribeId: STATE.tribeId }; } catch (e) { return null; }
-    /* Former service is deliberately unreachable.
-    try {
-      var url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId +
-        '/databases/(default)/documents/tribes/' + STATE.tribeId + '?mask.fieldPaths=monster';
-      var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + window.oaAuth.idToken } });
-      if (!res.ok) return null;
-      var d = await res.json();
-      var f = (d.fields && d.fields.monster && d.fields.monster.mapValue && d.fields.monster.mapValue.fields) || {};
-      function num(x) { return x ? Number(x.integerValue != null ? x.integerValue : x.doubleValue) : null; }
-      return monToday({
-        day: f.day && f.day.stringValue, defeatedDay: f.defeatedDay && f.defeatedDay.stringValue,
-        kind: f.kind && f.kind.stringValue, hp: num(f.hp), maxHp: num(f.maxHp), defeats: num(f.defeats) || 0,
-        defeated: !!(f.defeated && f.defeated.booleanValue)
-      });
-    } catch (e) { return null; }
   }
   function applyMonsterState(ms, live) {
     if (!ms) return;
@@ -11619,7 +11604,7 @@ async function signAttackerPic() {
     const r = await fetch(url, { headers: { 'Authorization': 'Bearer ' + window.oaAuth.idToken } });
     const d = r.ok ? await r.json() : null;
     _userPicCache[uid] = (d && d.fields && d.fields.profilePic && d.fields.profilePic.stringValue) || null;
-    } catch (e) { return null; } */
+  } catch (e) { return null; }
   return _userPicCache[uid];
 }
 function paintSignAvatar(el, pic) {
