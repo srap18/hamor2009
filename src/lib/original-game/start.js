@@ -24,6 +24,12 @@ try {
     STATE.discovered = new Set(['sardines', 'shrimp', 'sturgeon']);
   }
 } catch (e) { STATE.coins = 67908; }
+// One-time local test credit, including players with existing saved progress.
+if (!STATE._testCreditOctober2026) {
+  STATE.balance = (Number(STATE.balance) || 0) + 10000;
+  STATE._testCreditOctober2026 = true;
+  saveOriginalProgress();
+}
 // Offline features use the original rendering and rules, never the former service.
 STATE._serverLoaded = false;
 const originalDockBoat = dockBoat;
