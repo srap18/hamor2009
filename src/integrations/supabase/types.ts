@@ -392,6 +392,16 @@ export type Database = {
         }
         Returns: Json
       }
+      game_transaction_inner: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_player: string
+          p_request: string
+        }
+        Returns: Json
+      }
       game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
     }
