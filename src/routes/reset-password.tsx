@@ -1,0 +1,11 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+export const Route = createFileRoute('/reset-password')({ head: () => ({ meta: [{ title: 'هامور — تعيين كلمة المرور' }, { name: 'description', content: 'تعيين كلمة مرور جديدة لحساب هامور.' }, { property: 'og:title', content: 'هامور — تعيين كلمة المرور' }, { property: 'og:description', content: 'استعادة الوصول إلى حسابك.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }), component: ResetPassword });
+function ResetPassword() {
+  const [ready, setReady] = useState(false); const [password, setPassword] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false);
+  useEffect(() => { const hash = new URLSearchParams(window.location.hash.slice(1)); const recovery = hash.get('type') === 'recovery' || new URLSearchParams(window.location.search).get('type') === 'recovery'; if (!recovery) { setMessage('افتح رابط استعادة كلمة المرور من بريدك.'); return; } void supabase.auth.getUser().then(({ data }) => { setReady(Boolean(data.user)); if (!data.user) setMessage('الرابط غير صالح أو انتهت صلاحيته.'); }); }, []);
+  return <main dir="rtl" className="min-h-screen flex items-center justify-center bg-background text-foreground p-6"><section className="w-full max-w-sm space-y-5"><h1 className="text-2xl font-bold">كلمة مرور جديدة</h1><form className="space-y-4" onSubmit={async e => { e.preventDefault(); setBusy(true); const { error } = await supabase.auth.updateUser({ password }); setMessage(error ? 'تعذر تغيير كلمة المرور؛ جرّب رابطًا جديدًا وكلمة أقوى.' : 'تم تغيير كلمة المرور.'); setBusy(false); }}><Input aria-label="كلمة المرور الجديدة" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} /><Button disabled={!ready || busy} className="w-full">حفظ كلمة المرور</Button></form><p role="status">{message}</p><Link to="/auth" className="text-primary">العودة لتسجيل الدخول</Link></section></main>;
+}
