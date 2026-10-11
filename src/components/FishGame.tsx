@@ -15,8 +15,11 @@ export function FishGame() {
   const [screen, setScreen] = useState<Screen>("home");
   const [fishSel, setFishSel] = useState<string>("shrimp");
   const [toast, setToast] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const go = (s: Screen) => setScreen(s);
   const say = (t: string) => setToast(t);
+
+  if (loading) return <Splash done={() => setLoading(false)} />;
 
   return (
     <div dir="rtl" className="mx-auto flex min-h-screen max-w-md flex-col bg-[var(--paper)] font-sans text-[var(--ink)]">
@@ -35,6 +38,12 @@ export function FishGame() {
           {screen === "tribe" && <Tribe go={go} />}
           {screen === "donate" && <Donate g={g} upd={upd} go={go} say={say} />}
           {screen === "boats" && <BoatsMarket g={g} upd={upd} go={go} say={say} />}
+          {screen === "daily" && <DailyRewards g={g} upd={upd} go={go} say={say} />}
+          {screen === "settings" && <Settings g={g} upd={upd} go={go} say={say} />}
+          {screen === "enemies" && <Enemies go={go} />}
+          {screen === "forum" && <Forum go={go} />}
+          {screen === "contact" && <Contact go={go} />}
+          {screen === "createTribe" && <CreateTribe g={g} upd={upd} go={go} say={say} />}
         </div>
       )}
       {toast && (
