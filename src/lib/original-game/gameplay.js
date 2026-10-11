@@ -3243,6 +3243,30 @@ async function applyBgFromInventory(id, mode) {
   }
 }
 
+// Repairing a burnt (war) background from the market: the server charges
+// 500,000 coins and clears the war background so the normal background shows.
+async function repairWarBg() {
+  if (!(STATE._ownWarBgType && (STATE._ownWarBgExpiry || 0) > Date.now())) { showSbcMessage('لا توجد خلفية محترقة'); return; }
+  if ((STATE.coins || 0) < 500000) { showSbcMessage('رصيدك غير كافٍ (500,000 🪙)'); return; }
+  if (!confirm('إصلاح الخلفية المحترقة مقابل 500,000 🪙؟')) return;
+  showFullLoadingOverlay();
+  try {
+    const res = await oaCallFunction('repairWarBg', 'europe-west1', {});
+    hideFullLoadingOverlay();
+    if (res && typeof res.newCoins === 'number') STATE.coins = res.newCoins;
+    STATE._ownWarBgType = null;
+    STATE._ownWarBgExpiry = null;
+    refreshBgDisplay();
+    if (_mktTab === 'bgs') renderBgsTab();
+    showHudCounters();
+    showSbcMessage('تم إصلاح الخلفية ✅');
+  } catch (err) {
+    hideFullLoadingOverlay();
+    console.error('repairWarBg failed:', err);
+    showSbcMessage('تعذر الإصلاح ❌');
+  }
+}
+
 let _hireCrewFromInventory = false;
 function confirmHireCrewFromInventory(key) {
   document.getElementById('sbcTitle').textContent = 'تعيين';
