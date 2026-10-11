@@ -1,0 +1,64 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import type { Json } from '@/integrations/supabase/types';
+
+const permissionKeys = ['players','rewards','sanctions','events','logs'] as const;
+const currency = z.enum(['coins','balance','topaz','ruby','emerald']);
+const reward = z.object({ type: z.enum(['currency','bg']), key: z.string().min(1).max(50), amount: z.number().int().min(1).max(1000000) }).strict();
+const reason = z.string().trim().min(3).max(200);
+const request = z.object({ action:z.enum(['grant','sanction','staff:save','staff:remove','event:create','event:toggle']), playerId:z.string().uuid().optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
+const schemas: Record<string,z.ZodTypeAny> = {
+  grant:z.object({type:z.enum(['currency','crew','weapon','toolbox','bg']),key:z.string().min(1).max(50),amount:z.number().int().min(0).max(1000000000),mode:z.enum(['add','set']),reason}).strict().refine(v => v.type!=='currency'||currency.safeParse(v.key).success),
+  sanction:z.object({kind:z.enum(['warning','ban','unban']),reason}).strict(),
+  'staff:save':z.object({role:z.enum(['manager','moderator']),permissions:z.array(z.enum(permissionKeys)).min(1).max(5),reason}).strict(),
+  'staff:remove':z.object({reason}).strict(),
+  'event:create':z.object({title:z.string().trim().min(2).max(80),description:z.string().max(500),reward,startsAt:z.string().datetime(),endsAt:z.string().datetime(),reason}).strict(),
+  'event:toggle':z.object({eventId:z.string().uuid(),active:z.boolean(),reason}).strict(),
+};
+export const panelOverview = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
+  const [owner,staff] = await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'}),context.supabase.from('admin_staff').select('role,permissions').eq('user_id',context.userId).maybeSingle()]);
+  if(owner.error || staff.error || (!owner.data && !staff.data)) throw new Error('غير مصرح لك بدخول لوحة الإدارة');
+  const allowed=owner.data ? [...permissionKeys,'staff'] : staff.data?.permissions ?? [];
+  const can=(p:string)=>allowed.includes(p);
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const [profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id,display_name,avatar_url,created_at').order('created_at',{ascending:false}).limit(500),
+    can('players')||can('rewards')||can('sanctions') ? supabaseAdmin.from('player_games').select('*').limit(500) : Promise.resolve({data:[],error:null}),
+    can('logs') ? supabaseAdmin.from('game_audit').select('id,actor_id,player_id,action,details,created_at').order('created_at',{ascending:false}).limit(200) : Promise.resolve({data:[],error:null}),
+    supabaseAdmin.from('game_catalog').select('data').eq('id','original').single(),
+    can('staff') ? supabaseAdmin.from('admin_staff').select('*') : Promise.resolve({data:[],error:null}),
+    can('sanctions') ? supabaseAdmin.from('admin_sanctions').select('*').order('created_at',{ascending:false}).limit(100) : Promise.resolve({data:[],error:null}),
+    can('events') ? supabaseAdmin.from('game_events').select('*').order('created_at',{ascending:false}).limit(100) : Promise.resolve({data:[],error:null}),
+    can('staff') ? supabaseAdmin.from('user_roles').select('user_id,role').eq('role','admin') : Promise.resolve({data:[],error:null}),
+    supabaseAdmin.from('profiles').select('id',{count:'exact',head:true}),
+    can('players')||can('rewards')||can('sanctions') ? supabaseAdmin.from('player_games').select('user_id',{count:'exact',head:true}).eq('banned',true) : Promise.resolve({count:null,error:null}),
+    can('events') ? supabaseAdmin.from('game_events').select('id',{count:'exact',head:true}).eq('active',true).lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()) : Promise.resolve({count:null,error:null}),
+    can('logs') ? supabaseAdmin.from('game_audit').select('id',{count:'exact',head:true}) : Promise.resolve({count:null,error:null}),
+  ]);
+  if([profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount].some(r=>r.error)) throw new Error('تعذر تحميل لوحة الإدارة؛ حاول مجددًا');
+  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],sanctions:sanctions.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
+});
+export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
+  const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
+  const parsed=schema.safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الحقول والسبب والقيم المطلوبة');
+  if(['grant','sanction','staff:save','staff:remove'].includes(data.action)&&!data.playerId) throw new Error('اختر اللاعب أولًا');
+  const permission=data.action.startsWith('staff:')?'staff':data.action.startsWith('event:')?'events':data.action==='grant'?'rewards':'sanctions';
+  const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:permission});
+  if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:result,error}=await supabaseAdmin.rpc('admin_transaction',{p_actor:context.userId,p_player:data.playerId??context.userId,p_action:data.action,p_payload:parsed.data as Json,p_request:data.requestId});
+  if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ العملية؛ تحقق من القيم وحاول مجددًا');
+  return result;
+});
+export const playerEvents = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
+  const [events,claims]=await Promise.all([context.supabase.from('game_events').select('*').eq('active',true).order('starts_at',{ascending:false}),context.supabase.from('game_event_claims').select('event_id').eq('player_id',context.userId)]);
+  if(events.error||claims.error) throw new Error('تعذر تحميل الفعاليات');
+  return {events:events.data,claimed:claims.data.map(c=>c.event_id)};
+});
+export const claimEvent = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({eventId:z.string().uuid(),requestId:z.string().uuid()}).strict().parse(input)).handler(async ({context,data})=>{
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:result,error}=await supabaseAdmin.rpc('claim_game_event',{p_actor:context.userId,p_event:data.eventId,p_request:data.requestId});
+  if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر استلام الجائزة');
+  return result;
+});

@@ -14,6 +14,73 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_sanctions: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          kind: string
+          player_id: string
+          reason: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          player_id: string
+          reason: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          player_id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_sanctions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_staff: {
+        Row: {
+          assigned_by: string
+          permissions: string[]
+          role: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          assigned_by: string
+          permissions?: string[]
+          role?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string
+          permissions?: string[]
+          role?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_staff_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_audit: {
         Row: {
           action: string
@@ -59,6 +126,75 @@ export type Database = {
         Update: {
           data?: Json
           id?: string
+        }
+        Relationships: []
+      }
+      game_event_claims: {
+        Row: {
+          claimed_at: string
+          event_id: string
+          player_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          event_id: string
+          player_id: string
+        }
+        Update: {
+          claimed_at?: string
+          event_id?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_event_claims_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "game_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_event_claims_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_events: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string
+          description: string
+          ends_at: string
+          id: string
+          reward: Json
+          starts_at: string
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by: string
+          description?: string
+          ends_at: string
+          id?: string
+          reward: Json
+          starts_at?: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string
+          description?: string
+          ends_at?: string
+          id?: string
+          reward?: Json
+          starts_at?: string
+          title?: string
         }
         Relationships: []
       }
@@ -135,6 +271,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_allowed: {
+        Args: { p_actor: string; p_permission: string }
+        Returns: boolean
+      }
+      admin_currency_set: {
+        Args: { k: string; n: number; s: Json }
+        Returns: Json
+      }
+      admin_currency_value: { Args: { k: string; s: Json }; Returns: number }
+      admin_transaction: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_player: string
+          p_request: string
+        }
+        Returns: Json
+      }
+      claim_game_event: {
+        Args: { p_actor: string; p_event: string; p_request: string }
+        Returns: Json
+      }
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
       game_task_completed: {
