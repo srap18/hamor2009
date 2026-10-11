@@ -10,7 +10,15 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   spendCoins: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   buyBoat: z.object({ boatType: z.string().min(1).max(50), currency: z.enum(['coins', 'balance']).optional() }).strict(),
   sellBoat: z.object({ boatId }).strict(), startTrip: z.object({ boatId }).strict(), finishTrip: z.object({ boatId }).strict(), upgradeBoat: z.object({ boatId }).strict(),
-  useCrew: z.object({ boatId, key: z.string().min(1).max(50) }).strict(),
+  useCrew: z.object({ boatId: boatId.optional(), key: z.enum(['murshid', 'sailor', 'lucky', 'police', 'thief', 'fishTrader']) }).strict(),
+  useCrewOnFriend: z.object({ targetUid: z.string().uuid(), boatId, key: z.enum(['murshid', 'sailor', 'lucky', 'police', 'thief']) }).strict(),
+  repairFriendBoat: z.object({ targetUid: z.string().uuid(), boatId, itemKey: z.string().min(1).max(50) }).strict(),
+  applyAttack: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId.nullable(), weaponKey: z.string().min(1).max(50) }).strict(),
+  attackMonster: z.object({ boatId, weaponKey: z.string().min(1).max(50) }).strict(),
+  getTribeMonster: z.object({}).strict(), claimMonsterGift: z.object({}).strict(),
+  triggerAttackSign: z.object({ targetUid: z.string().uuid(), message: z.string().max(200) }).strict(),
+  renameBoat: z.object({ boatId, name: z.string().trim().min(1).max(40).regex(/^[^<>]*$/) }).strict(),
+  getPlayers: z.object({}).strict(), getIsland: z.object({ targetUid: z.string().uuid() }).strict(),
   repairBoat: z.object({ boatId, itemKey: z.string().min(1).max(50) }).strict(),
   sellFish: z.object({ items: z.array(z.object({ key: z.string().min(1).max(50), qty: z.number().int().min(1).max(100000000), freshness: z.number().finite().optional() }).strict()).min(1).max(60) }).strict(),
   useBackground: z.object({ bgId: z.string().min(1).max(50) }).strict(),
@@ -33,13 +41,36 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (error || !admin) throw new Error('غير مصرح لك بهذه العملية');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    // Gameplay visibility is deliberately projected, never a player's entire snapshot.
+    if (data.action === 'getPlayers' || data.action === 'getIsland') {
+      const query = supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false);
+      const { data: games, error: readError } = data.action === 'getIsland'
+        ? await query.eq('user_id', String(payload.targetUid)).limit(1)
+        : await query.neq('user_id', context.userId).order('updated_at', { ascending: false }).limit(100);
+      if (readError) throw new Error('تعذر تحميل اللاعبين');
+      const ids = (games ?? []).map(g => g.user_id);
+      if (!ids.length) return data.action === 'getIsland' ? null : [];
+      const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids);
+      if (profileError) throw new Error('تعذر تحميل اللاعبين');
+      const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
+      const project = (game: typeof games[number]) => {
+        const state = game.state as Record<string, unknown>;
+        const name = escape(profiles?.find(p => p.id === game.user_id)?.display_name ?? 'اللاعب');
+        if (data.action === 'getPlayers') return { id: game.user_id, name, coins: Number(state.totalEarned ?? 0), profilePic: null };
+        const fields = ['id', 'type', 'fishing', 'fishCount', 'upgradeLevel', 'customName', '_health', '_healthTs', 'hasMurshid', 'hasSailor', 'hasLucky', 'hasPolice', 'hasThief', 'murshidUntil', 'sailorUntil', 'luckyUntil', 'policeUntil', 'thiefUntil'];
+        const boats = Array.isArray(state.boats) ? state.boats.map((boat: Record<string, unknown>) => Object.fromEntries(fields.filter(k => boat[k] !== undefined).map(k => [k, k === 'customName' ? escape(String(boat[k])) : boat[k]]))) : [];
+        return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
+      };
+      return data.action === 'getIsland' ? project(games[0]) : games.map(project);
+    }
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,
       p_payload: payload, p_request: data.requestId,
     });
     if (error) {
       console.error('Game transaction rejected', error.message);
-      const message = error.message.includes('Insufficient') ? 'Insufficient — رصيد غير كافٍ' : error.message.includes('suspended') ? 'الحساب موقوف' : error.message.includes('already claimed') ? 'already claimed — استلمت مكافأة اليوم' : 'تعذر تنفيذ العملية؛ تحقق من المخزون أو حالة السفينة';
+      const safeErrors: Record<string, string> = { 'No weapon': 'لا تملك هذا السلاح', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'Already active': 'هذا الطاقم مفعّل بالفعل', 'Already full health': 'السفينة بصحة كاملة', 'Ship health full': 'السفينة بصحة كاملة', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'Ships must be fishing': 'يجب إرسال جميع سفنك للصيد أولاً', 'No gift': 'لا توجد هدية متاحة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too many requests': 'طلبات كثيرة؛ انتظر دقيقة', 'Low ship health': 'صحة السفينة غير كافية للصيد' };
+      const message = error.message.includes('Insufficient') ? 'Insufficient — رصيد غير كافٍ' : error.message.includes('suspended') ? 'الحساب موقوف' : error.message.includes('already claimed') ? 'already claimed — استلمت مكافأة اليوم' : safeErrors[error.message] ?? 'تعذر تنفيذ العملية؛ تحقق من المخزون أو حالة السفينة';
       throw new Error(message);
     }
     return result;
