@@ -98,6 +98,6 @@ export function OriginalFishGame() {
   }, [operation, navigate, queryClient]);
   return <div className="bg-background">
     <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
-    {admin&&<Button size="sm" className="fixed bottom-4 right-3 z-50 gap-2 shadow-md" onClick={()=>void navigate({to:'/admin'})}><ShieldCheck size={16}/>الإدارة</Button>}
+    {admin&&<Button size="sm" className="fixed top-[68px] right-2 z-50 h-7 gap-1 px-2 text-xs shadow-md" onClick={()=>void navigate({to:'/admin'})}><ShieldCheck size={14}/>الإدارة</Button>}
   </div>;
 }
