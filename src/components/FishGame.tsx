@@ -5,7 +5,8 @@ import { BOATS, FISH, fmt, priceAt, useGame, type GameState } from "@/lib/fish-s
 
 type Screen =
   | "home" | "store" | "fish" | "merchant" | "shop" | "missile" | "bomb" | "recharge"
-  | "rank" | "missions" | "tribe" | "donate" | "boats";
+  | "rank" | "missions" | "tribe" | "donate" | "boats"
+  | "daily" | "settings" | "enemies" | "forum" | "contact" | "createTribe";
 
 type Upd = (fn: (g: GameState) => GameState) => void;
 
