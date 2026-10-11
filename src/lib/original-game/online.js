@@ -34,7 +34,6 @@ window.addEventListener('message', event => {
   else request.resolve(event.data.result);
 });
 window.oaCallFunction = async (name, region, payload = {}) => {
-  if (name === 'getIncomingSteals') return { steals: [] };
   let result;
   try { result = await window.onlineRequest(name, payload); }
   catch (error) {
