@@ -13,7 +13,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   purchaseItem: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   spendCoins: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   buyBoat: z.object({ boatType: z.string().min(1).max(50), currency: z.enum(['coins', 'balance']).optional() }).strict(),
-  sellBoat: z.object({ boatId }).strict(), startTrip: z.object({ boatId }).strict(), finishTrip: z.object({ boatId }).strict(), upgradeBoat: z.object({ boatId }).strict(),
+  sellBoat: z.object({ boatId }).strict(), startTrip: z.object({ boatId }).strict(), finishTrip: z.object({ boatId }).strict(), upgradeBoat: z.object({ boatId }).strict(), upgradeTribeShip: z.object({ boatId }).strict(),
   useCrew: z.object({ boatId: boatId.optional(), key: z.enum(['murshid', 'sailor', 'lucky', 'police', 'thief', 'fishTrader']) }).strict(),
   useCrewOnFriend: z.object({ targetUid: z.string().uuid(), boatId, key: z.enum(['murshid', 'sailor', 'lucky', 'police', 'thief']) }).strict(),
   repairFriendBoat: z.object({ targetUid: z.string().uuid(), boatId, itemKey: z.string().min(1).max(50) }).strict(),
@@ -233,6 +233,14 @@ export const gameOperation = createServerFn({ method: 'POST' })
         return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
+    }
+    if (data.action === 'upgradeTribeShip') {
+      const { data: up, error: upError } = await supabaseAdmin.rpc('upgrade_tribe_ship', { p_actor: context.userId, p_boat: String(payload.boatId), p_request: data.requestId });
+      if (upError) {
+        const m: Record<string, string> = { 'Not in a tribe': 'يجب الانضمام إلى قبيلة أولاً', 'Tribe level low': 'مستوى قبيلتك غير كافٍ', 'Donation low': 'تبرعاتك في القبيلة غير كافية', 'Insufficient coins': 'ليس لديك ذهب كافٍ', 'Insufficient gems': 'ليس لديك أحجار كافية', 'Ship not ready': 'أوقف الصيد أولاً ثم رقِّ السفينة', 'Max level': 'لقد وصلت لأقصى مستوى للسفينة', 'Account suspended': 'الحساب موقوف' };
+        throw new Error(Object.entries(m).find(([k]) => upError.message.includes(k))?.[1] ?? 'تعذرت الترقية');
+      }
+      return up;
     }
     if (data.action === 'createTribe' || data.action === 'getTribe' || data.action === 'leaveTribe') {
       const { data: tribeResult, error: tribeError } = await supabaseAdmin.rpc('tribe_transaction', {

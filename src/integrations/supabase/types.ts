@@ -735,6 +735,10 @@ export type Database = {
         }
         Returns: Json
       }
+      upgrade_tribe_ship: {
+        Args: { p_actor: string; p_boat: string; p_request: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

@@ -8304,40 +8304,24 @@ async function confirmTribeShipUpgrade(boatId) {
     return;
   }
 
-  // Optimistic — reflect immediately (no loading spinner), revert below on
-  // failure. The actual grant is decided server-side by upgradeTribeShip.
-  const prevCoins = STATE.coins;
-  const prevGemAmount = gemDef ? (STATE.gems[gemDef.key] || 0) : 0;
-  const prevLevel = boat.upgradeLevel;
-
-  if(req.coins) STATE.coins -= req.coins;
-  if(req.gems) STATE.gems[gemDef.key] -= req.gems;
-  boat.upgradeLevel = level + 1;
-  updateCoinHud();
-  renderBoats();
-
-  document.getElementById('sbcTitle').textContent = `تمت الترقية بنجاح! السفينة الآن في المستوى ${level+1}`;
-  document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
-  document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
-
+  showFullLoadingOverlay();
   try {
     const result = await oaCallFunction('upgradeTribeShip', 'europe-west1', { boatId: String(boatId) });
-    // Reconcile with the authoritative server numbers (covers any drift —
-    // e.g. this device's local gem/coin count was slightly stale).
+    hideFullLoadingOverlay();
     STATE.coins = result.newCoins;
-    if (gemDef) STATE.gems[gemDef.key] = result.newGemAmount;
+    if (gemDef) { STATE.gems = STATE.gems || {}; STATE.gems[gemDef.key] = result.newGemAmount; }
     boat.upgradeLevel = result.newLevel;
+    boat._upgraded = boat.upgradeLevel >= 2;
     updateCoinHud();
     renderBoats();
+    document.getElementById('sbcTitle').textContent = `تمت الترقية بنجاح! السفينة الآن في المستوى ${result.newLevel}`;
   } catch (err) {
+    hideFullLoadingOverlay();
     console.error('upgradeTribeShip failed:', err);
-    STATE.coins = prevCoins;
-    if (gemDef) STATE.gems[gemDef.key] = prevGemAmount;
-    boat.upgradeLevel = prevLevel;
-    updateCoinHud();
-    renderBoats();
-    if (typeof showSbcMessage === 'function') showSbcMessage('تعذرت الترقية، تم التراجع عنها ❌');
+    document.getElementById('sbcTitle').textContent = (err && err.message) ? String(err.message).replace(/^Error:\s*/, '') : 'تعذرت الترقية ❌';
   }
+  document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
+  document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
 }
 
 function showTawaqua(id) {
