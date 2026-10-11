@@ -25,7 +25,12 @@ window.addEventListener('message', event => {
 });
 window.oaCallFunction = async (name, region, payload = {}) => {
   if (name === 'getIncomingSteals' || name === 'getNotifications') return { steals: [], notifications: [] };
-  const result = await window.onlineRequest(name, payload);
+  let result;
+  try { result = await window.onlineRequest(name, payload); }
+  catch (error) {
+    window.onlineRequest('load').then(r => window.applyOnlineState?.(r.state, 'reconcile')).catch(() => {});
+    throw error;
+  }
   if (result?.state) setTimeout(() => window.applyOnlineState?.(result.state, name), 120);
   return result;
 };
@@ -37,3 +42,5 @@ window.oaFetchFishInventory = async () => false;
 window.oaFetchPlayerIsland = async () => null;
 window.oaDockTruth = async () => null;
 window.oaApplyServerFishInv = () => {};
+window.oaFetchLeaderboard = () => window.onlineRequest('getPlayers');
+window.oaFetchPlayerIsland = uid => window.onlineRequest('getIsland', { targetUid: uid });

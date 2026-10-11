@@ -15,3 +15,4 @@
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Public home and auth pages lead to a named protected play route, preserving a single home route and client-side session hydration.
+- Cross-player ship actions lock both player rows in stable order and expose only projected island data; combat animations run only after server acceptance, preventing false attacks and double spending.

@@ -135,6 +135,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
+      game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
       game_transaction: {
         Args: {
           p_action: string
@@ -145,6 +147,17 @@ export type Database = {
         }
         Returns: Json
       }
+      game_transaction_core: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_player: string
+          p_request: string
+        }
+        Returns: Json
+      }
+      game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
     }
     Enums: {

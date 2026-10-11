@@ -448,21 +448,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     } catch (e) { return fetchTribeMonster(); }
   }
   async function fetchTribeMonster() {          // plain read, used every 5 s while you're in the arena
-    if (!STATE.tribeId) return null;
-    try {
-      var url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId +
-        '/databases/(default)/documents/tribes/' + STATE.tribeId + '?mask.fieldPaths=monster';
-      var res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + window.oaAuth.idToken } });
-      if (!res.ok) return null;
-      var d = await res.json();
-      var f = (d.fields && d.fields.monster && d.fields.monster.mapValue && d.fields.monster.mapValue.fields) || {};
-      function num(x) { return x ? Number(x.integerValue != null ? x.integerValue : x.doubleValue) : null; }
-      return monToday({
-        day: f.day && f.day.stringValue, defeatedDay: f.defeatedDay && f.defeatedDay.stringValue,
-        kind: f.kind && f.kind.stringValue, hp: num(f.hp), maxHp: num(f.maxHp), defeats: num(f.defeats) || 0,
-        defeated: !!(f.defeated && f.defeated.booleanValue)
-      });
-    } catch (e) { return null; }
+    try { const r = await oaCallFunction('getTribeMonster', 'europe-west1', {}); return { ...r, tribeId: STATE.tribeId }; } catch (e) { return null; }
   }
   function applyMonsterState(ms, live) {
     if (!ms) return;
@@ -533,12 +519,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
 
   /* ---------- open / close ---------- */
   window.openMonsterArena = function () {
-    if (!STATE.tribeId) {                       // the monster belongs to tribes
-      document.getElementById('sbcTitle').textContent = 'يجب الانضمام إلى قبيلة لمحاربة الوحش';
-      document.getElementById('sbcBtns').innerHTML = '<div style="margin:0 10px 10px;">' + sbcRow('', 'موافق', true) + '</div>';
-      document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
-      return;
-    }
+    // The connected arena is personal; shared tribe services are not enabled.
     if (opening) return;                                    // already loading (double tap)
     opening = true;
     window.monStopAttacks(); window.monFxReset(); hideShip();
@@ -2319,7 +2300,7 @@ async function autoAssignMurshid(boatId) {
   const boat = STATE.boats.find(b => b.id === boatId);
   if(!boat) return;
   if((STATE.crew.murshid || 0) <= 0) { sbcInfoMsg('ليس لديك مرشد'); return; }
-  if(!(await oaConsumeCrew('murshid'))) return;
+  if(!(await oaConsumeCrew('murshid', boat.id))) return;
   boat.hasMurshid = true;
   boat.murshidUntil = Date.now() + 24*60*60*1000;
   refreshEffectsRow(boatId);
@@ -5902,12 +5883,22 @@ var SFX = (function () {
   return { play: play, unlock: unlock, _setContext: setContext, _loadSamples: function () { return loadSamples(); } };
 })();
 
-function attackWithMissile(boatId, weaponKey, message) {
+async function attackWithMissile(boatId, weaponKey, message) {
   if(!allMyBoatsFishing()) { showAttackBlockedMessage(); return; }
-  const boat = STATE._visitBoats && STATE._visitBoats.find(b => b.id === boatId);
+  const boat = STATE._visitBoats && STATE._visitBoats.find(b => String(b.id) === String(boatId));
   const weapon = WEAPON_DEFS[weaponKey];
   if(!boat || !weapon) return;
   if(!STATE.weapons || !STATE.weapons[weaponKey]) return;
+  if (!STATE._visitingIsReal) { showSbcMessage('اختر لاعباً حقيقياً من قائمة اللاعبين'); return; }
+  if (window._onlineAttackBusy) return;
+  window._onlineAttackBusy = true;
+  let attackResult;
+  showFullLoadingOverlay();
+  try {
+    attackResult = await oaCallFunction('applyAttack', 'europe-west1', { targetUid: STATE._visitingBotId, targetBoatId: String(boatId), weaponKey });
+  } catch (error) {
+    showSbcMessage(error.message); return;
+  } finally { hideFullLoadingOverlay(); window._onlineAttackBusy = false; }
 
   // Captured now, not read later — the player may navigate to a different
   // lake before the delayed callbacks below fire.
@@ -5990,7 +5981,7 @@ function attackWithMissile(boatId, weaponKey, message) {
       setTimeout(() => smallBoom.remove(), 560);
     }
 
-    STATE.weapons[weaponKey]--;
+    STATE.weapons[weaponKey] = attackResult.weaponsLeft;
 
     if (weaponKey === 'bomb_atomic' || weaponKey === 'missile_explosion') {
       // These weapons hit every ship in the target's fleet, not just the selected one.
@@ -6000,10 +5991,9 @@ function attackWithMissile(boatId, weaponKey, message) {
       // server-side and will reconcile on the next visit/fetch.
       (STATE._visitBoats || []).forEach(b => {
         const bDef = BOAT_TYPES[b.type];
-        const currentHealth = getBoatHealth(b);
-        const actualDamage = Math.min(weapon.damage, currentHealth);
-        b._health = Math.max(0, currentHealth - weapon.damage);
-        b._healthTs = Date.now();
+        const confirmed = attackResult.targetBoats.find(t => String(t.id) === String(b.id));
+        if (confirmed) Object.assign(b, confirmed);
+        const actualDamage = 0;
         if (!STATE._visitingIsReal) awardAttackDamage(actualDamage);
         if (b._health <= getBoatCapacity(b) * 0.1 && b.fishing) {
           b.fishing = false;
@@ -6011,20 +6001,20 @@ function attackWithMissile(boatId, weaponKey, message) {
       });
       triggerWarBg(weaponKey === 'missile_explosion' ? 'missile' : 'atomic', attackedBotId);
       if (STATE._visitingIsReal) {
-        triggerWarBgReal(weaponKey === 'missile_explosion' ? 'missile' : 'atomic', attackedBotId);
-        applyAttackReal(attackedBotId, null, weaponKey);
+        STATE._visitWarBgType = attackResult.warBgType;
+        STATE._visitWarBgExpiry = attackResult.warBgExpiry;
+        refreshBgDisplay();
       }
     } else {
       const def = BOAT_TYPES[boat.type];
-      const currentHealth = getBoatHealth(boat);
-      const actualDamage = Math.min(weapon.damage, currentHealth);
-      boat._health = Math.max(0, currentHealth - weapon.damage);
-      boat._healthTs = Date.now();
+      const confirmed = attackResult.targetBoats.find(t => String(t.id) === String(boat.id));
+      if (confirmed) Object.assign(boat, confirmed);
+      const actualDamage = 0;
       if (!STATE._visitingIsReal) awardAttackDamage(actualDamage);
       if (boat._health <= getBoatCapacity(boat) * 0.1 && boat.fishing) {
         setTimeout(() => { boat.fishing = false; renderVisitBoats(); }, 560);
       }
-      if (STATE._visitingIsReal) applyAttackReal(attackedBotId, boatId, weaponKey);
+      // Damage and weapon inventory were committed before the animation.
     }
 
     if (weapon.hasMessage) {
