@@ -12955,13 +12955,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { up
 // read through getNotifications). Red star on the HUD bell and on each new
 // card, same "seen" rule as the enemy page.
 let _notifList = [];
+let _onlineNotifSeen = 0;
 function oaCardStarHTML() {
   if (typeof oaEnsureRedStarCss === 'function') oaEnsureRedStarCss();
   return '<span class="oa-red-star" style="display:block;top:4px;left:6px;width:20px;height:20px;"></span>';
 }
 function _notifSeenKey() { return 'oaNotifSeen_' + ((window.oaAuth && window.oaAuth.uid) || 'anon'); }
-function _notifSeenGet() { try { const v = localStorage.getItem(_notifSeenKey()); return v == null ? null : Number(v); } catch (e) { return null; } }
-function _notifSeenSet(ms) { try { localStorage.setItem(_notifSeenKey(), String(ms)); } catch (e) {} }
+function _notifSeenGet() { return _onlineNotifSeen; }
+function _notifSeenSet(ms) { _onlineNotifSeen = Math.max(_onlineNotifSeen, ms); }
 
 async function _notifFetchSub(name) {
   const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId +
@@ -12979,23 +12980,24 @@ async function _notifFetchSub(name) {
 
 async function oaFetchNotifications() {
   if (!window.oaAuth || !window.oaAuth.idToken) return [];
-  const [reqs, invites, logRes] = await Promise.all([
-    _notifFetchSub('friendRequests').catch(() => []),
-    _notifFetchSub('tribeInvites').catch(() => []),
-    oaCallFunction('getNotifications', 'europe-west1', {}).catch(() => null)
-  ]);
+  const reqs = [], invites = [];
+  const logRes = await oaCallFunction('getNotifications', 'europe-west1', {});
+  _notifSeenSet(logRes.seenAt || 0);
   const list = [];
   reqs.forEach(r => list.push({ key: 'fr_' + r.id, type: 'friend', fromUid: r.id, name: r.str('name') || 'لاعب', pic: r.str('profilePic') || null, ts: r.ts }));
   invites.forEach(r => list.push({ key: 'ti_' + r.id, type: 'tribe', tribeId: r.id, name: r.str('leaderName') || r.str('tribeName') || 'قبيلة', pic: r.str('tribeLogo') || null, ts: r.ts }));
   ((logRes && logRes.items) || []).forEach(n => {
-    if (n.type !== 'bg' && n.type !== 'repair' && n.type !== 'crew') return;
-    list.push({ key: 'n_' + n.id, type: n.type, fromUid: n.fromUid, name: n.fromName || 'لاعب', pic: n.fromPic || null, ts: n.ts || 0, crewKey: n.crewKey || null });
+    if (!['bg','repair','crew','attack','grant','sanction'].includes(n.type)) return;
+    list.push({ id:n.id, key: 'n_' + n.id, type: n.type, fromUid: n.fromUid, name: n.fromName || 'لاعب', pic: n.fromPic || null, ts: n.ts || 0, crewKey: n.crewKey || null });
   });
   list.sort((a, b) => b.ts - a.ts);
   return list;
 }
 
 function notifText(n) {
+  if (n.type === 'attack') return `قام ${n.name} بالهجوم على جزيرتك`;
+  if (n.type === 'grant') return 'وصلتك هدية من إدارة اللعبة';
+  if (n.type === 'sanction') return 'إشعار إداري جديد على حسابك';
   if (n.type === 'friend') return `قام ${n.name} بإضافتك كصديق`;
   if (n.type === 'tribe') return `قام ${n.name} بدعوتك للقبيلة`;
   if (n.type === 'bg') return `قام ${n.name} بتغيير خلفيتك`;
@@ -13009,7 +13011,7 @@ function notifText(n) {
 function updateNotifStar() {
   const latest = STATE && STATE._latestNotifTs;
   const seen = _notifSeenGet();
-  oaSetRedStar('notifBtn', !!(latest && seen != null && latest > seen), 'top:-4px;right:calc(50% - 30px);');
+  oaSetRedStar('notifBtn', !!(latest && latest > seen), 'top:-4px;right:calc(50% - 30px);');
 }
 async function oaCheckNewNotifications() {
   try {
@@ -13017,7 +13019,6 @@ async function oaCheckNewNotifications() {
     const list = await oaFetchNotifications();
     const latest = list.reduce((m, n) => Math.max(m, n.ts || 0), 0);
     STATE._latestNotifTs = latest;
-    if (_notifSeenGet() == null) _notifSeenSet(latest); // first check on this device: old ones count as seen
     updateNotifStar();
   } catch (e) { /* offline etc — next tick */ }
 }
@@ -13029,10 +13030,13 @@ async function openNotifications() {
   catch (err) { console.error('notifications failed:', err); }
   finally { hideFullLoadingOverlay(); }
   const seenBefore = _notifSeenGet() || 0;
-  _notifList = list.map(n => Object.assign({}, n, { _isNew: !!(seenBefore && n.ts > seenBefore) }));
+  _notifList = list.map(n => Object.assign({}, n, { _isNew: n.ts > seenBefore }));
   const latest = list.reduce((m, n) => Math.max(m, n.ts || 0), 0);
   if (STATE) STATE._latestNotifTs = latest;
-  _notifSeenSet(Math.max(latest, seenBefore));
+  if (list[0]?.id) {
+    try { const saved = await oaCallFunction('markNotificationsSeen', '', {through:list[0].id}); _notifSeenSet(saved.seenAt); }
+    catch (error) { /* Keep unread until the server confirms reading. */ }
+  }
   updateNotifStar();
 
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
