@@ -1,9 +1,9 @@
 # Original fishing game import
 
 ## Administration access and daily activity
-- [ ] Add role-scoped game administration button without restoring the outer header.
-- [ ] Simplify grants and show exact player and last-24-hours activity counts.
-- [ ] Resolve staff by verified email with server authorization and audited assignment; verify flows.
+- [x] Add role-scoped game administration button without restoring the outer header; browser verified hidden for a player and present for owner and delegated staff.
+- [x] Simplify grants with preset amounts and confirmation; exact player and last-24-hours activity counts with a separate server-observed activity timestamp. Browser verified activity and grant presets.
+- [x] Resolve staff by verified email with server authorization and audited assignment; isolated account assignment and permission-filtered navigation verified, account and audit test records removed.
 
 ## Pirate Kings administration appearance
 - [x] Match the reference sidebar, dark palette, overview and compact section layout while retaining this game's real counters, actions and permissions; all six sections and player selection browser-verified authenticated, with no horizontal overflow or runtime errors.
