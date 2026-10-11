@@ -9,8 +9,33 @@ window.applyOnlineState = function (snapshot, action) {
   STATE.discovered = new Set(snapshot.discovered || []);
   STATE.boats = (snapshot.boats || []).map(b => {
     const previous = previousBoats.find(p => String(p.id) === String(b.id));
-    if (previous) { Object.assign(previous, b); return previous; }
+    if (previous) { if (!('_steal' in b)) delete previous._steal; Object.assign(previous, b); return previous; }
     return { ...b, interval: null };
+  });
+  // Server-owned steal records drive the thief's ships: resume after reload, end when the victim stops it.
+  STATE.boats.forEach(b => {
+    const st = b._steal;
+    if (st && !b._stealing) {
+      b._stealing = true; b._stealReal = true; b._finishing = false;
+      b._stealMax = Number(st.max || 0); b._stealFishType = st.fishType;
+      b._stealTargetId = st.targetBoatId; b._stealTargetBotId = st.targetUid;
+      b._stealNaturalMs = STEAL_MIN_GATE_MS;
+      b._stealStartTs = Number(st.startedTs || Date.now());
+      b._stealElapsedMs = Math.min(STEAL_MIN_GATE_MS, Math.max(0, Date.now() - b._stealStartTs));
+      if (b._stealElapsedMs < STEAL_MIN_GATE_MS && !b._stealInterval) {
+        b._stealInterval = setInterval(() => {
+          b._stealElapsedMs = Math.min(STEAL_MIN_GATE_MS, Date.now() - b._stealStartTs);
+          if (typeof updateStealBarWidth === 'function') updateStealBarWidth(b);
+          if (b._stealElapsedMs >= STEAL_MIN_GATE_MS) { clearInterval(b._stealInterval); b._stealInterval = null; }
+        }, 500);
+      }
+    } else if (!st && b._stealing && b._stealReal && !b._finishing && action !== 'startSteal' && b._stealStartTs && Date.now() - b._stealStartTs > 3000) {
+      b._finishing = true;
+      if (b._stealInterval) { clearInterval(b._stealInterval); b._stealInterval = null; }
+      const w = document.getElementById('stealBoatWrapper_' + b.id); if (w) w.remove();
+      applyStealResultAndCleanup(b, 0, null, true);
+      showSbcMessage('أوقف صاحب السفينة السرقة، لم تحصل على شيء!');
+    }
   });
   STATE.activeBgExpiry = snapshot.activeBgExpiryMs;
   STATE._serverLoaded = true;

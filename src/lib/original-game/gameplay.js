@@ -5268,7 +5268,7 @@ async function finishStealingReal(myBoat, allowReward) {
   if (myBoat._stealInterval) { clearInterval(myBoat._stealInterval); myBoat._stealInterval = null; }
   showFullLoadingOverlay();
   try {
-    const result = await oaCallFunction('finishSteal', 'europe-west1', {});
+    const result = await oaCallFunction('finishSteal', 'europe-west1', { myBoatId: String(myBoat.id), cancel: !allowReward });
     hideFullLoadingOverlay();
     const stolen = result.stolen || 0;
     if (stolen > 0 && STATE._visiting && STATE._visitBoats) {
@@ -13819,7 +13819,7 @@ let _myStealPollBusy = false;
 async function pollMyStealStatus() {
   if (_myStealPollBusy || document.hidden) return;
   if (!window.oaAuth || !window.oaAuth.idToken || !window.oaAuth.uid) return;
-  if (!STATE.boats.some(b => b._stealing && b._stealReal)) return;
+  return; // steal status now comes from the server snapshot (online-start.js)
   _myStealPollBusy = true;
   const t0 = Date.now();
   try {

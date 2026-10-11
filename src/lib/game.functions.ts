@@ -27,7 +27,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   renameBoat: z.object({ boatId, name: z.string().trim().min(1).max(40).regex(/^[^<>]*$/) }).strict(),
   getPlayers: z.object({}).strict(), getIsland: z.object({ targetUid: z.string().uuid() }).strict(),
   startSteal: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId, myBoatId: boatId }).strict(),
-  finishSteal: z.object({}).strict(), stopSteal: z.object({ thiefUid: z.string().uuid() }).strict(), getIncomingSteals: z.object({}).strict(),
+  finishSteal: z.object({ myBoatId: boatId.optional(), cancel: z.boolean().optional() }).strict(), stopSteal: z.object({ thiefUid: z.string().uuid() }).strict(), getIncomingSteals: z.object({}).strict(),
   repairBoat: z.object({ boatId, itemKey: z.string().min(1).max(50) }).strict(),
   sellFish: z.object({ items: z.array(z.object({ key: z.string().min(1).max(50), qty: z.number().int().min(1).max(100000000), freshness: z.number().finite().optional() }).strict()).min(1).max(60) }).strict(),
   useBackground: z.object({ bgId: z.string().min(1).max(50) }).strict(),
