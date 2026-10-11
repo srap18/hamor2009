@@ -17,7 +17,8 @@ function createOriginalDocument() {
     (url, name: string) => assets[name as keyof typeof assets] || url,
   );
   const script = (source: string) => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
-  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
+  const musicUrl = new URL(assets['19027765816edb6f.mp3'], window.location.origin).href;
+  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src ${musicUrl}; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
   return replaceAssets(originalInterface)
     .replace('<head>', `<head>${policy}`)
     .replace('</body>', `${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);

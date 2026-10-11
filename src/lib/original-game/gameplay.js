@@ -13443,7 +13443,7 @@ function alClaim() {
 }
 
 // Background music. The setting is saved on this device. The track itself is set in GAME_MUSIC_SRC.
-var GAME_MUSIC_SRC = ''; // oceanage_2.mp3
+var GAME_MUSIC_SRC = 'https://oceanage2-b0350.web.app/assets/19027765816edb6f.mp3'; // Replaced with the imported, hosted original track.
 var GameMusic = (function () {
   var KEY = 'oaMusicOn', audio = null, on = true, allowed = false, held = false; // v111: silent until the ocean opens
   try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
