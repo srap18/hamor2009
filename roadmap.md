@@ -1,7 +1,7 @@
 # Original fishing game import
 
 ## Pirate Kings administration appearance
-- [ ] Match the reference sidebar, dark palette, overview and compact section layout while retaining this game's real counters, actions and permissions; verify authenticated navigation.
+- [x] Match the reference sidebar, dark palette, overview and compact section layout while retaining this game's real counters, actions and permissions; all six sections and player selection browser-verified authenticated, with no horizontal overflow or runtime errors.
 
 ## Notifications and weapon purchases
 - [x] Restore audit-backed notifications and unread indicators without former network services; received gifts and saved read status browser-verified. Unsupported friend/tribe services remain unavailable.
