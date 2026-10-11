@@ -9,37 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ZinaRouteImport } from './routes/zina'
-import { Route as WorldRouteImport } from './routes/world'
-import { Route as HeroRouteImport } from './routes/hero'
-import { Route as BattleRouteImport } from './routes/battle'
-import { Route as BagRouteImport } from './routes/bag'
-import { Route as ArmyRouteImport } from './routes/army'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArmyRouteImport } from './routes/army'
+import { Route as BagRouteImport } from './routes/bag'
+import { Route as BattleRouteImport } from './routes/battle'
+import { Route as HeroRouteImport } from './routes/hero'
+import { Route as WorldRouteImport } from './routes/world'
+import { Route as ZinaRouteImport } from './routes/zina'
 
-const ZinaRoute = ZinaRouteImport.update({
-  id: '/zina',
-  path: '/zina',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WorldRoute = WorldRouteImport.update({
-  id: '/world',
-  path: '/world',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HeroRoute = HeroRouteImport.update({
-  id: '/hero',
-  path: '/hero',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BattleRoute = BattleRouteImport.update({
-  id: '/battle',
-  path: '/battle',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BagRoute = BagRouteImport.update({
-  id: '/bag',
-  path: '/bag',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArmyRoute = ArmyRouteImport.update({
@@ -47,9 +27,29 @@ const ArmyRoute = ArmyRouteImport.update({
   path: '/army',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const BagRoute = BagRouteImport.update({
+  id: '/bag',
+  path: '/bag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BattleRoute = BattleRouteImport.update({
+  id: '/battle',
+  path: '/battle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeroRoute = HeroRouteImport.update({
+  id: '/hero',
+  path: '/hero',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorldRoute = WorldRouteImport.update({
+  id: '/world',
+  path: '/world',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZinaRoute = ZinaRouteImport.update({
+  id: '/zina',
+  path: '/zina',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -109,39 +109,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/zina': {
-      id: '/zina'
-      path: '/zina'
-      fullPath: '/zina'
-      preLoaderRoute: typeof ZinaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/world': {
-      id: '/world'
-      path: '/world'
-      fullPath: '/world'
-      preLoaderRoute: typeof WorldRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hero': {
-      id: '/hero'
-      path: '/hero'
-      fullPath: '/hero'
-      preLoaderRoute: typeof HeroRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/battle': {
-      id: '/battle'
-      path: '/battle'
-      fullPath: '/battle'
-      preLoaderRoute: typeof BattleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bag': {
-      id: '/bag'
-      path: '/bag'
-      fullPath: '/bag'
-      preLoaderRoute: typeof BagRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/army': {
@@ -151,11 +123,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArmyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/bag': {
+      id: '/bag'
+      path: '/bag'
+      fullPath: '/bag'
+      preLoaderRoute: typeof BagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/battle': {
+      id: '/battle'
+      path: '/battle'
+      fullPath: '/battle'
+      preLoaderRoute: typeof BattleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hero': {
+      id: '/hero'
+      path: '/hero'
+      fullPath: '/hero'
+      preLoaderRoute: typeof HeroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/world': {
+      id: '/world'
+      path: '/world'
+      fullPath: '/world'
+      preLoaderRoute: typeof WorldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zina': {
+      id: '/zina'
+      path: '/zina'
+      fullPath: '/zina'
+      preLoaderRoute: typeof ZinaRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
