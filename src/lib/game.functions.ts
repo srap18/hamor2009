@@ -8,6 +8,7 @@ const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative(
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
   getNotifications: z.object({}).strict(),
+  redeemCode: z.object({ code: z.string().trim().min(3).max(32) }).strict(),
   markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
   purchaseItem: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   spendCoins: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
@@ -83,6 +84,13 @@ export const gameOperation = createServerFn({ method: 'POST' })
         ...(comps??[]).map(c=>({id:c.id,type:'newCompetition',fromUid:null,fromName:c.title,fromPic:null,ts:new Date(c.starts_at).getTime(),crewKey:null,weaponKey:null})),
       ].sort((a,b)=>b.ts-a.ts);
       return {seenAt:Number(preferences.notificationSeenAt??0),items};
+    }
+    if (data.action === 'redeemCode') {
+      const { data: redeemed, error: redeemError } = await supabaseAdmin.rpc('redeem_game_code', { p_actor: context.userId, p_code: String(payload.code), p_request: data.requestId });
+      if (redeemError) { console.error('Code redeem failed', redeemError.message); throw new Error('تعذر استخدام الكود'); }
+      const out = redeemed as Record<string, Json>;
+      if (!out?.ok) throw new Error(String(out?.error ?? 'الكود غير صحيح'));
+      return out;
     }
     if (data.action === 'getIncomingSteals') {
       const { data: games, error: stealError } = await supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false).limit(500);
