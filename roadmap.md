@@ -1,5 +1,10 @@
 # Original fishing game import
 
+## Expanded Arabic administration
+- [ ] Arabic sectioned administration, player search and currency/background grants.
+- [ ] Audited sanctions, events and owner-controlled staff permissions.
+- [ ] Verify owner actions, persistence and forbidden staff access end to end.
+
 ## Game branding
 - [x] Rename visible game branding and page titles; add the named nautical cover. Browser verified sign-in title, complete image loading and no horizontal overflow; preview build OK.
 
