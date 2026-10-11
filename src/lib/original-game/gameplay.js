@@ -1662,11 +1662,19 @@ const LAKE_SPOTS = [
 
 function getDockPos(boat) {
   const idx = STATE.boats.indexOf(boat);
-  return DOCK_SPOTS[idx] || DOCK_SPOTS[0];
+  return fleetSpot(DOCK_SPOTS, idx, false);
 }
 function getLakePos(boat) {
   const idx = STATE.boats.indexOf(boat);
-  return LAKE_SPOTS[idx] || LAKE_SPOTS[0];
+  return fleetSpot(LAKE_SPOTS, idx, true);
+}
+function fleetSpot(spots, index, fishing) {
+  const i = Math.max(0, index);
+  const spot = spots[i % spots.length];
+  const minGap = fishing ? 14 : 11;
+  let top = parseFloat(spots[0].top);
+  for (let n = 1; n <= i; n++) top = Math.max(parseFloat(spots[n % spots.length].top), top + minGap);
+  return { left: spot.left, top: Math.min(89, top) + '%', rot: spot.rot };
 }
 function ownedOfType(type) { return STATE.boats.filter(b=>b.type===type).map(b=>b.id); }
 
@@ -2059,7 +2067,9 @@ function getBoatDisplaySize(boat, slotOverride) {
   const baseWidthPct = parseFloat(def.width);
   return {
     width: (baseWidthPct * scale) + '%',
-    height: (BASE_BOAT_ZONE_HEIGHT_VW * scale) + 'vw'
+    // Tie hitboxes to the ocean artwork rather than viewport width. This
+    // reserves room for health/crew indicators even on short phone screens.
+    height: boat.fishing ? '10%' : '8%'
   };
 }
 
@@ -2138,6 +2148,7 @@ function renderBoats() {
     wrapper.id = 'boat_' + boat.id;
     const dispSize = getBoatDisplaySize(boat);
     wrapper.style.cssText = `left:${pos.left};top:${pos.top};transform:translate(-50%,-50%) rotate(${totalRot}deg);width:${dispSize.width};height:${dispSize.height};`;
+    wrapper.style.zIndex = String(10 + Math.round(parseFloat(pos.top)));
     wrapper.onclick = e => onBoatClick(e, boat.id);
 
     const fishPct = getBoatFishPct(boat);
@@ -3065,19 +3076,12 @@ function sellBoat(id) {
   document.getElementById('sellPopup').style.display = 'block';
 }
 
-function doSell() {
+async function doSell() {
   document.getElementById('sellPopup').style.display = 'none';
   if (_sellId === null) return;
-  const boat = STATE.boats.find(b => b.id === _sellId);
-  if (!boat) return;
-  const price = Math.floor(BOAT_TYPES[boat.type].cost * 0.25);
-  if (boat.interval) { clearInterval(boat.interval); boat.interval = null; }
-  STATE.boats = STATE.boats.filter(b => b.id !== _sellId);
-  STATE.boats.forEach((b, i) => b.id = i);
-  STATE.coins += price;
+  const id = _sellId;
   _sellId = null;
-  updateCoinHud();
-  renderBoats();
+  await doSellShipServer(id);
 }
 
 function fixBoat(id) { hideAllMenus(); alert('🔨 Boat is being repaired!'); }
@@ -4722,7 +4726,7 @@ function renderVisitBoats() {
   STATE._visitBoats.forEach(boat => {
     const def = BOAT_TYPES[boat.type];
     const cap = getBoatCapacity(boat);
-    const pos = boat.fishing ? boat._visitSpot : boat._dockSpot;
+    const pos = fleetSpot(boat.fishing ? LAKE_SPOTS : DOCK_SPOTS, STATE._visitBoats.indexOf(boat), boat.fishing);
     const fishPct = getVisitBoatFishPct(boat);
     // getBoatHealth() handles the no-anchor-yet (never damaged) case as
     // full health, and derives the live regen-adjusted value otherwise —
@@ -4735,6 +4739,7 @@ function renderVisitBoats() {
     // v141: same box size the owner sees (type + slot scale), centred on the spot
     const visitSize = getBoatDisplaySize(boat, STATE._visitBoats.indexOf(boat));
     wrapper.style.cssText = `left:${pos.left};top:${pos.top};transform:translate(-50%,-50%) rotate(${pos.rot});width:${visitSize.width};height:${visitSize.height};`;
+    wrapper.style.zIndex = String(10 + Math.round(parseFloat(pos.top)));
     wrapper.onclick = e => { e.stopPropagation(); openVisitBoatMenu(boat.id); };
     wrapper.innerHTML = `
       <div class="bars visible${boat.fishing ? ' is-fishing' : ''}">
@@ -6479,15 +6484,9 @@ function canUnlockNextTaskTier() {
 }
 async function saveTaskTier(tier) {
   try {
-    if (!window.oaAuth || !window.oaAuth.idToken) return;
-    const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId +
-      '/databases/(default)/documents/users/' + window.oaAuth.uid + '?updateMask.fieldPaths=taskTier';
-    await fetch(url, {
-      method: 'PATCH',
-      headers: { 'Authorization': 'Bearer ' + window.oaAuth.idToken, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { taskTier: { integerValue: tier } } })
-    });
-  } catch (e) { console.error('saveTaskTier failed:', e); }
+    const r = await oaCallFunction('saveTaskTier', '', { tier });
+    if (r.state) window.applyOnlineState(r.state, 'saveTaskTier');
+  } catch (e) { showSbcMessage(e.message); }
 }
 function unlockNextTaskTier() {
   if (!canUnlockNextTaskTier()) return;
@@ -6666,6 +6665,12 @@ async function claimTask(id) {
     // same task over and over for infinite gold.
     const result = await oaCallFunction('claimTaskReward', 'europe-west1', { taskId: id });
     hideFullLoadingOverlay();
+    if (result.state) {
+      window.applyOnlineState(result.state, 'claimTaskReward');
+      showSbcMessage('✅ لقد حصلت على ' + (t.reward.amount > 1 ? t.reward.amount + ' ' : '') + t.reward.name);
+      openTasks();
+      return;
+    }
     STATE.claimedTasks[id] = true;
     const r = t.reward;
     if(r.type === 'gold') {
@@ -11050,7 +11055,7 @@ async function sellAllFish() {
     const priceMin = STATE[key + 'PriceMin'];
     const priceMax = STATE[key + 'PriceMax'];
     const priceRange = priceMax - priceMin;
-    const pricePct = priceRange > 0 ? (price - priceMin) / priceRange : 1;
+    const pricePct = b.pricePct != null ? b.pricePct / 100 : priceRange > 0 ? (price - priceMin) / priceRange : 1;
     weightedPricePctSum += pricePct * soldQty;
     weightedFreshnessSum += fr * soldQty;
     totalQty += soldQty;
@@ -11164,7 +11169,7 @@ async function sellFish(key) {
   const freshnessSold = (item.freshness != null) ? item.freshness : freshnessBefore;
   // Show sell result popup with quality tiers
   const priceRange = priceMax - priceMin;
-  const pricePct = priceRange > 0 ? (priceNow - priceMin) / priceRange : 1;
+  const pricePct = item.pricePct != null ? item.pricePct / 100 : priceRange > 0 ? (priceNow - priceMin) / priceRange : 1;
   const priceStars = pricePct >= 0.66 ? 3 : pricePct >= 0.33 ? 2 : 1;
   const freshStars = freshnessSold >= 66 ? 3 : freshnessSold >= 33 ? 2 : 1;
 
@@ -14176,7 +14181,8 @@ if (TRIBE_UPGRADE_TEST_MODE) {
       if (++tries < 120) setTimeout(loadServer, 5000);
     });
   }
-  setTimeout(loadServer, 1500);
+  // Imported placement data is authoritative for presentation; the retired
+  // placement service is deliberately not polled in the isolated document.
   window.oaShipSpots = {
     spotsFor: spotsFor,
     sourceOf: sourceOf,

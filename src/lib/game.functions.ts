@@ -17,6 +17,8 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   applyAttack: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId.nullable(), weaponKey: z.string().min(1).max(50) }).strict(),
   attackMonster: z.object({ boatId, weaponKey: z.string().min(1).max(50) }).strict(),
   getTribeMonster: z.object({}).strict(), claimMonsterGift: z.object({}).strict(),
+  claimTaskReward: z.object({ taskId: z.string().min(1).max(50) }).strict(),
+  saveTaskTier: z.object({ tier: z.number().int().min(1).max(5) }).strict(),
   triggerAttackSign: z.object({ targetUid: z.string().uuid(), message: z.string().max(200) }).strict(),
   renameBoat: z.object({ boatId, name: z.string().trim().min(1).max(40).regex(/^[^<>]*$/) }).strict(),
   getPlayers: z.object({}).strict(), getIsland: z.object({ targetUid: z.string().uuid() }).strict(),
@@ -71,7 +73,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
     if (error) {
       console.error('Game transaction rejected', error.message);
       const safeErrors: Record<string, string> = { 'No weapon': 'لا تملك هذا السلاح', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'Already active': 'هذا الطاقم مفعّل بالفعل', 'Already full health': 'السفينة بصحة كاملة', 'Ship health full': 'السفينة بصحة كاملة', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'Ships must be fishing': 'يجب إرسال جميع سفنك للصيد أولاً', 'No gift': 'لا توجد هدية متاحة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too many requests': 'طلبات كثيرة؛ انتظر دقيقة', 'Low ship health': 'صحة السفينة غير كافية للصيد' };
-      const message = error.message.includes('Insufficient') ? 'Insufficient — رصيد غير كافٍ' : error.message.includes('suspended') ? 'الحساب موقوف' : error.message.includes('already claimed') ? 'already claimed — استلمت مكافأة اليوم' : safeErrors[error.message] ?? 'تعذر تنفيذ العملية؛ تحقق من المخزون أو حالة السفينة';
+      const message = error.message.includes('Insufficient') ? 'Insufficient — رصيد غير كافٍ' : error.message.includes('suspended') ? 'الحساب موقوف' : error.message.includes('already claimed') ? 'already claimed — تم استلام المكافأة من قبل' : error.message === 'Task not completed' ? 'لم تكتمل شروط المهمة بعد' : error.message === 'Task service unavailable' ? 'هذه المهمة تنتظر تفعيل خدمتها' : error.message === 'Task tier locked' ? 'استلم مهام المجموعة السابقة أولاً' : safeErrors[error.message] ?? 'تعذر تنفيذ العملية؛ تحقق من المخزون أو حالة السفينة';
       throw new Error(message);
     }
     return result;
