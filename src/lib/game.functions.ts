@@ -26,6 +26,8 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   triggerAttackSign: z.object({ targetUid: z.string().uuid(), message: z.string().max(200) }).strict(),
   renameBoat: z.object({ boatId, name: z.string().trim().min(1).max(40).regex(/^[^<>]*$/) }).strict(),
   getPlayers: z.object({}).strict(), getIsland: z.object({ targetUid: z.string().uuid() }).strict(),
+  startSteal: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId, myBoatId: boatId }).strict(),
+  finishSteal: z.object({}).strict(), stopSteal: z.object({ thiefUid: z.string().uuid() }).strict(), getIncomingSteals: z.object({}).strict(),
   repairBoat: z.object({ boatId, itemKey: z.string().min(1).max(50) }).strict(),
   sellFish: z.object({ items: z.array(z.object({ key: z.string().min(1).max(50), qty: z.number().int().min(1).max(100000000), freshness: z.number().finite().optional() }).strict()).min(1).max(60) }).strict(),
   useBackground: z.object({ bgId: z.string().min(1).max(50) }).strict(),
@@ -82,6 +84,23 @@ export const gameOperation = createServerFn({ method: 'POST' })
       ].sort((a,b)=>b.ts-a.ts);
       return {seenAt:Number(preferences.notificationSeenAt??0),items};
     }
+    if (data.action === 'getIncomingSteals') {
+      const { data: games, error: stealError } = await supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false).limit(500);
+      if (stealError) throw new Error('تعذر تحميل السرقات');
+      const now = Date.now();
+      const steals: { thiefUid: string; targetBoatId: string; maxStealable: number; elapsedMs: number }[] = [];
+      for (const game of games ?? []) {
+        const boats = (game.state as Record<string, Json | undefined>)?.boats;
+        if (!Array.isArray(boats)) continue;
+        for (const boat of boats) {
+          const steal = (boat as Record<string, Json | undefined>)?._steal as Record<string, Json | undefined> | undefined;
+          if (steal && steal.targetUid === context.userId) steals.push({ thiefUid: game.user_id, targetBoatId: String(steal.targetBoatId ?? ''), maxStealable: Number(steal.max ?? 0), elapsedMs: Math.max(0, now - Number(steal.startedTs ?? now)) });
+        }
+      }
+      if (!steals.length) return { steals: [] };
+      const { data: names } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', steals.map(s => s.thiefUid));
+      return { steals: steals.map(s => ({ ...s, thiefName: names?.find(n => n.id === s.thiefUid)?.display_name ?? 'لاعب' })) };
+    }
     // Gameplay visibility is deliberately projected, never a player's entire snapshot.
     if (data.action === 'getPlayers' || data.action === 'getIsland') {
       const query = supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false);
@@ -122,7 +141,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
     });
     if (error) {
       console.error('Game transaction rejected', error.message);
-      const safeErrors: Record<string, string> = { 'No weapon': 'لا تملك هذا السلاح', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'Already active': 'هذا الطاقم مفعّل بالفعل', 'Already full health': 'السفينة بصحة كاملة', 'Ship health full': 'السفينة بصحة كاملة', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'Ships must be fishing': 'يجب إرسال جميع سفنك للصيد أولاً', 'No gift': 'لا توجد هدية متاحة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'Repair cooldown': 'انتظر 8 ثواني بعد الإصلاح قبل الهجوم', 'Low ship health': 'صحة السفينة غير كافية للصيد' };
+      const safeErrors: Record<string, string> = { 'No weapon': 'لا تملك هذا السلاح', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'Already active': 'هذا الطاقم مفعّل بالفعل', 'Already full health': 'السفينة بصحة كاملة', 'Ship health full': 'السفينة بصحة كاملة', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'Ships must be fishing': 'يجب إرسال جميع سفنك للصيد أولاً', 'No gift': 'لا توجد هدية متاحة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'Repair cooldown': 'انتظر 8 ثواني بعد الإصلاح قبل الهجوم', 'Low ship health': 'صحة السفينة غير كافية للصيد', 'Ship busy': 'هذه السفينة مشغولة حالياً', 'Target not fishing': 'سفينة الهدف لا تصطاد حالياً', 'Nothing to steal': 'لا توجد أسماك تُسرق بعد', 'Too early': 'أكمل وقت السرقة أولاً', 'No active steal': 'No active steal', 'Invalid target': 'هدف غير صالح' };
       const message = error.message.includes('Insufficient') ? 'Insufficient — رصيد غير كافٍ' : error.message.includes('suspended') ? 'الحساب موقوف' : error.message.includes('already claimed') ? 'already claimed — تم استلام المكافأة من قبل' : error.message === 'Task not completed' ? 'لم تكتمل شروط المهمة بعد' : error.message === 'Task service unavailable' ? 'هذه المهمة تنتظر تفعيل خدمتها' : error.message === 'Task tier locked' ? 'استلم مهام المجموعة السابقة أولاً' : safeErrors[error.message] ?? 'تعذر تنفيذ العملية؛ تحقق من المخزون أو حالة السفينة';
       throw new Error(message);
     }
