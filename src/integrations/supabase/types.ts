@@ -129,6 +129,30 @@ export type Database = {
         }
         Relationships: []
       }
+      game_chat_messages: {
+        Row: {
+          body: string
+          channel: string
+          created_at: string
+          id: number
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          channel: string
+          created_at?: string
+          id?: number
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          created_at?: string
+          id?: number
+          sender_id?: string
+        }
+        Relationships: []
+      }
       game_code_attempts: {
         Row: {
           created_at: string
@@ -576,6 +600,15 @@ export type Database = {
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       redeem_game_code: {
         Args: { p_actor: string; p_code: string; p_request: string }
+        Returns: Json
+      }
+      tribe_economy: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_request: string
+        }
         Returns: Json
       }
       tribe_transaction: {

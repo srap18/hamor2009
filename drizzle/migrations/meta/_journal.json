@@ -148,6 +148,13 @@
       "when": 1791759635431,
       "tag": "0020_fix_war_background_and_repair",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1791760001358,
+      "tag": "0021_tribe_economy_and_chat",
+      "breakpoints": true
     }
   ]
 }

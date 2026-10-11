@@ -39,13 +39,70 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   'admin:inventory': z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(0).max(100000), reason: z.string().min(3).max(200) }).strict(),
 };
 
+const chatText = z.string().trim().min(1).max(300);
+const extraSchemas: Record<string, z.ZodTypeAny> = {
+  donateGold: z.object({}).strict(),
+  donateFish: z.object({ fishKey: z.string().regex(/^[A-Za-z]{2,30}$/) }).strict(),
+  exchangeGems: z.object({ key: z.enum(['bomb_atomic', 'lucky']) }).strict(),
+  buyTribeLogo: z.object({ itemType: z.literal('tribeLogo'), itemKey: z.string().min(1).max(20), qty: z.number().optional() }).strict(),
+  setTribeLogo: z.object({ logo: z.string().min(1).max(20) }).strict(),
+  setTribeStatement: z.object({ statement: z.string().max(200) }).strict(),
+  buyTribeShip: z.object({ shipType: z.enum(['hurricane', 'fireship', 'lightning']), currency: z.enum(['coins', 'balance']).optional() }).strict(),
+  sendGlobalChat: z.object({ text: chatText }).strict(),
+  fetchGlobalChat: z.object({ after: z.string().max(20).optional() }).strict(),
+  sendTribeChat: z.object({ text: chatText }).strict(),
+  fetchTribeChat: z.object({ after: z.string().max(20).optional(), limit: z.number().int().min(1).max(100).optional() }).strict(),
+};
+const extraErrors: Record<string, string> = { Insufficient: 'رصيد غير كافٍ', 'Daily limit': 'لقد وصلت للحد الأقصى اليوم', 'Not in a tribe': 'يجب أن تكون في قبيلة', 'Leader only': 'هذه العملية لشيخ القبيلة فقط', 'Logo not owned': 'اشترِ الشعار أولاً', 'Already owned': 'تملك هذا الشعار بالفعل', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'fleet full': 'الأسطول ممتلئ', 'Account suspended': 'الحساب موقوف' };
+const cleanText = (v: string) => v.replace(/[<>]/g, '');
+
+async function handleExtra(action: string, payload: Record<string, unknown>, requestId: string, userId: string) {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const fail = (msg: string) => { const k = Object.keys(extraErrors).find(e => msg.includes(e)); throw new Error(k ? extraErrors[k] : 'تعذر تنفيذ العملية'); };
+  const tribeOf = async () => (await supabaseAdmin.from('game_tribe_members').select('tribe_id').eq('player_id', userId).maybeSingle()).data?.tribe_id ?? null;
+  if (action === 'buyTribeShip') {
+    if (!(await tribeOf())) throw new Error('يجب أن تكون في قبيلة لشراء السفن الخاصة');
+    const { data, error } = await supabaseAdmin.rpc('game_transaction', { p_actor: userId, p_player: userId, p_action: 'buyBoat', p_payload: { boatType: String(payload.shipType), currency: String(payload.currency ?? 'coins') }, p_request: requestId });
+    if (error) fail(error.message);
+    return data;
+  }
+  if (action.startsWith('send') || action.startsWith('fetch')) {
+    const tribe = action.includes('Tribe') ? await tribeOf() : null;
+    if (action.includes('Tribe') && !tribe) return action.startsWith('fetch') ? [] : fail('Not in a tribe');
+    const channel = tribe ? `tribe:${tribe}` : 'global';
+    if (action.startsWith('send')) {
+      const { data: game } = await supabaseAdmin.from('player_games').select('banned').eq('user_id', userId).maybeSingle();
+      if (game?.banned) fail('Account suspended');
+      const { data: last } = await supabaseAdmin.from('game_chat_messages').select('created_at').eq('sender_id', userId).order('id', { ascending: false }).limit(1).maybeSingle();
+      if (last && Date.now() - new Date(last.created_at).getTime() < 2000) throw new Error('resource-exhausted: انتظر قليلاً قبل إرسال رسالة أخرى');
+      const { error } = await supabaseAdmin.from('game_chat_messages').insert({ channel, sender_id: userId, body: cleanText(String(payload.text)) });
+      if (error) throw new Error('تعذر إرسال الرسالة');
+      return { ok: true };
+    }
+    const after = Number(payload.after || 0);
+    let q = supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 50));
+    if (after > 0) q = q.gt('id', after);
+    const { data: rows, error } = await q;
+    if (error) throw new Error('تعذر تحميل الرسائل');
+    const ids = [...new Set((rows ?? []).map(r => r.sender_id))];
+    const { data: names } = ids.length ? await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids) : { data: [] };
+    const out = (rows ?? []).map(r => { const name = cleanText(names?.find(n => n.id === r.sender_id)?.display_name ?? 'لاعب'); return { id: String(r.id), raw: String(r.id), uid: r.sender_id, name, sender: name, text: r.body, ts: new Date(r.created_at).getTime() }; });
+    return tribe ? out : out.reverse();
+  }
+  const { data, error } = await supabaseAdmin.rpc('tribe_economy' as never, { p_actor: userId, p_action: action, p_payload: payload, p_request: requestId } as never);
+  if (error) fail((error as { message: string }).message);
+  return data;
+}
+
 export const gameOperation = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => operationSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const schema = payloadSchemas[data.action];
+    if (data.action === 'purchaseItem' && data.payload.itemType === 'tribeLogo') { data.action = 'buyTribeLogo'; }
+    const schema = payloadSchemas[data.action] ?? extraSchemas[data.action];
     if (!schema) throw new Error('هذه الخدمة غير مفعلة أونلاين بعد');
     const payload = schema.parse(data.payload);
+    if (extraSchemas[data.action]) return handleExtra(data.action, payload as Record<string, unknown>, data.requestId, context.userId);
     const playerId = data.playerId ?? context.userId;
     if (data.action.startsWith('admin:') || playerId !== context.userId) {
       const { data: admin, error } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
@@ -158,7 +215,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const {error:activityError}=await supabaseAdmin.from('player_games').update({last_active_at:new Date().toISOString()}).eq('user_id',context.userId).or(`last_active_at.is.null,last_active_at.lt.${new Date(Date.now()-300000).toISOString()}`);
       if(activityError) throw new Error('تعذر تحديث نشاط اللاعب');
       const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
-      return { ...result, admin: Boolean(result.admin || staff) };
+      return { ...result, uid: context.userId, admin: Boolean(result.admin || staff) };
     }
     return result;
   });
