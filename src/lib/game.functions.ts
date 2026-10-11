@@ -19,6 +19,8 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   applyAttack: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId.nullable(), weaponKey: z.string().min(1).max(50) }).strict(),
   attackMonster: z.object({ boatId, weaponKey: z.string().min(1).max(50) }).strict(),
   getTribeMonster: z.object({}).strict(), claimMonsterGift: z.object({}).strict(),
+  createTribe: z.object({ name: z.string().trim().min(1).max(20).regex(/^[^<>]*$/), logo: z.string().min(1).max(50) }).strict(),
+  getTribe: z.object({}).strict(), leaveTribe: z.object({}).strict(),
   claimTaskReward: z.object({ taskId: z.string().min(1).max(50) }).strict(),
   saveTaskTier: z.object({ tier: z.number().int().min(1).max(5) }).strict(),
   triggerAttackSign: z.object({ targetUid: z.string().uuid(), message: z.string().max(200) }).strict(),
