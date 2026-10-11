@@ -13819,7 +13819,7 @@ let _myStealPollBusy = false;
 async function pollMyStealStatus() {
   if (_myStealPollBusy || document.hidden) return;
   if (!window.oaAuth || !window.oaAuth.idToken || !window.oaAuth.uid) return;
-  if (!STATE.boats.some(b => b._stealing && b._stealReal)) return;
+  return; // steal status now comes from the server snapshot (online-start.js)
   _myStealPollBusy = true;
   const t0 = Date.now();
   try {

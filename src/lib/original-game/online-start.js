@@ -9,7 +9,7 @@ window.applyOnlineState = function (snapshot, action) {
   STATE.discovered = new Set(snapshot.discovered || []);
   STATE.boats = (snapshot.boats || []).map(b => {
     const previous = previousBoats.find(p => String(p.id) === String(b.id));
-    if (previous) { Object.assign(previous, b); return previous; }
+    if (previous) { if (!('_steal' in b)) delete previous._steal; Object.assign(previous, b); return previous; }
     return { ...b, interval: null };
   });
   // Server-owned steal records drive the thief's ships: resume after reload, end when the victim stops it.
