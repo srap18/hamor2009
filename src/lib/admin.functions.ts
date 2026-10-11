@@ -7,10 +7,12 @@ const permissionKeys = ['players','rewards','sanctions','events','logs'] as cons
 const currency = z.enum(['coins','balance','topaz','ruby','emerald']);
 const reward = z.object({ type: z.enum(['currency','bg']), key: z.string().min(1).max(50), amount: z.number().int().min(1).max(1000000) }).strict();
 const reason = z.string().trim().min(3).max(200);
-const request = z.object({ action:z.enum(['grant','sanction','staff:save','staff:remove','event:create','event:toggle']), playerId:z.string().uuid().optional(), email:z.string().trim().email().max(254).optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
+const request = z.object({ action:z.enum(['grant','sanction','chat:mute','chat:unmute','staff:save','staff:remove','event:create','event:toggle']), playerId:z.string().uuid().optional(), email:z.string().trim().email().max(254).optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
 const schemas: Record<string,z.ZodTypeAny> = {
   grant:z.object({type:z.enum(['currency','crew','weapon','toolbox','bg']),key:z.string().min(1).max(50),amount:z.number().int().min(0).max(1000000000),mode:z.enum(['add','set']),reason}).strict().refine(v => v.type!=='currency'||currency.safeParse(v.key).success),
   sanction:z.object({kind:z.enum(['warning','ban','unban']),reason}).strict(),
+  'chat:mute':z.object({hours:z.number().int().min(1).max(8760),reason}).strict(),
+  'chat:unmute':z.object({hours:z.number().int().min(1).max(8760),reason}).strict(),
   'staff:save':z.object({role:z.enum(['manager','moderator']),permissions:z.array(z.enum(permissionKeys)).min(1).max(5),reason}).strict(),
   'staff:remove':z.object({reason}).strict(),
   'event:create':z.object({title:z.string().trim().min(2).max(80),description:z.string().max(500),reward,startsAt:z.string().datetime(),endsAt:z.string().datetime(),reason}).strict(),
@@ -39,18 +41,25 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
   ]);
   if([profiles,games,audit,catalog,team,sanctions,events,roles,profileCount,banCount,eventCount,auditCount,activeCount].some(r=>r.error)) throw new Error('تعذر تحميل لوحة الإدارة؛ حاول مجددًا');
   const staffEmails = can('staff') ? await Promise.all((team.data??[]).map(async member=>{const {data,error}=await supabaseAdmin.auth.admin.getUserById(member.user_id);if(error)throw new Error('تعذر تحميل بريد فريق الإدارة');return {userId:member.user_id,email:data.user?.email??''};})) : [];
-  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],staffEmails,sanctions:sanctions.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,active:activeCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
+  const mutes=can('sanctions') ? await supabaseAdmin.from('game_chat_mutes').select('*') : {data:[],error:null};
+  if(mutes.error) throw new Error('تعذر تحميل حالات كتم الشات');
+  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],staffEmails,sanctions:sanctions.data??[],mutes:mutes.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,active:activeCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
 });
 export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
   const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
   const parsed=schema.safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الحقول والسبب والقيم المطلوبة');
-  if(['grant','sanction'].includes(data.action)&&!data.playerId) throw new Error('اختر اللاعب أولًا');
+  if(['grant','sanction','chat:mute','chat:unmute'].includes(data.action)&&!data.playerId) throw new Error('اختر اللاعب أولًا');
   if(data.action.startsWith('staff:')&&!data.email) throw new Error('أدخل البريد الإلكتروني أولًا');
   const permission=data.action.startsWith('staff:')?'staff':data.action.startsWith('event:')?'events':data.action==='grant'?'rewards':'sanctions';
   const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:permission});
   if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
   let target=data.playerId??context.userId;
+  if(data.action.startsWith('chat:')) {
+    const {data:result,error}=await supabaseAdmin.rpc('moderate_game_chat',{p_actor:context.userId,p_player:target,p_mute:data.action==='chat:mute',p_hours:Number(parsed.data.hours),p_reason:String(parsed.data.reason),p_request:data.requestId});
+    if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ إجراء الشات');
+    return result;
+  }
   if(data.action.startsWith('staff:')) {
     let found: {id:string;email_confirmed_at?:string}|undefined;
     for(let page=1;!found;page++) {

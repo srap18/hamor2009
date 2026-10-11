@@ -1,5 +1,10 @@
 # Original fishing game import
 
+## Repair, attack points and chat moderation
+- [x] Correct trusted friend-box healing; all four boxes verified on own/friend ships with capacity caps and retry idempotency. Medium-box browser test confirms 2000 healing, single inventory deduction and reload persistence. Combat credits persisted tribe points from actual damage, including overkill protection.
+- [x] Add Arabic sanctions-section chat mute/unmute with days/hours, reason and audit labels. Server locks enforce all-channel mutes, two-second cooldown, 20/minute cap and normalized duplicate protection; reference-inspired durations without unrelated reference restrictions.
+- [x] Isolated server tests verify PvP/monster credits, replay rejection, global/tribe/DM sends, normalized duplicates, mute/unmute, unauthorized moderation rejection and six concurrent sends admitting one. Browser verifies admin mute/unmute blocking/restoring actual player sends and medium repair persistence; no runtime errors. Temporary players, tribes, messages and test audits removed. Minute-cap and timed expiry branches are implemented but not independently end-to-end tested.
+
 ## Administration access and daily activity
 - [x] Add role-scoped game administration button without restoring the outer header; browser verified hidden for a player and present for owner and delegated staff.
 - [x] Simplify grants with preset amounts and confirmation; exact player and last-24-hours activity counts with a separate server-observed activity timestamp. Browser verified activity and grant presets.

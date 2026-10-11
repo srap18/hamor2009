@@ -135,6 +135,7 @@ export type Database = {
           channel: string
           created_at: string
           id: number
+          request_id: string | null
           sender_id: string
         }
         Insert: {
@@ -142,6 +143,7 @@ export type Database = {
           channel: string
           created_at?: string
           id?: number
+          request_id?: string | null
           sender_id: string
         }
         Update: {
@@ -149,9 +151,42 @@ export type Database = {
           channel?: string
           created_at?: string
           id?: number
+          request_id?: string | null
           sender_id?: string
         }
         Relationships: []
+      }
+      game_chat_mutes: {
+        Row: {
+          actor_id: string
+          muted_until: string
+          player_id: string
+          reason: string
+          updated_at: string
+        }
+        Insert: {
+          actor_id: string
+          muted_until: string
+          player_id: string
+          reason: string
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string
+          muted_until?: string
+          player_id?: string
+          reason?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_chat_mutes_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       game_code_attempts: {
         Row: {
@@ -395,20 +430,38 @@ export type Database = {
       }
       game_tribe_members: {
         Row: {
+          attack_damage: number
+          attack_day: string
+          attack_points_today: number
           donations: number
           joined_at: string
+          monster_damage: number
+          monster_day: string
+          monster_points_today: number
           player_id: string
           tribe_id: string
         }
         Insert: {
+          attack_damage?: number
+          attack_day?: string
+          attack_points_today?: number
           donations?: number
           joined_at?: string
+          monster_damage?: number
+          monster_day?: string
+          monster_points_today?: number
           player_id: string
           tribe_id: string
         }
         Update: {
+          attack_damage?: number
+          attack_day?: string
+          attack_points_today?: number
           donations?: number
           joined_at?: string
+          monster_damage?: number
+          monster_day?: string
+          monster_points_today?: number
           player_id?: string
           tribe_id?: string
         }
@@ -595,6 +648,10 @@ export type Database = {
           score: number
         }[]
       }
+      credit_tribe_damage: {
+        Args: { p_actor: string; p_damage: number; p_monster: boolean }
+        Returns: Json
+      }
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
       game_task_completed: {
@@ -602,6 +659,7 @@ export type Database = {
         Returns: boolean
       }
       game_task_definitions: { Args: never; Returns: Json }
+      game_toolbox_heal: { Args: { k: string }; Returns: number }
       game_transaction: {
         Args: {
           p_action: string
@@ -634,8 +692,29 @@ export type Database = {
       }
       game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      moderate_game_chat: {
+        Args: {
+          p_actor: string
+          p_hours: number
+          p_mute: boolean
+          p_player: string
+          p_reason: string
+          p_request: string
+        }
+        Returns: Json
+      }
+      normalize_game_chat: { Args: { t: string }; Returns: string }
       redeem_game_code: {
         Args: { p_actor: string; p_code: string; p_request: string }
+        Returns: Json
+      }
+      send_game_chat: {
+        Args: {
+          p_actor: string
+          p_channel: string
+          p_request: string
+          p_text: string
+        }
         Returns: Json
       }
       tribe_economy: {

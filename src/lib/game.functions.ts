@@ -76,6 +76,11 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
   }
   const nameMap = async (ids: string[]) => { if (!ids.length) return new Map<string, string>(); const { data } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids); return new Map((data ?? []).map(p => [p.id, cleanText(p.display_name)])); };
   const areFriends = async (other: string) => { const { data } = await supabaseAdmin.from('game_friends').select('status').eq('status', 'accepted').or(`and(requester_id.eq.${userId},addressee_id.eq.${other}),and(requester_id.eq.${other},addressee_id.eq.${userId})`).limit(1); return Boolean(data?.length); };
+  const sendChat = async (channel: string) => {
+    const { data, error } = await supabaseAdmin.rpc('send_game_chat', { p_actor: userId, p_channel: channel, p_text: String(payload.text), p_request: requestId });
+    if (error) throw new Error(/[\u0600-\u06ff]/.test(error.message) ? error.message : 'تعذر إرسال الرسالة');
+    return data;
+  };
   if (action === 'sendFriendRequest') {
     const t = String(payload.targetUid); if (t === userId) throw new Error('لا يمكنك إضافة نفسك');
     const { data: prof } = await supabaseAdmin.from('profiles').select('id').eq('id', t).maybeSingle(); if (!prof) throw new Error('اللاعب غير موجود');
@@ -107,9 +112,7 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     const f = String(payload.friendUid); if (!(await areFriends(f))) throw new Error('يجب أن تكونا صديقين');
     const channel = 'dm:' + [userId, f].sort().join('_');
     if (action === 'sendDirectChat') {
-      const { data: last } = await supabaseAdmin.from('game_chat_messages').select('created_at').eq('sender_id', userId).order('id', { ascending: false }).limit(1).maybeSingle();
-      if (last && Date.now() - new Date(last.created_at).getTime() < 1500) throw new Error('انتظر قليلاً');
-      const { error } = await supabaseAdmin.from('game_chat_messages').insert({ channel, sender_id: userId, body: cleanText(String(payload.text)) }); if (error) throw new Error('تعذر إرسال الرسالة'); return { ok: true };
+      return sendChat(channel);
     }
     const { data: rows } = await supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 60));
     return (rows ?? []).reverse().map(r => ({ id: String(r.id), from: r.sender_id === userId ? 'me' : 'them', text: r.body, ts: new Date(r.created_at).getTime() }));
@@ -119,13 +122,7 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     if (action.includes('Tribe') && !tribe) return action.startsWith('fetch') ? [] : fail('Not in a tribe');
     const channel = tribe ? `tribe:${tribe}` : 'global';
     if (action.startsWith('send')) {
-      const { data: game } = await supabaseAdmin.from('player_games').select('banned').eq('user_id', userId).maybeSingle();
-      if (game?.banned) fail('Account suspended');
-      const { data: last } = await supabaseAdmin.from('game_chat_messages').select('created_at').eq('sender_id', userId).order('id', { ascending: false }).limit(1).maybeSingle();
-      if (last && Date.now() - new Date(last.created_at).getTime() < 2000) throw new Error('resource-exhausted: انتظر قليلاً قبل إرسال رسالة أخرى');
-      const { error } = await supabaseAdmin.from('game_chat_messages').insert({ channel, sender_id: userId, body: cleanText(String(payload.text)) });
-      if (error) throw new Error('تعذر إرسال الرسالة');
-      return { ok: true };
+      return sendChat(channel);
     }
     const after = Number(payload.after || 0);
     let q = supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 50));

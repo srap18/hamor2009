@@ -1,0 +1,1 @@
+DO $$ DECLARE def text; BEGIN SELECT pg_get_functiondef('public.send_game_chat(uuid,text,text,uuid)'::regprocedure) INTO def; def:=replace(def,'tribe_id uuid;','target_tribe_id uuid;'); def:=replace(def,'tribe_id:=substr','target_tribe_id:=substr'); def:=replace(def,'game_tribe_members.tribe_id=tribe_id','game_tribe_members.tribe_id=target_tribe_id'); EXECUTE def; END $$;
