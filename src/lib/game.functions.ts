@@ -51,6 +51,14 @@ const extraSchemas: Record<string, z.ZodTypeAny> = {
   sendGlobalChat: z.object({ text: chatText }).strict(),
   fetchGlobalChat: z.object({ after: z.string().max(20).optional() }).strict(),
   sendTribeChat: z.object({ text: chatText }).strict(),
+  sendFriendRequest: z.object({ targetUid: z.string().uuid() }).strict(),
+  acceptFriendRequest: z.object({ fromUid: z.string().uuid() }).strict(),
+  declineFriendRequest: z.object({ fromUid: z.string().uuid() }).strict(),
+  removeFriend: z.object({ targetUid: z.string().uuid() }).strict(),
+  getFriends: z.object({}).strict(), getFriendRequests: z.object({}).strict(),
+  getFriendPresence: z.object({ ids: z.array(z.string().uuid()).max(200) }).strict(),
+  sendDirectChat: z.object({ friendUid: z.string().uuid(), text: chatText }).strict(),
+  fetchDirectChat: z.object({ friendUid: z.string().uuid(), limit: z.number().int().min(1).max(100).optional() }).strict(),
   fetchTribeChat: z.object({ after: z.string().max(20).optional(), limit: z.number().int().min(1).max(100).optional() }).strict(),
 };
 const extraErrors: Record<string, string> = { Insufficient: 'رصيد غير كافٍ', 'Daily limit': 'لقد وصلت للحد الأقصى اليوم', 'Not in a tribe': 'يجب أن تكون في قبيلة', 'Leader only': 'هذه العملية لشيخ القبيلة فقط', 'Logo not owned': 'اشترِ الشعار أولاً', 'Already owned': 'تملك هذا الشعار بالفعل', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'fleet full': 'الأسطول ممتلئ', 'Account suspended': 'الحساب موقوف' };
@@ -65,6 +73,46 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     const { data, error } = await supabaseAdmin.rpc('game_transaction', { p_actor: userId, p_player: userId, p_action: 'buyBoat', p_payload: { boatType: String(payload.shipType), currency: String(payload.currency ?? 'coins') }, p_request: requestId });
     if (error) fail(error.message);
     return data;
+  }
+  const nameMap = async (ids: string[]) => { if (!ids.length) return new Map<string, string>(); const { data } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids); return new Map((data ?? []).map(p => [p.id, cleanText(p.display_name)])); };
+  const areFriends = async (other: string) => { const { data } = await supabaseAdmin.from('game_friends').select('status').eq('status', 'accepted').or(`and(requester_id.eq.${userId},addressee_id.eq.${other}),and(requester_id.eq.${other},addressee_id.eq.${userId})`).limit(1); return Boolean(data?.length); };
+  if (action === 'sendFriendRequest') {
+    const t = String(payload.targetUid); if (t === userId) throw new Error('لا يمكنك إضافة نفسك');
+    const { data: prof } = await supabaseAdmin.from('profiles').select('id').eq('id', t).maybeSingle(); if (!prof) throw new Error('اللاعب غير موجود');
+    const { data: ex } = await supabaseAdmin.from('game_friends').select('requester_id,status').or(`and(requester_id.eq.${userId},addressee_id.eq.${t}),and(requester_id.eq.${t},addressee_id.eq.${userId})`);
+    if (ex?.some(e => e.status === 'accepted' || e.requester_id === userId)) throw new Error('already: طلب الصداقة مُرسل بالفعل أو أنتما صديقان');
+    if (ex?.length) { await supabaseAdmin.from('game_friends').update({ status: 'accepted' }).eq('requester_id', t).eq('addressee_id', userId); return { ok: true, accepted: true }; }
+    const { count } = await supabaseAdmin.from('game_friends').select('*', { count: 'exact', head: true }).eq('requester_id', userId).eq('status', 'pending');
+    if ((count ?? 0) >= 50) throw new Error('طلبات كثيرة معلقة');
+    const { error } = await supabaseAdmin.from('game_friends').insert({ requester_id: userId, addressee_id: t }); if (error) throw new Error('تعذر إرسال الطلب');
+    return { ok: true };
+  }
+  if (action === 'acceptFriendRequest' || action === 'declineFriendRequest') {
+    const q = supabaseAdmin.from('game_friends');
+    const { error } = action === 'acceptFriendRequest' ? await q.update({ status: 'accepted' }).eq('requester_id', String(payload.fromUid)).eq('addressee_id', userId).eq('status', 'pending') : await q.delete().eq('requester_id', String(payload.fromUid)).eq('addressee_id', userId).eq('status', 'pending');
+    if (error) throw new Error('تعذر تنفيذ العملية'); return { ok: true };
+  }
+  if (action === 'removeFriend') { const t = String(payload.targetUid); await supabaseAdmin.from('game_friends').delete().or(`and(requester_id.eq.${userId},addressee_id.eq.${t}),and(requester_id.eq.${t},addressee_id.eq.${userId})`); return { ok: true }; }
+  if (action === 'getFriends' || action === 'getFriendRequests') {
+    const { data } = action === 'getFriends' ? await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'accepted').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(200) : await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'pending').eq('addressee_id', userId).limit(100);
+    const ids = (data ?? []).map(r => r.requester_id === userId ? r.addressee_id : r.requester_id); const names = await nameMap(ids);
+    return ids.map(id => ({ id, uid: id, name: names.get(id) ?? 'لاعب', profilePic: null }));
+  }
+  if (action === 'getFriendPresence') {
+    const ids = payload.ids as string[]; if (!ids.length) return {};
+    const { data } = await supabaseAdmin.from('player_games').select('user_id,last_active_at').in('user_id', ids); const names = await nameMap(ids);
+    return Object.fromEntries(ids.map(id => { const g = data?.find(d => d.user_id === id); return [id, { name: names.get(id) ?? 'لاعب', online: Boolean(g?.last_active_at && Date.now() - new Date(g.last_active_at).getTime() < 600000) }]; }));
+  }
+  if (action === 'sendDirectChat' || action === 'fetchDirectChat') {
+    const f = String(payload.friendUid); if (!(await areFriends(f))) throw new Error('يجب أن تكونا صديقين');
+    const channel = 'dm:' + [userId, f].sort().join('_');
+    if (action === 'sendDirectChat') {
+      const { data: last } = await supabaseAdmin.from('game_chat_messages').select('created_at').eq('sender_id', userId).order('id', { ascending: false }).limit(1).maybeSingle();
+      if (last && Date.now() - new Date(last.created_at).getTime() < 1500) throw new Error('انتظر قليلاً');
+      const { error } = await supabaseAdmin.from('game_chat_messages').insert({ channel, sender_id: userId, body: cleanText(String(payload.text)) }); if (error) throw new Error('تعذر إرسال الرسالة'); return { ok: true };
+    }
+    const { data: rows } = await supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 60));
+    return (rows ?? []).reverse().map(r => ({ id: String(r.id), from: r.sender_id === userId ? 'me' : 'them', text: r.body, ts: new Date(r.created_at).getTime() }));
   }
   if (action.startsWith('send') || action.startsWith('fetch')) {
     const tribe = action.includes('Tribe') ? await tribeOf() : null;
