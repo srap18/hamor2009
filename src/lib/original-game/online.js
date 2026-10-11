@@ -24,6 +24,7 @@ window.addEventListener('message', event => {
   else request.resolve(event.data.result);
 });
 window.oaCallFunction = async (name, region, payload = {}) => {
+  if (name === 'getIncomingSteals' || name === 'getNotifications') return { steals: [], notifications: [] };
   const result = await window.onlineRequest(name, payload);
   if (result?.state) setTimeout(() => window.applyOnlineState?.(result.state, name), 120);
   return result;
