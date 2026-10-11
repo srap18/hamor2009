@@ -244,3 +244,22 @@
 :root { --original-game-surround: oklch(0.16 0 0); }
 .original-game-shell { width: 100%; height: 100dvh; background: var(--original-game-surround); display: flex; justify-content: center; overflow: hidden; }
 .original-game-frame { width: 100%; max-width: 480px; height: 100%; border: 0; background: var(--original-game-surround); }
+
+.admin-theme {
+  --background: oklch(0.17 0.025 185);
+  --foreground: oklch(0.95 0.018 90);
+  --card: oklch(0.21 0.027 185);
+  --card-foreground: var(--foreground);
+  --primary: oklch(0.81 0.12 85);
+  --primary-foreground: oklch(0.2 0.025 185);
+  --secondary: oklch(0.29 0.04 185);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.26 0.028 185);
+  --muted-foreground: oklch(0.72 0.025 180);
+  --border: oklch(0.37 0.035 180);
+  --input: var(--border);
+  --ring: var(--primary);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+}
+.admin-theme h1, .admin-theme h2, .admin-theme h3, .admin-theme h4 { font-family: var(--font-body); letter-spacing: 0; }

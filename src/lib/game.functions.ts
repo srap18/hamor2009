@@ -76,6 +76,10 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const message = error.message.includes('Insufficient') ? 'Insufficient — رصيد غير كافٍ' : error.message.includes('suspended') ? 'الحساب موقوف' : error.message.includes('already claimed') ? 'already claimed — تم استلام المكافأة من قبل' : error.message === 'Task not completed' ? 'لم تكتمل شروط المهمة بعد' : error.message === 'Task service unavailable' ? 'هذه المهمة تنتظر تفعيل خدمتها' : error.message === 'Task tier locked' ? 'استلم مهام المجموعة السابقة أولاً' : safeErrors[error.message] ?? 'تعذر تنفيذ العملية؛ تحقق من المخزون أو حالة السفينة';
       throw new Error(message);
     }
+    if (data.action === 'load' && result && typeof result === 'object' && !Array.isArray(result)) {
+      const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
+      return { ...result, admin: Boolean(result.admin || staff) };
+    }
     return result;
   });
 
