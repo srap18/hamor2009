@@ -246,20 +246,35 @@
 .original-game-frame { width: 100%; max-width: 480px; height: 100%; border: 0; background: var(--original-game-surround); }
 
 .admin-theme {
-  --background: oklch(0.17 0.025 185);
-  --foreground: oklch(0.95 0.018 90);
-  --card: oklch(0.21 0.027 185);
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.968 0.007 247.896);
+  --card: oklch(0.208 0.042 265.755);
   --card-foreground: var(--foreground);
-  --primary: oklch(0.81 0.12 85);
-  --primary-foreground: oklch(0.2 0.025 185);
-  --secondary: oklch(0.29 0.04 185);
+  --primary: oklch(0.785 0.115 274);
+  --primary-foreground: oklch(0.18 0.05 274);
+  --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.26 0.028 185);
-  --muted-foreground: oklch(0.72 0.025 180);
-  --border: oklch(0.37 0.035 180);
+  --muted: var(--secondary);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --border: oklch(0.33 0.038 260);
   --input: var(--border);
   --ring: var(--primary);
   --accent: var(--secondary);
   --accent-foreground: var(--foreground);
+  --admin-selection: oklch(0.511 0.262 276.966);
+  --admin-info: oklch(0.623 0.214 259.815);
+  --admin-success: oklch(0.696 0.17 162.48);
+  --admin-danger: oklch(0.637 0.237 25.331);
+  --admin-warning: oklch(0.769 0.188 70.08);
 }
 .admin-theme h1, .admin-theme h2, .admin-theme h3, .admin-theme h4 { font-family: var(--font-body); letter-spacing: 0; }
+.admin-nav-item { border: 1px solid transparent; transition: background-color 160ms ease, border-color 160ms ease; }
+.admin-nav-active, .admin-nav-active:hover { background: color-mix(in oklch, var(--admin-selection) 20%, transparent); color: var(--primary); border-color: color-mix(in oklch, var(--admin-selection) 50%, transparent); }
+.admin-stat { background: color-mix(in oklch, var(--stat-tone) 9%, var(--background)); border-color: color-mix(in oklch, var(--stat-tone) 32%, var(--background)); }
+.admin-stat-players { --stat-tone: var(--admin-info); }
+.admin-stat-sanctions { --stat-tone: var(--admin-danger); }
+.admin-stat-events { --stat-tone: var(--admin-success); }
+.admin-stat-logs { --stat-tone: var(--admin-warning); }
+.admin-shortcut { background: var(--card); }
+.admin-theme { color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { .admin-nav-item { transition: none; } }
