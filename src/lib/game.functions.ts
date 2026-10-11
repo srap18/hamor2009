@@ -98,6 +98,8 @@ export const gameOperation = createServerFn({ method: 'POST' })
       throw new Error(message);
     }
     if (data.action === 'load' && result && typeof result === 'object' && !Array.isArray(result)) {
+      const {error:activityError}=await supabaseAdmin.from('player_games').update({last_active_at:new Date().toISOString()}).eq('user_id',context.userId).or(`last_active_at.is.null,last_active_at.lt.${new Date(Date.now()-300000).toISOString()}`);
+      if(activityError) throw new Error('تعذر تحديث نشاط اللاعب');
       const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
       return { ...result, admin: Boolean(result.admin || staff) };
     }
