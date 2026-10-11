@@ -5,7 +5,8 @@ import { BOATS, FISH, fmt, priceAt, useGame, type GameState } from "@/lib/fish-s
 
 type Screen =
   | "home" | "store" | "fish" | "merchant" | "shop" | "missile" | "bomb" | "recharge"
-  | "rank" | "missions" | "tribe" | "donate" | "boats";
+  | "rank" | "missions" | "tribe" | "donate" | "boats"
+  | "daily" | "settings" | "enemies" | "forum" | "contact" | "createTribe";
 
 type Upd = (fn: (g: GameState) => GameState) => void;
 
@@ -14,8 +15,11 @@ export function FishGame() {
   const [screen, setScreen] = useState<Screen>("home");
   const [fishSel, setFishSel] = useState<string>("shrimp");
   const [toast, setToast] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const go = (s: Screen) => setScreen(s);
   const say = (t: string) => setToast(t);
+
+  if (loading) return <Splash done={() => setLoading(false)} />;
 
   return (
     <div dir="rtl" className="mx-auto flex min-h-screen max-w-md flex-col bg-[var(--paper)] font-sans text-[var(--ink)]">
@@ -31,9 +35,15 @@ export function FishGame() {
           {screen === "recharge" && <Recharge g={g} upd={upd} go={go} say={say} />}
           {screen === "rank" && <Rank g={g} go={go} />}
           {screen === "missions" && <Missions g={g} upd={upd} go={go} say={say} />}
-          {screen === "tribe" && <Tribe go={go} />}
+          {screen === "tribe" && <Tribe g={g} go={go} />}
           {screen === "donate" && <Donate g={g} upd={upd} go={go} say={say} />}
           {screen === "boats" && <BoatsMarket g={g} upd={upd} go={go} say={say} />}
+          {screen === "daily" && <DailyRewards g={g} upd={upd} go={go} say={say} />}
+          {screen === "settings" && <Settings g={g} upd={upd} go={go} say={say} />}
+          {screen === "enemies" && <Enemies go={go} />}
+          {screen === "forum" && <Forum go={go} />}
+          {screen === "contact" && <Contact go={go} />}
+          {screen === "createTribe" && <CreateTribe g={g} upd={upd} go={go} say={say} />}
         </div>
       )}
       {toast && (
@@ -44,6 +54,28 @@ export function FishGame() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ---------- splash ---------- */
+function Splash({ done }: { done: () => void }) {
+  const [pct, setPct] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setPct((p) => Math.min(100, p + 4 + Math.random() * 6)), 120);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => { if (pct >= 100) { const t = setTimeout(done, 400); return () => clearTimeout(t); } }, [pct, done]);
+  return (
+    <div dir="rtl" className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-gradient-to-b from-sky-950 to-slate-900 text-white">
+      <div className="mb-6 text-7xl">🎣</div>
+      <h1 className="mb-8 text-3xl font-bold">لعبة الصيد</h1>
+      <div className="w-64">
+        <div className="h-4 overflow-hidden rounded-full border border-white/40 bg-black/40">
+          <div className="h-full rounded-full bg-[var(--gold)] transition-all" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-2 text-center text-sm text-white/80">جارِ التحميل... {Math.floor(pct)}%</p>
+      </div>
     </div>
   );
 }
@@ -97,12 +129,12 @@ function Home({ g, upd, go, say }: P) {
     <div className="relative flex h-screen flex-col overflow-hidden bg-neutral-900">
       {/* top bar */}
       <div className="z-10 flex items-center gap-2 bg-gradient-to-b from-black/80 to-black/40 px-2 py-2 text-white" dir="ltr">
-        <div className="grid h-12 w-12 place-items-center rounded-full border-2 border-[var(--gold)] bg-neutral-700 text-2xl">🧔</div>
+        <button onClick={() => go("settings")} className="grid h-12 w-12 place-items-center rounded-full border-2 border-[var(--gold)] bg-neutral-700 text-2xl">{g.avatar}</button>
         <div className="flex-1">
           <div className="flex gap-2">{g.boats.slice(0, 3).map((b) => <span key={b} className="rounded border border-white/30 bg-sky-900/60 px-1 text-sm">🚢</span>)}</div>
           <div className="mt-1 flex gap-3 text-xs"><span>🪙 {fmt(g.gold)}</span><span>💵 {fmt(g.cash)}</span><span>🐟 {fmt(totalFish)}</span></div>
         </div>
-        <button onClick={() => go("missions")} className="text-3xl">🎁</button>
+        <button onClick={() => go("daily")} className="text-3xl" title="المكافآت اليومية">🎁</button>
       </div>
       <div className="z-10 mr-auto ml-2 w-fit rounded bg-[var(--paper-2)] px-6 py-1 text-sm font-bold text-neutral-900" dir="ltr">{g.name}</div>
 
@@ -123,6 +155,8 @@ function Home({ g, upd, go, say }: P) {
       <div className="absolute bottom-24 left-3 z-10 flex flex-col gap-3">
         <button onClick={() => go("donate")} className="text-4xl drop-shadow">🏅</button>
         <button onClick={() => go("missions")} className="text-4xl drop-shadow">📜</button>
+        <button onClick={() => go("enemies")} className="text-4xl drop-shadow" title="الأعداء">⚔️</button>
+        <button onClick={() => go("forum")} className="text-4xl drop-shadow" title="المنتدى">💬</button>
       </div>
 
       {menu && (
@@ -440,12 +474,15 @@ function Missions({ g, upd, go, say }: P) {
   );
 }
 
-function Tribe({ go }: { go: (s: Screen) => void }) {
+function Tribe({ g, go }: { g: GameState; go: (s: Screen) => void }) {
   const [tab, setTab] = useState("own");
   const ships = [["الإعصار", "🛳️"], ["النار", "🚢"], ["البرق", "⛴️"]];
   return (
     <div className="min-h-screen bg-[oklch(0.2_0.03_60)]">
-      <Plank>بيانات القبيلة</Plank>
+      <Plank>{g.tribe ? `قبيلة ${g.tribe}` : "بيانات القبيلة"}</Plank>
+      {!g.tribe && (
+        <button onClick={() => go("createTribe")} className="wood mx-3 mt-3 block w-[calc(100%-1.5rem)] py-2.5">➕ إنشاء قبيلة</button>
+      )}
       <div className="flex gap-2 p-3 text-sm">
         {[["data", "بيانات القبيلة"], ["members", "أعضاء"], ["msg", "رسالة"], ["own", "ملكية خاصة"]].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`flex-1 py-2 ${tab === k ? "tab-on" : "tab-off bg-neutral-400 text-neutral-800"}`}>{l}</button>
@@ -525,5 +562,212 @@ function BoatsMarket({ g, upd, go, say }: P) {
       <button onClick={sell} className="paper-card mx-4 block w-[calc(100%-2rem)] py-4 font-bold text-sky-700">بيع سفينة</button>
       <Back go={go} />
     </>
+  );
+}
+
+/* ---------- daily rewards ---------- */
+const DAILY: { day: number; icon: string; name: string; gold: number }[] = [
+  { day: 1, icon: "🪙", name: "ذهب", gold: 5_000 },
+  { day: 2, icon: "🐟", name: "ساردين ×200", gold: 2_000 },
+  { day: 3, icon: "🚀", name: "صاروخ صغير", gold: 3_000 },
+  { day: 4, icon: "🪙", name: "ذهب", gold: 10_000 },
+  { day: 5, icon: "🧰", name: "صندوق أدوات", gold: 5_000 },
+  { day: 6, icon: "💵", name: "رصيد ×10", gold: 8_000 },
+  { day: 7, icon: "👑", name: "جائزة الأسبوع", gold: 25_000 },
+];
+
+function DailyRewards({ g, upd, go, say }: P) {
+  const today = new Date().toDateString();
+  const claimedToday = g.lastDaily ? new Date(g.lastDaily).toDateString() === today : false;
+  const streak = claimedToday ? g.dailyStreak : g.dailyStreak % 7;
+  const claim = () => {
+    if (claimedToday) return say("استلمت مكافأة اليوم، عد غدًا");
+    const r = DAILY[streak % 7];
+    upd((s) => ({
+      ...s, lastDaily: Date.now(), dailyStreak: s.dailyStreak + 1,
+      gold: s.gold + r.gold,
+      cash: r.day === 6 ? s.cash + 10 : s.cash,
+      missiles: r.day === 3 ? s.missiles + 1 : s.missiles,
+    }));
+    say(`استلمت المكافأة: ${r.name}${r.gold ? ` + ${fmt(r.gold)} ذهب` : ""}`);
+  };
+  return (
+    <div className="min-h-screen bg-emerald-950 text-white">
+      <Plank>المكافآت اليومية</Plank>
+      <p className="py-3 text-center text-sm text-white/70">سجّل دخولك كل يوم واحصل على مكافأة أكبر</p>
+      <div className="grid grid-cols-3 gap-3 p-4">
+        {DAILY.map((r, i) => {
+          const done = i < streak || (claimedToday && i === streak % 7);
+          const next = !claimedToday && i === streak % 7;
+          return (
+            <div key={r.day} className={`rounded-xl border-2 p-3 text-center ${next ? "border-[var(--gold)] bg-emerald-800" : done ? "border-emerald-600 bg-emerald-900 opacity-70" : "border-emerald-800 bg-emerald-900/50"}`}>
+              <div className="text-3xl">{r.icon}</div>
+              <div className="mt-1 text-xs font-bold">اليوم {r.day}</div>
+              <div className="text-[11px] text-white/60">{r.name}</div>
+              {done && <div className="mt-1 text-emerald-400">✓</div>}
+            </div>
+          );
+        })}
+      </div>
+      <button onClick={claim} disabled={claimedToday} className={`wood mx-4 block w-[calc(100%-2rem)] py-3 text-lg ${claimedToday ? "opacity-50" : ""}`}>
+        {claimedToday ? "المكافأة التالية غدًا" : "استلام مكافأة اليوم"}
+      </button>
+      <Back go={go} />
+    </div>
+  );
+}
+
+/* ---------- settings ---------- */
+function Settings({ g, upd, go, say }: P) {
+  const [name, setName] = useState(g.name);
+  const AVATARS = ["🧔", "👨‍🦱", "🧕", "👩", "👴", "🧑‍🦰", "👱‍♀️", "🧑"];
+  const save = () => {
+    if (!name.trim()) return say("اكتب اسمًا صحيحًا");
+    upd((s) => ({ ...s, name: name.trim() }));
+    say("تم حفظ الإعدادات");
+  };
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <Plank>الإعدادات</Plank>
+      <div className="space-y-4 p-4">
+        <div className="rounded-xl bg-white/10 p-4">
+          <p className="mb-2 text-sm text-white/70">الصورة الشخصية</p>
+          <div className="grid grid-cols-4 gap-2">
+            {AVATARS.map((a) => (
+              <button key={a} onClick={() => upd((s) => ({ ...s, avatar: a }))}
+                className={`grid aspect-square place-items-center rounded-xl text-3xl ${g.avatar === a ? "bg-emerald-700 ring-2 ring-[var(--gold)]" : "bg-white/10"}`}>{a}</button>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl bg-white/10 p-4">
+          <p className="mb-2 text-sm text-white/70">اسم اللاعب</p>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20}
+            className="w-full rounded-lg border border-white/30 bg-transparent px-3 py-2" />
+        </div>
+        <button onClick={save} className="wood w-full py-3">حفظ</button>
+        <button onClick={() => go("contact")} className="w-full rounded-xl bg-white/10 py-3">اتصل بنا</button>
+        <div className="rounded-xl bg-white/5 p-4 text-center text-xs text-white/50">
+          <p>معرّف الحساب: LOCAL-0001</p>
+          <p className="mt-1">الإصدار 1.0</p>
+        </div>
+      </div>
+      <Back go={go} />
+    </div>
+  );
+}
+
+/* ---------- enemies ---------- */
+function Enemies({ go }: { go: (s: Screen) => void }) {
+  const enemies = [
+    { name: "قرصان الخليج", power: "قوي", gold: 2_400_000 },
+    { name: "ذئب البحر", power: "متوسط", gold: 900_000 },
+    { name: "اللص الصغير", power: "ضعيف", gold: 120_000 },
+  ];
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <Plank>الأعداء</Plank>
+      <p className="py-3 text-center text-sm text-white/70">لاعبون هاجموك أو سرقوا منك مؤخرًا</p>
+      <div className="space-y-3 p-4">
+        {enemies.map((e) => (
+          <div key={e.name} className="flex items-center gap-3 rounded-xl bg-white/10 p-4">
+            <span className="text-4xl">🏴‍☠️</span>
+            <div className="flex-1">
+              <div className="font-bold">{e.name}</div>
+              <div className="text-xs text-white/60">القوة: {e.power} · 🪙 {fmt(e.gold)}</div>
+            </div>
+            <span className="rounded-lg bg-red-900/60 px-3 py-1.5 text-sm">انتقم ⚔️</span>
+          </div>
+        ))}
+      </div>
+      <p className="px-6 text-center text-xs text-white/50">الانتقام يتطلب لاعبين حقيقيين — سيتوفر عند تفعيل اللعب أونلاين</p>
+      <Back go={go} />
+    </div>
+  );
+}
+
+/* ---------- forum ---------- */
+function Forum({ go }: { go: (s: Screen) => void }) {
+  const topics = [
+    { t: "أفضل وقت لبيع الهامور؟", by: "سلطان البحر", replies: 14 },
+    { t: "كيف أرفع مستوى سفينتي بسرعة", by: "أبو فهد", replies: 8 },
+    { t: "تجربتي مع الوحش البحري", by: "ريم", replies: 23 },
+    { t: "نصائح للمبتدئين في الصيد", by: "الصياد", replies: 31 },
+  ];
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <Plank>المنتدى</Plank>
+      <div className="space-y-3 p-4">
+        {topics.map((t) => (
+          <button key={t.t} className="flex w-full items-center gap-3 rounded-xl bg-white/10 p-4 text-right">
+            <span className="text-3xl">💬</span>
+            <div className="flex-1">
+              <div className="font-bold">{t.t}</div>
+              <div className="text-xs text-white/60">بواسطة {t.by} · {t.replies} رد</div>
+            </div>
+          </button>
+        ))}
+      </div>
+      <p className="px-6 text-center text-xs text-white/50">المنتدى للقراءة حاليًا — المشاركة تتطلب لاعبين حقيقيين</p>
+      <Back go={go} />
+    </div>
+  );
+}
+
+/* ---------- contact ---------- */
+function Contact({ go }: { go: (s: Screen) => void }) {
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <Plank>اتصل بنا</Plank>
+      <div className="space-y-3 p-4">
+        <a href="mailto:support@example.com" className="flex items-center gap-3 rounded-xl bg-white/10 p-4">
+          <span className="text-3xl">✉️</span>
+          <div><div className="font-bold">البريد الإلكتروني</div><div className="text-xs text-white/60">support@example.com</div></div>
+        </a>
+        <a href="https://wa.me/966500000000" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl bg-white/10 p-4">
+          <span className="text-3xl">💬</span>
+          <div><div className="font-bold">واتساب</div><div className="text-xs text-white/60">تواصل مباشر مع الدعم</div></div>
+        </a>
+      </div>
+      <p className="px-6 text-center text-xs text-white/50">بيانات التواصل تجريبية — أرسل لي بياناتك الحقيقية لأضعها</p>
+      <Back go={go} to="settings" />
+    </div>
+  );
+}
+
+/* ---------- create tribe ---------- */
+function CreateTribe({ g, upd, go, say }: P) {
+  const [name, setName] = useState("");
+  const [logo, setLogo] = useState("🦅");
+  const LOGOS = ["🦅", "🐺", "🦁", "🐉", "⚓", "🦈"];
+  const COST = 500_000;
+  const create = () => {
+    if (name.trim().length < 2) return say("اسم القبيلة قصير");
+    if (g.gold < COST) return say(`تحتاج ${fmt(COST)} ذهب لإنشاء قبيلة`);
+    upd((s) => ({ ...s, gold: s.gold - COST, tribe: name.trim() }));
+    say(`تم إنشاء قبيلة "${name.trim()}"`);
+    go("tribe");
+  };
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <Plank>إنشاء قبيلة</Plank>
+      <div className="space-y-4 p-4">
+        <div className="rounded-xl bg-white/10 p-4">
+          <p className="mb-2 text-sm text-white/70">شعار القبيلة</p>
+          <div className="grid grid-cols-6 gap-2">
+            {LOGOS.map((l) => (
+              <button key={l} onClick={() => setLogo(l)}
+                className={`grid aspect-square place-items-center rounded-xl text-2xl ${logo === l ? "bg-emerald-700 ring-2 ring-[var(--gold)]" : "bg-white/10"}`}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl bg-white/10 p-4">
+          <p className="mb-2 text-sm text-white/70">اسم القبيلة</p>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="مثال: صقور البحر"
+            className="w-full rounded-lg border border-white/30 bg-transparent px-3 py-2" />
+        </div>
+        <button onClick={create} className="wood w-full py-3">إنشاء — 🪙 {fmt(COST)}</button>
+      </div>
+      <Back go={go} to="tribe" />
+    </div>
   );
 }
