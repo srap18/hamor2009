@@ -17,10 +17,13 @@ function createOriginalDocument() {
     (url, name: string) => assets[name as keyof typeof assets] || url,
   );
   const script = (source: string) => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
+  // The original renderer interpolates boat IDs into unquoted inline handlers.
+  // Serialize string IDs there, keeping the original artwork and markup intact.
+  const compatibleGameplay = originalGameplay.replace(/\$\{boatId\}/g, '${JSON.stringify(boatId)}').replace(/\$\{boat\.id\}/g, '${JSON.stringify(boat.id)}').replace(/\$\{b\.id\}/g, '${JSON.stringify(b.id)}');
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
   return replaceAssets(originalInterface)
     .replace('<head>', `<head>${policy}`)
-    .replace('</body>', `${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
+    .replace('</body>', `${script(onlineAdapter)}${script(replaceAssets(compatibleGameplay))}${script(startGame)}</body>`);
 }
 
 export function OriginalFishGame() {
