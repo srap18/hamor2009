@@ -229,3 +229,14 @@
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
+
+/* ===== Fishing game theme ===== */
+:root{--wood-1:oklch(0.82 0.1 75);--wood-2:oklch(0.72 0.12 65);--wood-3:oklch(0.5 0.09 55);--paper:oklch(0.95 0.025 85);--paper-2:oklch(0.98 0.015 85);--ink:oklch(0.35 0.08 145);--gold:oklch(0.8 0.15 85);}
+.wood{background:repeating-linear-gradient(0deg,transparent 0 9px,color-mix(in oklab,var(--wood-3) 25%,transparent) 9px 10px),radial-gradient(ellipse 30px 8px at 30% 50%,color-mix(in oklab,var(--wood-3) 35%,transparent),transparent),linear-gradient(180deg,var(--wood-1),var(--wood-2));border:2px solid var(--wood-3);border-radius:12px;box-shadow:inset 0 2px 0 color-mix(in oklab,white 40%,transparent),0 3px 0 var(--wood-3);color:var(--ink);font-weight:700}
+.paper-card{background:var(--paper-2);border:2px solid var(--wood-2);border-radius:14px;box-shadow:0 3px 0 var(--wood-3),inset 0 0 0 3px var(--paper)}
+.tab-off{background:var(--paper-2);border:2px solid oklch(0.85 0.03 80);border-radius:10px;color:oklch(0.55 0.02 80)}
+.tab-on{background:linear-gradient(180deg,oklch(0.97 0.05 90),var(--gold));border:2px solid var(--wood-3);border-radius:10px;color:var(--ink);font-weight:700}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+.bob{animation:bob 3s ease-in-out infinite}
+@keyframes boom{0%{transform:scale(.2);opacity:0}30%{opacity:1}100%{transform:scale(1.6);opacity:0}}
+.boom{animation:boom 1.2s ease-out forwards}
