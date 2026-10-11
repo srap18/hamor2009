@@ -129,12 +129,12 @@ function Home({ g, upd, go, say }: P) {
     <div className="relative flex h-screen flex-col overflow-hidden bg-neutral-900">
       {/* top bar */}
       <div className="z-10 flex items-center gap-2 bg-gradient-to-b from-black/80 to-black/40 px-2 py-2 text-white" dir="ltr">
-        <div className="grid h-12 w-12 place-items-center rounded-full border-2 border-[var(--gold)] bg-neutral-700 text-2xl">🧔</div>
+        <button onClick={() => go("settings")} className="grid h-12 w-12 place-items-center rounded-full border-2 border-[var(--gold)] bg-neutral-700 text-2xl">{g.avatar}</button>
         <div className="flex-1">
           <div className="flex gap-2">{g.boats.slice(0, 3).map((b) => <span key={b} className="rounded border border-white/30 bg-sky-900/60 px-1 text-sm">🚢</span>)}</div>
           <div className="mt-1 flex gap-3 text-xs"><span>🪙 {fmt(g.gold)}</span><span>💵 {fmt(g.cash)}</span><span>🐟 {fmt(totalFish)}</span></div>
         </div>
-        <button onClick={() => go("missions")} className="text-3xl">🎁</button>
+        <button onClick={() => go("daily")} className="text-3xl" title="المكافآت اليومية">🎁</button>
       </div>
       <div className="z-10 mr-auto ml-2 w-fit rounded bg-[var(--paper-2)] px-6 py-1 text-sm font-bold text-neutral-900" dir="ltr">{g.name}</div>
 
@@ -155,6 +155,8 @@ function Home({ g, upd, go, say }: P) {
       <div className="absolute bottom-24 left-3 z-10 flex flex-col gap-3">
         <button onClick={() => go("donate")} className="text-4xl drop-shadow">🏅</button>
         <button onClick={() => go("missions")} className="text-4xl drop-shadow">📜</button>
+        <button onClick={() => go("enemies")} className="text-4xl drop-shadow" title="الأعداء">⚔️</button>
+        <button onClick={() => go("forum")} className="text-4xl drop-shadow" title="المنتدى">💬</button>
       </div>
 
       {menu && (
