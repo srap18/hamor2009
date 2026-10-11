@@ -6479,15 +6479,9 @@ function canUnlockNextTaskTier() {
 }
 async function saveTaskTier(tier) {
   try {
-    if (!window.oaAuth || !window.oaAuth.idToken) return;
-    const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId +
-      '/databases/(default)/documents/users/' + window.oaAuth.uid + '?updateMask.fieldPaths=taskTier';
-    await fetch(url, {
-      method: 'PATCH',
-      headers: { 'Authorization': 'Bearer ' + window.oaAuth.idToken, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { taskTier: { integerValue: tier } } })
-    });
-  } catch (e) { console.error('saveTaskTier failed:', e); }
+    const r = await oaCallFunction('saveTaskTier', '', { tier });
+    if (r.state) window.applyOnlineState(r.state, 'saveTaskTier');
+  } catch (e) { showSbcMessage(e.message); }
 }
 function unlockNextTaskTier() {
   if (!canUnlockNextTaskTier()) return;
@@ -6666,6 +6660,12 @@ async function claimTask(id) {
     // same task over and over for infinite gold.
     const result = await oaCallFunction('claimTaskReward', 'europe-west1', { taskId: id });
     hideFullLoadingOverlay();
+    if (result.state) {
+      window.applyOnlineState(result.state, 'claimTaskReward');
+      showSbcMessage('✅ لقد حصلت على ' + (t.reward.amount > 1 ? t.reward.amount + ' ' : '') + t.reward.name);
+      openTasks();
+      return;
+    }
     STATE.claimedTasks[id] = true;
     const r = t.reward;
     if(r.type === 'gold') {
@@ -14176,7 +14176,8 @@ if (TRIBE_UPGRADE_TEST_MODE) {
       if (++tries < 120) setTimeout(loadServer, 5000);
     });
   }
-  setTimeout(loadServer, 1500);
+  // Imported placement data is authoritative for presentation; the retired
+  // placement service is deliberately not polled in the isolated document.
   window.oaShipSpots = {
     spotsFor: spotsFor,
     sourceOf: sourceOf,
