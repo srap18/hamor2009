@@ -14,6 +14,7 @@ import assets from '@/lib/original-game/assets.json';
 import { Button } from '@/components/ui/button';
 import { ShieldCheck } from 'lucide-react';
 import loadingArt from '@/assets/hamour-loading-portrait.jpg';
+import monsterIcon from '@/assets/monster-icon.png';
 
 function restrictGameInteractions() {
   const stop = (event: Event) => event.preventDefault();
@@ -61,6 +62,7 @@ function createOriginalDocument() {
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src ${musicUrl}; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
   return replaceAssets(originalInterface)
     .replaceAll('HAMOUR_LOADING_ART', loadingArt)
+    .replaceAll('HAMOUR_MONSTER_ICON', monsterIcon)
     .replace('<head>', `<head>${policy}`)
     .replace('</head>', '<style>html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}</style></head>')
     .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}${script(combatObserver)}</body>`);
