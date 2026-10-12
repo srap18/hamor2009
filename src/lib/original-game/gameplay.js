@@ -300,6 +300,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     setTimeout(function () { req.then(function (res) {
       m.remove();
       try { SFX.play(key); } catch (e) {}
+      monAttackNotice('أنت', key);
       // hit point is re-read so the explosion lands on him even while he floats
       var b2 = document.getElementById('monBossImg').getBoundingClientRect(), a2 = arena.getBoundingClientRect();
       var hx = b2.left - a2.left + b2.width * 0.5, hy = b2.top - a2.top + b2.height * 0.42;
@@ -511,7 +512,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
       var img = boatImages[getBoatImageKey(o.boat)]; if (img && el.lastChild.src !== img.src) el.lastChild.src = img.src;
       (o.events || []).forEach(function (ev) {
         if (otherSeen[ev.id]) return; otherSeen[ev.id] = now;
-        if (now - ev.at < 9000) setTimeout(function () { otherFire(el, ev.weaponKey); }, Math.max(0, Math.min(1500, ev.at - (now - 2000))));
+        if (now - ev.at < 9000) setTimeout(function () { otherFire(el, ev.weaponKey); monAttackNotice(o.name, ev.weaponKey); }, Math.max(0, Math.min(1500, ev.at - (now - 2000))));
       });
     });
     Object.keys(otherEls).forEach(function (uid) { if (!keep[uid]) { otherEls[uid].remove(); delete otherEls[uid]; } });
