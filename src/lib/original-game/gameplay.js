@@ -445,7 +445,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     try {
       var r = await oaCallFunction('getTribeMonster', 'europe-west1', { scope: window.MON_SCOPE || 'solo' });
       if (r && r.serverNow) { MON_SERVER_OFFSET = r.serverNow - Date.now(); window.MON_SERVER_OFFSET = MON_SERVER_OFFSET; }
-      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable, schedule: r.schedule, participants: r.participants };
+      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable, schedule: r.schedule, participants: r.participants, others: r.others, serverNow: r.serverNow };
     } catch (e) { return fetchTribeMonster(); }
   }
   async function fetchTribeMonster() {          // plain read, used every 5 s while you're in the arena
@@ -577,6 +577,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
 
   /* ---------- open / close ---------- */
   window.openMonsterArena = function (scope) {
+    try { window.monClearOthers(); } catch (e) {}
     if (opening) return;
     if (!scope) { monChooseScope(); return; }
     if (window.MON_SCOPE !== scope) { STATE.monster = null; MON_KIND = null; }
