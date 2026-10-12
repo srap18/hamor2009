@@ -20,7 +20,7 @@ async function sharedMonsterParticipants(admin: any, scope: MonsterScope, me: st
   const { data: hits } = await admin.from('game_monster_hits').select('player_id,damage').eq('monster_id', mid).eq('day', day).neq('player_id', me).order('damage', { ascending: false }).limit(8);
   const ids: string[] = (hits ?? []).map((h: { player_id: string }) => h.player_id);
   if (!ids.length) return [];
-  const since = new Date(Date.now() - 20 * 60000).toISOString();
+  const since = new Date(Date.now() - 2 * 3600000).toISOString();
   const [{ data: audits }, { data: profiles }, { data: games }] = await Promise.all([
     admin.from('game_audit').select('id,actor_id,details,result,created_at').in('actor_id', ids).eq('action', 'attackMonster').gt('created_at', since).order('created_at', { ascending: false }).limit(80),
     admin.from('profiles').select('id,display_name').in('id', ids),

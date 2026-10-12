@@ -300,6 +300,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     setTimeout(function () { req.then(function (res) {
       m.remove();
       try { SFX.play(key); } catch (e) {}
+      monAttackNotice('أنت', key);
       // hit point is re-read so the explosion lands on him even while he floats
       var b2 = document.getElementById('monBossImg').getBoundingClientRect(), a2 = arena.getBoundingClientRect();
       var hx = b2.left - a2.left + b2.width * 0.5, hy = b2.top - a2.top + b2.height * 0.42;
@@ -477,6 +478,20 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     var showGift = defeated && giftAvail;
     if (showGift !== giftEl.classList.contains('mag-on')) showArenaGift(showGift);
   }
+  /* ---------- attack notice: who attacked the monster and with which weapon ---------- */
+  var monNotice = null, monNoticeTimer = null;
+  function monAttackNotice(name, weaponKey) {
+    if (!screen.classList.contains('visible')) return;
+    if (monNotice) { monNotice.remove(); monNotice = null; }
+    clearTimeout(monNoticeTimer);
+    var wName = (WEAPON_DEFS[weaponKey] && WEAPON_DEFS[weaponKey].name) || 'سلاح';
+    monNotice = document.createElement('div');
+    monNotice.dir = 'rtl';
+    monNotice.style.cssText = 'position:absolute;top:calc(env(safe-area-inset-top,0px) + 84px);left:50%;transform:translateX(-50%);z-index:31;max-width:86%;padding:6px 16px;border-radius:16px;background:rgba(20,12,4,.72);border:1px solid #d6a84a;box-shadow:0 2px 10px rgba(0,0,0,.4);color:#ffe2a0;font:700 13px Tajawal,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;';
+    monNotice.textContent = '⚔ هجم ' + name + ' بـ ' + wName;
+    arena.appendChild(monNotice);
+    monNoticeTimer = setTimeout(function () { if (monNotice) { monNotice.remove(); monNotice = null; } }, 6000);
+  }
   /* ---------- other participants' ships and their hits (visual only; damage is server-side) ---------- */
   var OTHER_SPOTS = [{ x: 80, y: 90 }, { x: 52, y: 92 }, { x: 24, y: 92 }, { x: 60, y: 76 }, { x: 88, y: 50 }];
   var otherEls = {}, otherSeen = {};
@@ -497,13 +512,13 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
       var img = boatImages[getBoatImageKey(o.boat)]; if (img && el.lastChild.src !== img.src) el.lastChild.src = img.src;
       (o.events || []).forEach(function (ev) {
         if (otherSeen[ev.id]) return; otherSeen[ev.id] = now;
-        if (now - ev.at < 9000) setTimeout(function () { otherFire(el, ev.weaponKey); }, Math.max(0, Math.min(1500, ev.at - (now - 2000))));
+        if (now - ev.at < 9000) setTimeout(function () { otherFire(el, ev.weaponKey); monAttackNotice(o.name, ev.weaponKey); }, Math.max(0, Math.min(1500, ev.at - (now - 2000))));
       });
     });
     Object.keys(otherEls).forEach(function (uid) { if (!keep[uid]) { otherEls[uid].remove(); delete otherEls[uid]; } });
     Object.keys(otherSeen).forEach(function (id) { if (now - otherSeen[id] > 120000) delete otherSeen[id]; });
   }
-  window.monClearOthers = function () { Object.keys(otherEls).forEach(function (uid) { otherEls[uid].remove(); }); otherEls = {}; };
+  window.monClearOthers = function () { Object.keys(otherEls).forEach(function (uid) { otherEls[uid].remove(); }); otherEls = {}; if (monNotice) { monNotice.remove(); monNotice = null; } clearTimeout(monNoticeTimer); };
   function otherFire(shipBox, key) {
     if (!screen.classList.contains('visible') || !shipBox.isConnected) return;
     var w = WEAPON_DEFS[key], bossEl = document.getElementById('monBoss'); if (!w || !bossEl) return;
