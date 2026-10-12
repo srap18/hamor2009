@@ -9,6 +9,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
   saveProfilePic: z.object({ profilePic: z.string().max(500000).regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/) }).strict(),
   getProfilePics: z.object({ ids: z.array(z.string().uuid()).max(30) }).strict(),
+  getCombatEvents: z.object({ targetUid: z.string().uuid(), since: z.number().finite().nonnegative().optional() }).strict(),
   getNotifications: z.object({}).strict(),
   redeemCode: z.object({ code: z.string().trim().min(3).max(32) }).strict(),
   markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
@@ -157,6 +158,26 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (error || !admin) throw new Error('غير مصرح لك بهذه العملية');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    if (data.action === 'getCombatEvents') {
+      const targetUid = String(payload.targetUid);
+      const { data: visible, error: visibilityError } = await supabaseAdmin.from('player_games')
+        .select('user_id').in('user_id', [...new Set([context.userId, targetUid])]).eq('banned', false);
+      if (visibilityError || !visible?.some(p => p.user_id === context.userId) || !visible.some(p => p.user_id === targetUid)) throw new Error('المحيط غير متاح');
+      const serverNow = Date.now();
+      const since = Math.max(serverNow - 60000, Math.min(serverNow, Number(payload.since ?? serverNow)));
+      const { data: entries, error: eventsError } = await supabaseAdmin.from('game_audit')
+        .select('id,actor_id,details,created_at').eq('player_id', targetUid).eq('action', 'applyAttack')
+        .gt('created_at', new Date(since).toISOString()).lte('created_at', new Date(serverNow).toISOString())
+        .order('created_at', { ascending: false }).limit(100);
+      if (eventsError) throw new Error('تعذر تحديث الهجمات');
+      // Expose only accepted visual events for this ocean, never audit details/results or player snapshots.
+      const events = (entries ?? []).flatMap(entry => {
+        const details = entry.details as Record<string, Json>;
+        if (details.targetUid !== targetUid) return [];
+        return [{ id: entry.id, fromUid: entry.actor_id, weaponKey: String(details.weaponKey ?? ''), boatId: details.targetBoatId == null ? null : String(details.targetBoatId), at: new Date(entry.created_at).getTime() }];
+      }).reverse();
+      return { serverNow, events };
+    }
     if (data.action === 'saveProfilePic') {
       const profilePic = String(payload.profilePic);
       const encoded = profilePic.slice(profilePic.indexOf(',') + 1);
