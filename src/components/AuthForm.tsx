@@ -4,7 +4,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import gameCover from '@/assets/hamour-shabik-361.jpg';
+import { ChevronDown, Download, Mail, Share, X } from 'lucide-react';
+import loadingArt from '@/assets/hamour-loading-portrait.jpg';
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
 
 export function AuthForm() {
   const navigate = useNavigate();
@@ -14,7 +20,31 @@ export function AuthForm() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  useEffect(() => { void supabase.auth.getUser().then(({ data }) => { if (data.user) void navigate({ to: '/play', replace: true }); }); }, [navigate]);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [artReady, setArtReady] = useState(false);
+  const [showInstall, setShowInstall] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent>();
+  useEffect(() => {
+    const fallback = window.setTimeout(() => setAuthChecked(true), 4500);
+    const artFallback = window.setTimeout(() => setArtReady(true), 700);
+    void supabase.auth.getUser().then(({ data }) => {
+      window.clearTimeout(fallback);
+      if (data.user) void navigate({ to: '/play', replace: true });
+      else setAuthChecked(true);
+    });
+    const capture = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
+    window.addEventListener('beforeinstallprompt', capture);
+    return () => { window.clearTimeout(fallback); window.clearTimeout(artFallback); window.removeEventListener('beforeinstallprompt', capture); };
+  }, [navigate]);
+  async function install() {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') setInstallPrompt(undefined);
+      return;
+    }
+    setShowInstall(true);
+  }
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setMessage('');
     try {
@@ -35,30 +65,30 @@ export function AuthForm() {
     } catch { setMessage('تعذر إتمام الطلب؛ تأكد من البريد وكلمة المرور وتأكيد حسابك.'); }
     finally { setBusy(false); }
   }
-  return <main dir="rtl" className="min-h-screen bg-background text-foreground flex flex-col items-center pb-6">
-    <img src={gameCover} alt="هامور شابك 361 — سمكة هامور وسفينة وسط البحر وشعار ذهبي" width={1536} height={1024} fetchPriority="high" className="block w-full max-w-3xl h-auto" />
-    <section className="w-full max-w-sm space-y-6 px-6 pt-6">
-      <div className="text-center"><h1 className="text-3xl font-bold">هامور شابك 361</h1><p className="mt-2 text-muted-foreground">{mode === 'signup' ? 'حساب جديد' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'تسجيل الدخول'}</p></div>
+  const progress = (artReady ? 55 : 12) + (authChecked ? 45 : 0);
+  if (!artReady || !authChecked) return <main dir="rtl" className="auth-stage">
+    <img src={loadingArt} alt="هامور شابك 361" width={1024} height={1536} fetchPriority="high" className="auth-stage-art" onLoad={() => setArtReady(true)} />
+    <div className="auth-loading" role="status" aria-live="polite">
+      <strong>جارٍ التحميل… {progress}%</strong>
+      <div className="auth-progress"><span style={{ width: `${progress}%` }} /></div>
+    </div>
+  </main>;
+  return <main dir="rtl" className="auth-stage auth-stage-ready text-foreground">
+    <img src={loadingArt} alt="هامور شابك 361 — لعبة الصيد والسفن" width={1024} height={1536} fetchPriority="high" className="auth-stage-art" />
+    <section className="auth-panel w-full max-w-sm space-y-4 px-5 py-5">
+      <div className="text-center"><h1 className="text-2xl font-bold text-primary">أهلًا بك</h1><p className="mt-1 text-sm text-muted-foreground">{mode === 'signup' ? 'أنشئ حسابك وابدأ مغامرتك' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'ابدأ مغامرتك'}</p></div>
       <form onSubmit={submit} className="space-y-4">
         {mode === 'signup' && <label className="block space-y-2">اسم اللاعب<Input required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>}
         <label className="block space-y-2">البريد الإلكتروني<Input dir="ltr" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         {mode !== 'forgot' && <label className="block space-y-2">كلمة المرور<Input dir="ltr" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} /></label>}
         <Button className="w-full" disabled={busy}>{busy ? 'جارٍ الإرسال…' : mode === 'signup' ? 'إنشاء حساب' : mode === 'forgot' ? 'إرسال رابط الاستعادة' : 'دخول'}</Button>
       </form>
-      {mode !== 'forgot' && <Button variant="outline" className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { const result = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin }); if (result.error) setMessage('تعذر الدخول باستخدام Google'); else if (!result.redirected) await navigate({ to: '/play', replace: true }); } catch { setMessage('تعذر الدخول باستخدام Google'); } finally { setBusy(false); } }}>المتابعة باستخدام Google</Button>}
+      {mode !== 'forgot' && <><Button variant="secondary" className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { const result = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin }); if (result.error) setMessage('تعذر الدخول باستخدام Google'); else if (!result.redirected) await navigate({ to: '/play', replace: true }); } catch { setMessage('تعذر الدخول باستخدام Google'); } finally { setBusy(false); } }}>المتابعة باستخدام Google</Button><div className="auth-divider"><span>أو</span></div></>}
+      <Button variant="outline" className="w-full gap-2" onClick={() => setMode(mode === 'forgot' ? 'login' : mode)}><Mail size={18} />المتابعة بالبريد الإلكتروني<ChevronDown size={17} /></Button>
+      <Button variant="outline" className="w-full gap-2" onClick={() => void install()}><Download size={18} />تثبيت التطبيق</Button>
       <div className="flex justify-between gap-2"><Button variant="link" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setMessage(''); }}>{mode === 'signup' ? 'لديّ حساب' : 'حساب جديد'}</Button><Button variant="link" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setMessage(''); }}>{mode === 'forgot' ? 'العودة للدخول' : 'نسيت كلمة المرور؟'}</Button></div>
       {message && <p role="status" className="text-sm text-center text-foreground">{message}</p>}
     </section>
-    <footer className="w-full max-w-2xl px-6 pt-8 text-center text-xs leading-6 text-muted-foreground">
-      <details>
-        <summary className="cursor-pointer select-none opacity-60">عن اللعبة</summary>
-        <p className="mt-2">
-          هامور شابك 361 — لعبة صيد سمك وسفن عربية أونلاين مجانية من المتصفح. إذا كنت تبحث عن هامور شابك القديم أو هامور المحيط أو ملوك المحيط أو أعماق المحيط أو هامور 360، فهذه هي اللعبة: أسطول سفن وغواصات، حرب قراصنة وقبائل، تجارة سمك ومتجر، ومنافسات وفعاليات مستمرة.
-        </p>
-        <p className="mt-2">
-          لعبة قراصنة استراتيجية تجمع عشاق ملوك القراصنة وزعيم القراصنة وملك القراصنة في بحر واحد — سجّل مجانًا وابدأ الصيد الآن.
-        </p>
-      </details>
-    </footer>
+    {showInstall && <div className="auth-install-backdrop" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={event => { if (event.target === event.currentTarget) setShowInstall(false); }}><section className="auth-install-dialog"><Button variant="ghost" size="icon" className="auth-install-close" onClick={() => setShowInstall(false)} aria-label="إغلاق"><X /></Button><h2 id="install-title">تثبيت التطبيق</h2><ol><li>افتح اللعبة في متصفح Safari أو Chrome.</li><li><Share size={19} /> اضغط زر المشاركة أو قائمة المتصفح.</li><li>اختر «إضافة إلى الشاشة الرئيسية».</li><li>اضغط «إضافة» لتظهر اللعبة كتطبيق.</li></ol><Button className="w-full" onClick={() => setShowInstall(false)}>حسنًا</Button></section></div>}
   </main>;
 }

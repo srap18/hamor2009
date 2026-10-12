@@ -12,6 +12,7 @@ import startGame from '@/lib/original-game/online-start.js?raw';
 import assets from '@/lib/original-game/assets.json';
 import { Button } from '@/components/ui/button';
 import { ShieldCheck } from 'lucide-react';
+import loadingArt from '@/assets/hamour-loading-portrait.jpg';
 
 function restrictGameInteractions() {
   const stop = (event: Event) => event.preventDefault();
@@ -58,6 +59,7 @@ function createOriginalDocument() {
   const musicUrl = new URL(assets['19027765816edb6f.mp3'], window.location.origin).href;
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src ${musicUrl}; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
   return replaceAssets(originalInterface)
+    .replaceAll('HAMOUR_LOADING_ART', loadingArt)
     .replace('<head>', `<head>${policy}`)
     .replace('</head>', '<style>html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}</style></head>')
     .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
@@ -65,6 +67,7 @@ function createOriginalDocument() {
 
 export function OriginalFishGame() {
   const [document, setDocument] = useState<string>();
+  const [frameReady, setFrameReady] = useState(false);
   const [admin,setAdmin]=useState(false);
   const iframe = useRef<HTMLIFrameElement>(null);
   const operation = useServerFn(gameOperation);
@@ -80,7 +83,9 @@ export function OriginalFishGame() {
   useEffect(() => {
     let chain = Promise.resolve();
     const onMessage = (event: MessageEvent) => {
-      if (event.source !== iframe.current?.contentWindow || event.origin !== 'null' || event.data?.type !== 'hamour:request') return;
+      if (event.source !== iframe.current?.contentWindow || event.origin !== 'null') return;
+      if (event.data?.type === 'hamour:ready') { setFrameReady(true); return; }
+      if (event.data?.type !== 'hamour:request') return;
       const { id, action, payload } = event.data;
       if (typeof id !== 'string' || typeof action !== 'string') return;
       const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
@@ -100,6 +105,7 @@ export function OriginalFishGame() {
     return () => window.removeEventListener('message', onMessage);
   }, [operation, competitions, navigate, queryClient]);
   return <div className="original-game-viewport bg-background">
+    {!frameReady&&<div className="game-loading-screen"><img src={loadingArt} alt="هامور شابك 361" width={1024} height={1536}/><div className="auth-loading"><strong>جارٍ تجهيز المحيط…</strong><div className="auth-progress"><span className="game-loading-progress"/></div></div></div>}
     <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
     {admin&&<Button size="sm" className="fixed top-[68px] right-2 z-50 h-7 gap-1 px-2 text-xs shadow-md" onClick={()=>void navigate({to:'/admin'})}><ShieldCheck size={14}/>الإدارة</Button>}
   </div>;

@@ -239,6 +239,13 @@
       "when": 1791791894111,
       "tag": "0033_guard_profile_self_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1791794229641,
+      "tag": "0034_enforce_stopped_theft_penalty",
+      "breakpoints": true
     }
   ]
 }

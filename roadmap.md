@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Theft synchronization and premium entry
+- [x] Show incoming thefts without reopening and enforce the stopped-thief one-hour boat penalty with server time; direct authenticated access to the penalty action is blocked. A full live two-player theft was not run because no second isolated signed-in session was available.
+- [x] Add premium loading, sign-in and install-guidance screens without changing the ocean or economy; phone, desktop and signed-in play rendering verified.
+
 ## Device screen sizing
 - [x] Persist the cropped player picture to the authenticated profile and restore it after reopening; keep public player/friend surfaces on the same saved picture path.
 - [x] Keep top and bottom controls inside safe edges on narrow/cut-out screens, with compact icon sizing below 430px while leaving ocean artwork dimensions and aspect unchanged.

@@ -2617,6 +2617,13 @@ function applyCrewMidTrip(boat, key) {
 function goFishing(id) {
   hideAllMenus();
   const boat = STATE.boats.find(b=>b.id===id);
+  const penalty = STATE.stealPenalty;
+  const serverNow = Date.now() + (window.MON_SERVER_OFFSET || 0);
+  if (penalty && String(penalty.boatId) === String(id) && Number(penalty.until || 0) > serverNow) {
+    const mins = Math.max(1, Math.ceil((Number(penalty.until) - serverNow) / 60000));
+    sbcInfoMsg(`هذه السفينة معاقبة بسبب إيقاف السرقة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`);
+    return;
+  }
   if(boat && boat.rentUntil && Date.now() >= boat.rentUntil) { sbcInfoMsg('انتهت مدة استئجار هذه السفينة'); checkRentalExpiry(true); return; }
   if(!canBoatFish(boat)) { showLowHealthBlockedMessage(id); return; }
   const def  = Object.assign({}, BOAT_TYPES[boat.type]);
@@ -2684,7 +2691,19 @@ function goFishing(id) {
         refreshBoatFishProgress(boat);
         if (typeof scheduleOaBoatSync === 'function') scheduleOaBoatSync();
       })
-      .catch(err => { console.error('startTrip failed:', err); if (boat._tripToken === thisTripStart) boat._tripStartFailed = true; });
+      .catch(err => {
+        console.error('startTrip failed:', err);
+        if (boat._tripToken !== thisTripStart) return;
+        boat._tripStartFailed = true;
+        const penaltyMatch = String((err && err.message) || '').match(/Boat penalty:(\d+)/);
+        if (!penaltyMatch) return;
+        STATE.stealPenalty = { boatId: String(id), until: Number(penaltyMatch[1]) };
+        if (boat.interval) { clearInterval(boat.interval); boat.interval = null; }
+        boat.fishing = false; boat.fishCount = 0; boat.tripStartedAt = null;
+        const mins = Math.max(1, Math.ceil((Number(penaltyMatch[1]) - (Date.now() + (window.MON_SERVER_OFFSET || 0))) / 60000));
+        renderBoats(); updateHudSlots();
+        sbcInfoMsg(`هذه السفينة معاقبة بسبب إيقاف السرقة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`);
+      });
   }
   boat._tripStartFailed = false;
 
@@ -5053,6 +5072,17 @@ function confirmStealWithShip(myBoatId, targetBoatId) {
   showScreen('mainScreen');
   if (!myBoat || !targetBoat || myBoat._stealing) return;
 
+  const penalty = STATE.stealPenalty;
+  const serverNow = Date.now() + (window.MON_SERVER_OFFSET || 0);
+  if (penalty && String(penalty.boatId) === String(myBoat.id) && Number(penalty.until || 0) > serverNow) {
+    const left = Number(penalty.until) - serverNow;
+    const mins = Math.max(1, Math.ceil(left / 60000));
+    document.getElementById('sbcTitle').textContent = `هذه السفينة معاقبة بسبب إيقاف السرقة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`;
+    document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
+    document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
+    return;
+  }
+
   const targetProtected = targetBoat.hasPolice && Date.now() < (targetBoat.policeUntil || 0);
   const myBoatBypasses = myBoat.hasThief && Date.now() < (myBoat.thiefUntil || 0);
   if (targetProtected && !myBoatBypasses) {
@@ -5119,7 +5149,14 @@ async function startStealingReal(myBoat, targetBoat) {
     myBoat._stealing = false;
     const wrapper = document.getElementById('stealBoatWrapper_' + myBoat.id);
     if (wrapper) wrapper.remove();
-    document.getElementById('sbcTitle').textContent = 'تعذر بدء السرقة ❌';
+    const msg = String((err && err.message) || '');
+    const cooldown = msg.match(/Boat penalty:(\d+)/);
+    if (cooldown) {
+      const left = Math.max(0, Number(cooldown[1]) - (Date.now() + (window.MON_SERVER_OFFSET || 0)));
+      const mins = Math.max(1, Math.ceil(left / 60000));
+      STATE.stealPenalty = { boatId: String(myBoat.id), until: Number(cooldown[1]) };
+      document.getElementById('sbcTitle').textContent = `عقوبة إيقاف السرقة مستمرة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`;
+    } else document.getElementById('sbcTitle').textContent = 'تعذر بدء السرقة ❌';
     document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
     document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
   }
@@ -13964,9 +14001,9 @@ window.oaOnStealAlert = function () {
 function incomingStealShown() {
   return !!(STATE.boats && STATE.boats.some(b => b._incomingSteal && b._incomingSteal.real));
 }
-setInterval(() => {
-  if (incomingStealShown() || Date.now() - _stealAlertNoticedAt < 2 * 60000) pollIncomingSteals();
-}, 15000);
+// Keep checking while the game is open. Previously this stopped after the
+// first check, so a victim only saw a later theft after reopening the game.
+setInterval(pollIncomingSteals, 10000);
 let _stealFirstCheckDone = false;
 setInterval(() => {
   if (_stealFirstCheckDone || !STATE._serverLoaded) return;
