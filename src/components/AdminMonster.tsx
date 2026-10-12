@@ -2,12 +2,18 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { getMonsterSchedule, saveMonsterSchedule } from '@/lib/admin.functions';
-import { monsterScopes, type MonsterScope } from '@/lib/monster-schedule';
+import { monsterScopes, defaultMonsterGift, type MonsterScope, type MonsterGift } from '@/lib/monster-schedule';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 const field = 'w-full h-10 rounded-md border border-input bg-background px-3 text-sm';
 const fmt = (ms: number | null) => ms ? new Date(ms).toLocaleString('ar-SA', { calendar: 'gregory', timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }) : '';
+const giftOptions: { value: string; label: string }[] = [
+  ...['bomb_atomic','missile_explosion','missile_message','rocket_small','rocket_medium','rocket_large','fireball_weapon','hurricane','lightning'].map(k => ({ value: `weapon:${k}`, label: `سلاح: ${{bomb_atomic:'القنبلة الذرية',missile_explosion:'صاروخ التفجير',missile_message:'صاروخ الرسائل',rocket_small:'صاروخ صغير',rocket_medium:'صاروخ متوسط',rocket_large:'صاروخ كبير',fireball_weapon:'الكرة النارية',hurricane:'الإعصار',lightning:'البرق'}[k]}` })),
+  ...[['toolbox_small','صغير'],['toolbox_medium','متوسط'],['toolbox_large','كبير'],['toolbox_advanced','متقدم']].map(([k,l]) => ({ value: `repair:${k}`, label: `صندوق إصلاح ${l}` })),
+  { value: 'coins:coins', label: 'ذهب' },
+  { value: 'gem:topaz', label: 'توباز' }, { value: 'gem:ruby', label: 'ياقوت جمري' }, { value: 'gem:emerald', label: 'زمرد' },
+];
 const num = (n: number) => n.toLocaleString('en-US');
 const hints: Record<MonsterScope, string> = {
   solo: 'كل لاعب يواجه وحشه الخاص وحده.',
@@ -21,13 +27,14 @@ export function AdminMonster() {
   const { data, refetch } = useQuery({ queryKey: ['admin-monster', scope], queryFn: () => load({ data: { scope } }), refetchInterval: 10000 });
   const [mode, setMode] = useState<'daily' | 'always' | 'closed'>('daily');
   const [startHour, setStartHour] = useState('10'); const [duration, setDuration] = useState('14'); const [maxHp, setMaxHp] = useState('');
+  const [gift, setGift] = useState<MonsterGift[]>(defaultMonsterGift);
   const [reason, setReason] = useState('تعديل موعد الوحش'); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
-  useEffect(() => { if (data) { setMode(data.schedule.mode); setStartHour(String(data.schedule.startHour)); setDuration(String(data.schedule.durationHours)); setMaxHp(String(data.schedule.maxHp ?? '')); } }, [data]);
+  useEffect(() => { if (data) { setMode(data.schedule.mode); setStartHour(String(data.schedule.startHour)); setDuration(String(data.schedule.durationHours)); setMaxHp(String(data.schedule.maxHp ?? '')); setGift(data.schedule.gift ?? defaultMonsterGift); } }, [data]);
   async function run(forceHours: number, nextMode = mode, resetMonster = false) {
     if (reason.trim().length < 3) { setMsg('اكتب سبب العملية أولًا'); return; }
     setBusy(true); setMsg('');
     try {
-      await save({ data: { scope, mode: nextMode, startHour: Number(startHour), durationHours: Number(duration), forceHours, ...(scope !== 'solo' && Number(maxHp) ? { maxHp: Number(maxHp) } : {}), resetMonster, reason, requestId: crypto.randomUUID() } });
+      await save({ data: { scope, mode: nextMode, startHour: Number(startHour), durationHours: Number(duration), forceHours, ...(scope !== 'solo' && Number(maxHp) ? { maxHp: Number(maxHp) } : {}), ...(scope !== 'solo' ? { gift: gift.filter(g => g.amount > 0) } : {}), resetMonster, reason, requestId: crypto.randomUUID() } });
       await refetch(); setMsg('تم الحفظ وتسجيله في السجلات.');
     } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر الحفظ'); } finally { setBusy(false); }
   }
@@ -56,6 +63,18 @@ export function AdminMonster() {
         <label className="text-sm">مدة الفتح (ساعات)<Input type="number" min={1} max={24} value={duration} onChange={e => setDuration(e.target.value)} /></label>
       </div>}
       {scope !== 'solo' && <label className="block text-sm">صحة الوحش عند ظهوره<Input type="number" min={1000} value={maxHp} onChange={e => setMaxHp(e.target.value)} placeholder={scope === 'server' ? '10000000' : '2000000'} /></label>}
+      {scope !== 'solo' && <div className="space-y-2 rounded-lg border border-border p-3">
+        <div className="text-sm font-bold">🎁 هدية هزيمة الوحش (لكل من شارك)</div>
+        {gift.map((g, i) => <div key={i} className="flex gap-2">
+          <select className={field} value={`${g.type}:${g.key}`} onChange={e => { const [type, key] = e.target.value.split(':'); setGift(gift.map((x, j) => j === i ? { ...x, type: type as MonsterGift['type'], key } : x)); }}>
+            {giftOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <Input className="w-32" type="number" min={1} value={g.amount} onChange={e => setGift(gift.map((x, j) => j === i ? { ...x, amount: Math.max(1, Math.floor(Number(e.target.value) || 1)) } : x))} />
+          <Button variant="outline" disabled={gift.length < 2} onClick={() => setGift(gift.filter((_, j) => j !== i))}>حذف</Button>
+        </div>)}
+        <Button variant="outline" size="sm" disabled={gift.length >= 10} onClick={() => setGift([...gift, { type: 'coins', key: 'coins', amount: 1000000 }])}>+ إضافة هدية</Button>
+        <p className="text-xs text-muted-foreground">اضغط «حفظ» لاعتماد الهدية.</p>
+      </div>}
       <label className="block text-sm">السبب<Input value={reason} onChange={e => setReason(e.target.value)} /></label>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={() => run(0)}>حفظ</Button>
