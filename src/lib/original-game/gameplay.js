@@ -3420,6 +3420,8 @@ async function refreshRealLeaderboard() {
     REAL_LEADERBOARD = players;
     applyRankPics(REAL_LEADERBOARD);
     if (_rankTab === 'ranking') renderRankTab();
+
+    loadRankPics(players.slice(0, 30).map(p => p.id)).then(changed => { if (changed && _rankTab === 'ranking') renderRankTab(); });
   }
 }
 
