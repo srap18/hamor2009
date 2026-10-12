@@ -13944,7 +13944,7 @@ setInterval(() => {
     const b = STATE.boats.find(x => String(x.id) === boatId) ||
               (STATE._visitBoats && STATE._visitBoats.find(x => String(x.id) === boatId));
     if (b && isBoatTripFull(b)) { el.remove(); return; }
-    el.src = (el.src === NET_FRAME_1) ? NET_FRAME_2 : NET_FRAME_1;
+    el.src = (el.getAttribute('src') === NET_FRAME_1) ? NET_FRAME_2 : NET_FRAME_1;
   });
 }, 900);
 
