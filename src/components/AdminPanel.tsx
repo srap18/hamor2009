@@ -38,7 +38,7 @@ export function AdminPanel(){
  function request(action:string,payload:Record<string,unknown>,heading:string,requiresPlayer=true){if(requiresPlayer&&!selected){setFailure(true);setMessage('اختر اللاعب أولًا');return;} if(reason.trim().length<3){setFailure(true);setMessage('اكتب سبب العملية أولًا');return;}setPending({action,payload:{...payload,reason},title:heading,playerId:requiresPlayer?player:undefined});}
  async function confirm(){if(!pending)return;setBusy(true);setMessage('');try{await execute({data:{action:pending.action as 'grant',payload:pending.payload,playerId:pending.playerId,email:pending.email,requestId:crypto.randomUUID()}});await refetch();setFailure(false);setMessage('تم حفظ العملية بنجاح وتسجيلها في السجلات.');setPending(undefined);}catch(e){setFailure(true);setMessage(e instanceof Error?e.message:'تعذر حفظ العملية');setPending(undefined);}finally{setBusy(false);}}
  function requestStaff(action:string){if(!staffEmail.trim()||reason.trim().length<3){setFailure(true);setMessage('أدخل البريد الإلكتروني وسبب العملية');return;}setPending({action,email:staffEmail.trim(),payload:action==='staff:save'?{role,permissions:grants,reason}:{reason},title:action==='staff:save'?'تأكيد تعيين الإدارة والصلاحيات':'تأكيد سحب الصلاحيات'});}
- const nav=sections.filter(s=>s.id==='overview'||can(s.id==='competitions'?'events':s.id==='codes'?'rewards':s.id));
+ const nav=sections.filter(s=>s.id==='overview'||can(s.id==='competitions'?'events':s.id==='codes'?'rewards':s.id==='monster'?'events':s.id));
  const inventoryType=type==='currency'?'bg':type;
  const inventoryField={crew:'crew',weapon:'weapons',toolbox:'repairItems',bg:'bgInventory'}[inventoryType]??'bgInventory';
  const stock=(state[inventoryField]??{}) as Record<string,unknown>;
