@@ -232,6 +232,13 @@
       "when": 1791791589072,
       "tag": "0032_gift_background_catalog_id",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1791791894111,
+      "tag": "0033_guard_profile_self_updates",
+      "breakpoints": true
     }
   ]
 }
