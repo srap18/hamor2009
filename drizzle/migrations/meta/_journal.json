@@ -246,6 +246,13 @@
       "when": 1791794229641,
       "tag": "0034_enforce_stopped_theft_penalty",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1791798462125,
+      "tag": "0035_shared_monsters",
+      "breakpoints": true
     }
   ]
 }

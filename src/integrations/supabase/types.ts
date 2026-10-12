@@ -428,6 +428,84 @@ export type Database = {
           },
         ]
       }
+      game_monster_hits: {
+        Row: {
+          damage: number
+          day: string
+          gift_claimed: boolean
+          hits: number
+          monster_id: string
+          player_id: string
+        }
+        Insert: {
+          damage?: number
+          day: string
+          gift_claimed?: boolean
+          hits?: number
+          monster_id: string
+          player_id: string
+        }
+        Update: {
+          damage?: number
+          day?: string
+          gift_claimed?: boolean
+          hits?: number
+          monster_id?: string
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_monster_hits_monster_id_fkey"
+            columns: ["monster_id"]
+            isOneToOne: false
+            referencedRelation: "game_shared_monsters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_monster_hits_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_shared_monsters: {
+        Row: {
+          day: string
+          defeated: boolean
+          defeats: number
+          hp: number
+          id: string
+          kind: string
+          max_hp: number
+          scope: string
+          updated_at: string
+        }
+        Insert: {
+          day: string
+          defeated?: boolean
+          defeats?: number
+          hp: number
+          id: string
+          kind?: string
+          max_hp: number
+          scope: string
+          updated_at?: string
+        }
+        Update: {
+          day?: string
+          defeated?: boolean
+          defeats?: number
+          hp?: number
+          id?: string
+          kind?: string
+          max_hp?: number
+          scope?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       game_steal_penalties: {
         Row: {
           boat_id: string
@@ -767,6 +845,17 @@ export type Database = {
           p_channel: string
           p_request: string
           p_text: string
+        }
+        Returns: Json
+      }
+      shared_monster: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_max_hp: number
+          p_payload: Json
+          p_request: string
+          p_scope: string
         }
         Returns: Json
       }
