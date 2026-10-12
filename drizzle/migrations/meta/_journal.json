@@ -211,6 +211,13 @@
       "when": 1791789858693,
       "tag": "0029_independent_background_activation_times",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1791790537088,
+      "tag": "0030_stack_same_background_time",
+      "breakpoints": true
     }
   ]
 }
