@@ -42,6 +42,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
 const chatText = z.string().trim().min(1).max(300);
 const extraSchemas: Record<string, z.ZodTypeAny> = {
   donateGold: z.object({}).strict(),
+  giftBackgroundToFriend: z.object({ targetUid: z.string().uuid(), bgId: z.string().min(1).max(50) }).strict(),
   donateFish: z.object({ fishKey: z.string().regex(/^[A-Za-z]{2,30}$/) }).strict(),
   exchangeGems: z.object({ key: z.enum(['bomb_atomic', 'lucky']) }).strict(),
   buyTribeLogo: z.object({ itemType: z.literal('tribeLogo'), itemKey: z.string().min(1).max(20), qty: z.number().optional() }).strict(),
@@ -233,6 +234,14 @@ export const gameOperation = createServerFn({ method: 'POST' })
         return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
+    }
+    if (data.action === 'giftBackgroundToFriend') {
+      const { data: gift, error: giftError } = await supabaseAdmin.rpc('gift_background', { p_actor: context.userId, p_target: String(payload.targetUid), p_bg: String(payload.bgId), p_request: data.requestId });
+      if (giftError) {
+        console.error('Background gift rejected', giftError.message);
+        throw new Error(giftError.message.includes('do not own') ? 'do not own — ليس لديك هذه الخلفية' : giftError.message.includes('suspended') ? 'الحساب موقوف' : 'تعذر إرسال الخلفية');
+      }
+      return gift;
     }
     if (data.action === 'upgradeTribeShip') {
       const { data: up, error: upError } = await supabaseAdmin.rpc('upgrade_tribe_ship', { p_actor: context.userId, p_boat: String(payload.boatId), p_request: data.requestId });
