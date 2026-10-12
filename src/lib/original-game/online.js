@@ -53,7 +53,12 @@ window.oaCallFunction = async (name, region, payload = {}) => {
   return result;
 };
 window.saveOriginalProgress = () => {};
-['oaSyncBoats', 'oaSyncRealEconomy', 'oaSyncBg', 'oaSyncProfilePic', 'oaSyncDisplayName', 'oaSyncTribeMemberProfile', 'oaEnsureUserDoc'].forEach(name => { window[name] = async () => {}; });
+['oaSyncBoats', 'oaSyncRealEconomy', 'oaSyncBg', 'oaSyncDisplayName', 'oaSyncTribeMemberProfile', 'oaEnsureUserDoc'].forEach(name => { window[name] = async () => {}; });
+window.oaSyncProfilePic = async () => {
+  const profilePic = window.STATE && typeof STATE.profilePic === 'string' ? STATE.profilePic : '';
+  if (!profilePic) return;
+  await window.onlineRequest('saveProfilePic', { profilePic });
+};
 ['oaFetchLeaderboard', 'oaFetchTribeLeaderboard', 'oaFetchTribeInvites'].forEach(name => { window[name] = async () => []; });
 window.oaFetchProfilePics = async () => ({});
 window.oaFetchFishInventory = async () => false;

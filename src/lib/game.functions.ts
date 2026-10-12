@@ -7,6 +7,7 @@ const operationSchema = z.object({ action: z.string().max(60), payload: z.record
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
+  saveProfilePic: z.object({ profilePic: z.string().max(500000).regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/) }).strict(),
   getNotifications: z.object({}).strict(),
   redeemCode: z.object({ code: z.string().trim().min(3).max(32) }).strict(),
   markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
@@ -155,6 +156,14 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (error || !admin) throw new Error('غير مصرح لك بهذه العملية');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    if (data.action === 'saveProfilePic') {
+      const profilePic = String(payload.profilePic);
+      const encoded = profilePic.slice('data:image/png;base64,'.length);
+      if (encoded.length > 480000 || encoded.length % 4 !== 0) throw new Error('حجم الصورة كبير؛ اختر صورة أخرى');
+      const { error: avatarError } = await supabaseAdmin.from('profiles').update({ avatar_url: profilePic }).eq('id', context.userId);
+      if (avatarError) throw new Error('تعذر حفظ الصورة');
+      return { ok: true, profilePic, serverNow: Date.now() };
+    }
     if (data.action === 'getNotifications' || data.action === 'markNotificationsSeen') {
       const {data:profile,error:profileError}=await context.supabase.from('profiles').select('preferences').eq('id',context.userId).single();
       if(profileError) throw new Error('تعذر تحميل التنبيهات');
@@ -277,7 +286,11 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const {error:activityError}=await supabaseAdmin.from('player_games').update({last_active_at:new Date().toISOString()}).eq('user_id',context.userId).or(`last_active_at.is.null,last_active_at.lt.${new Date(Date.now()-300000).toISOString()}`);
       if(activityError) throw new Error('تعذر تحديث نشاط اللاعب');
       const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
-      return { ...result, uid: context.userId, admin: Boolean(result.admin || staff), serverNow: Date.now() };
+      const { data: profile } = await supabaseAdmin.from('profiles').select('avatar_url').eq('id', context.userId).single();
+      const state = result.state && typeof result.state === 'object' && !Array.isArray(result.state)
+        ? { ...result.state, profilePic: profile?.avatar_url || null }
+        : result.state;
+      return { ...result, state, uid: context.userId, admin: Boolean(result.admin || staff), serverNow: Date.now() };
     }
     // Server clock lets countdowns ignore changes to the player's device time.
     if (result && typeof result === 'object' && !Array.isArray(result) && !('serverNow' in result)) return { ...result, serverNow: Date.now() };

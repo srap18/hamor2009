@@ -1,6 +1,8 @@
 # Original fishing game import
 
 ## Device screen sizing
+- [x] Persist the cropped player picture to the authenticated profile and restore it after reopening; keep public player/friend surfaces on the same saved picture path.
+- [x] Keep top and bottom controls inside safe edges on narrow/cut-out screens, with compact icon sizing below 430px while leaving ocean artwork dimensions and aspect unchanged.
 - [x] Compared Pirate Kings fixed viewport/vertical gesture strategy; pinned the game viewport, blocked sideways panning, and preserved existing ocean width/art alignment. Short landscape uses vertical scrolling, not whole-game scaling.
 - [x] Authenticated Chromium checks passed at 320×568, 390×844, 430×932, 768×1024, 1280×900 and 844×390: no horizontal document overflow/scroll or runtime errors; landscape lower controls reachable and background shop visible. Portrait/tablet/desktop artwork rectangles unchanged; build OK. No purchases or player-property mutations; physical iOS/Android touch gestures not tested.
 
