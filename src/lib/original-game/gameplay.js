@@ -3108,22 +3108,33 @@ function toggleInvSection(key) {
 }
 
 // Presentation only: expiry values come from the existing authoritative snapshot.
-function temporaryRemainingText(expiry, now = Date.now()) {
+function gameNowMs() { return Date.now() + (Number(window.MON_SERVER_OFFSET) || 0); }
+function temporaryRemainingText(expiry, now = gameNowMs()) {
   const ms = Number(expiry) - now;
   if (!Number.isFinite(ms) || ms <= 0) return 'انتهت المدة';
-  const day = 24 * 60 * 60 * 1000;
-  if (ms < day) return 'المتبقي: أقل من يوم (' + Math.ceil(ms / 3600000).toLocaleString('ar') + ' ساعة)';
-  return 'الأيام المتبقية: ' + Math.ceil(ms / day).toLocaleString('ar') + ' يوم';
+  const mins = Math.floor(ms / 60000), d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+  const parts = [];
+  if (d) parts.push(d.toLocaleString('ar') + ' يوم');
+  if (h) parts.push(h.toLocaleString('ar') + ' ساعة');
+  if (m || !parts.length) parts.push(m ? m.toLocaleString('ar') + ' دقيقة' : 'أقل من دقيقة');
+  return '⏳ باقي ' + parts.join(' و');
 }
 function temporaryRemainingHTML(expiry, className = 'mkd-desc') {
   if (!Number.isFinite(Number(expiry)) || Number(expiry) <= 0) return '';
   return `<div class="${className}" data-temporary-expiry="${Number(expiry)}">${temporaryRemainingText(expiry)}</div>`;
 }
+function ownUsedBackgrounds() {
+  if (STATE._visiting || !Array.isArray(STATE.usedBackgrounds)) return [];
+  const now = gameNowMs();
+  return STATE.usedBackgrounds.filter(c => c && BG_DEFS[c.bgId] && Number(c.expiresAt) > now);
+}
 function backgroundUsageHTML() {
   if (STATE._visiting) return '';
-  const def = BG_DEFS[STATE.activeBg];
-  return (STATE.activeBg !== 'day' && def ? `<div class="mkd-desc">الخلفية المستخدمة: ${def.name}</div>${temporaryRemainingHTML(STATE.activeBgExpiry)}` : '') +
-    (STATE._ownWarBgType ? `<div class="mkd-desc">الخلفية المحترقة — المدة: ٣ أيام</div>${temporaryRemainingHTML(STATE._ownWarBgExpiry)}` : '');
+  const used = ownUsedBackgrounds();
+  const activeListed = used.some(c => c.bgId === STATE.activeBg);
+  let html = (STATE.activeBg !== 'day' && BG_DEFS[STATE.activeBg] && !activeListed) ? `<div class="mkd-desc">الخلفية المستخدمة: ${BG_DEFS[STATE.activeBg].name}</div>${temporaryRemainingHTML(STATE.activeBgExpiry)}` : '';
+  html += used.map(c => `<div class="mkd-desc">${BG_DEFS[c.bgId].name}${c.bgId === STATE.activeBg ? ' — مفعّلة الآن' : ''}</div>${temporaryRemainingHTML(c.expiresAt)}`).join('');
+  return html + (STATE._ownWarBgType ? `<div class="mkd-desc">الخلفية المحترقة — المدة: ٣ أيام</div>${temporaryRemainingHTML(STATE._ownWarBgExpiry)}` : '');
 }
 function crewUsageHTML(key) {
   if (STATE._visiting) return '';
@@ -3138,7 +3149,7 @@ setInterval(() => {
   document.querySelectorAll('[data-temporary-expiry]').forEach(el => {
     if (el.getClientRects().length) el.textContent = temporaryRemainingText(el.dataset.temporaryExpiry);
   });
-}, 60000);
+}, 15000);
 
 function openInventory() {
   const body = document.getElementById('invBody');
@@ -8703,16 +8714,15 @@ function openBgDetail(id) {
   if(tabsBar) tabsBar.style.display = 'none';
 
   let useHTML = '';
-  const copies = !STATE._visiting && Array.isArray(STATE.usedBackgrounds) ? STATE.usedBackgrounds.filter(copy => copy.bgId === id && copy.expiresAt > Date.now()) : [];
-  if(isActive && !STATE._visiting) {
-    useHTML = `<button class="mkd-action-btn active" disabled>✅ نشط الآن</button>${temporaryRemainingHTML(STATE.activeBgExpiry)}`;
-  } else if(count > 0) {
-    useHTML = `<button onclick="applyBgFromInventory('${id}','detail')" class="mkd-action-btn">استخدام</button>`;
+  const copy = ownUsedBackgrounds().find(c => c.bgId === id);
+  if (isActive && !STATE._visiting) {
+    useHTML = `<button class="mkd-action-btn active" disabled>✅ نشط الآن</button>${temporaryRemainingHTML(copy ? copy.expiresAt : STATE.activeBgExpiry)}`;
+  } else if (copy) {
+    useHTML = `${temporaryRemainingHTML(copy.expiresAt)}<button class="mkd-action-btn" onclick="applyBgFromInventory('${id}','detail','${String(copy.id).replace(/[^a-zA-Z0-9:_-]/g, '')}')">تفعيل (الوقت مستمر)</button>`;
+  } else if (count > 0) {
+    useHTML = `<button onclick="applyBgFromInventory('${id}','detail')" class="mkd-action-btn">استخدام — ٧ أيام</button>`;
   }
-  if (copies.length) {
-    useHTML += copies.map((copy, i) => `<div class="mkd-info"><div class="mkd-desc">نسخة مستخدمة ${i + 1}</div>${temporaryRemainingHTML(copy.expiresAt)}${copy.id === STATE.activeBgInstanceId && isActive ? '<div class="mkd-desc">نشطة الآن</div>' : `<button class="mkd-action-btn" onclick="applyBgFromInventory('${id}','detail','${String(copy.id).replace(/[^a-zA-Z0-9:_-]/g, '')}')">استخدام النسخة المتبقية</button>`}</div>`).join('');
-  }
-  if (isActive && count > 0 && !STATE._visiting) useHTML += `<button onclick="applyBgFromInventory('${id}','detail')" class="mkd-action-btn">استخدام نسخة جديدة — ٧ أيام</button>`;
+  if ((isActive || copy) && count > 0 && !STATE._visiting) useHTML += `<button onclick="applyBgFromInventory('${id}','detail')" class="mkd-action-btn">إضافة نسخة — +٧ أيام</button>`;
 
   let rowsHTML = '';
   if(def.balanceOnly) {
