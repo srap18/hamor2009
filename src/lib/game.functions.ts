@@ -215,7 +215,12 @@ export const gameOperation = createServerFn({ method: 'POST' })
       return stopped;
     }
     if (data.action === 'getIncomingSteals') {
-      const { data: games, error: stealError } = await supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false).limit(500);
+      const { data: games, error: stealError } = await supabaseAdmin
+        .from('player_games')
+        .select('user_id,state')
+        .eq('banned', false)
+        .contains('state', { boats: [{ _steal: { targetUid: context.userId } }] })
+        .limit(20);
       if (stealError) throw new Error('تعذر تحميل السرقات');
       const now = Date.now();
       const steals: { thiefUid: string; targetBoatId: string; maxStealable: number; elapsedMs: number }[] = [];
