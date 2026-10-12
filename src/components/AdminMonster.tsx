@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 const field = 'w-full h-10 rounded-md border border-input bg-background px-3 text-sm';
-const fmt = (ms: number | null) => ms ? new Date(ms).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }) : '';
+const fmt = (ms: number | null) => ms ? new Date(ms).toLocaleString('ar-SA', { calendar: 'gregory',  timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }) : '';
 
 export function AdminMonster() {
   const load = useServerFn(getMonsterSchedule); const save = useServerFn(saveMonsterSchedule);
