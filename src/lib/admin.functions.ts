@@ -159,6 +159,9 @@ export const saveMonsterSchedule = createServerFn({method:'POST'}).middleware([r
     const q=supabaseAdmin.from('game_shared_monsters').update({hp,max_hp:hp,defeated:false,updated_at:new Date().toISOString()});
     const {error:e}=await (data.scope==='server'?q.eq('id','server'):q.eq('scope','tribe'));
     if(e) throw new Error('تعذر إعادة الوحش');
+    const h=supabaseAdmin.from('game_monster_hits').delete();
+    const {error:he}=await (data.scope==='server'?h.eq('monster_id','server'):h.like('monster_id','tribe:%'));
+    if(he) throw new Error('تعذر إعادة الوحش');
   }
   await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'panel:monster:schedule',request_id:data.requestId,details:{scope:data.scope,...schedule,reset:!!data.resetMonster,reason:data.reason} as unknown as Json});
   return {ok:true};
