@@ -518,7 +518,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     Object.keys(otherEls).forEach(function (uid) { if (!keep[uid]) { otherEls[uid].remove(); delete otherEls[uid]; } });
     Object.keys(otherSeen).forEach(function (id) { if (now - otherSeen[id] > 120000) delete otherSeen[id]; });
   }
-  window.monClearOthers = function () { Object.keys(otherEls).forEach(function (uid) { otherEls[uid].remove(); }); otherEls = {}; };
+  window.monClearOthers = function () { Object.keys(otherEls).forEach(function (uid) { otherEls[uid].remove(); }); otherEls = {}; if (monNotice) { monNotice.remove(); monNotice = null; } clearTimeout(monNoticeTimer); };
   function otherFire(shipBox, key) {
     if (!screen.classList.contains('visible') || !shipBox.isConnected) return;
     var w = WEAPON_DEFS[key], bossEl = document.getElementById('monBoss'); if (!w || !bossEl) return;
