@@ -49,5 +49,13 @@ export function AuthForm() {
       <div className="flex justify-between gap-2"><Button variant="link" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setMessage(''); }}>{mode === 'signup' ? 'لديّ حساب' : 'حساب جديد'}</Button><Button variant="link" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setMessage(''); }}>{mode === 'forgot' ? 'العودة للدخول' : 'نسيت كلمة المرور؟'}</Button></div>
       {message && <p role="status" className="text-sm text-center text-foreground">{message}</p>}
     </section>
+    <footer className="w-full max-w-2xl px-6 pt-8 text-center text-xs leading-6 text-muted-foreground">
+      <p>
+        هامور شابك 361 — لعبة صيد سمك وسفن عربية أونلاين مجانية من المتصفح. إذا كنت تبحث عن هامور شابك القديم أو هامور المحيط أو ملوك المحيط أو أعماق المحيط أو هامور 360، فهذه هي اللعبة: أسطول سفن وغواصات، حرب قراصنة وقبائل، تجارة سمك ومتجر، ومنافسات وفعاليات مستمرة.
+      </p>
+      <p className="mt-2">
+        لعبة قراصنة استراتيجية تجمع عشاق ملوك القراصنة وزعيم القراصنة وملك القراصنة في بحر واحد — سجّل مجانًا وابدأ الصيد الآن.
+      </p>
+    </footer>
   </main>;
 }
