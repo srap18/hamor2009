@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Device screen sizing
+- [ ] Compare Pirate Kings sizing and prevent sideways page dragging without transforming the ocean.
+- [ ] Verify authenticated ocean, navigation and scrolling at small phone, large phone, tablet, desktop and landscape sizes without gameplay mutations.
+
 ## Temporary duration presentation
 - [x] Restrict remaining times to the owner and preserve independent countdowns per used background copy, leaving unused stock untouched.
 - [x] Isolated PostgreSQL tests verify five-copy stock, independent activations, resume without consumption/reset, exact expiry rejection, legacy preservation and unchanged economy. Authenticated UI and isolated response checks verify visitor-hidden counters and used-copy selection; no real activation/persistent roundtrip performed on player data.
