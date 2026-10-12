@@ -253,6 +253,13 @@
       "when": 1791798462125,
       "tag": "0035_shared_monsters",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1791798521883,
+      "tag": "0036_fix_shared_monster_var",
+      "breakpoints": true
     }
   ]
 }
