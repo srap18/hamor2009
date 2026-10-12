@@ -445,7 +445,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     try {
       var r = await oaCallFunction('getTribeMonster', 'europe-west1', { scope: window.MON_SCOPE || 'solo' });
       if (r && r.serverNow) { MON_SERVER_OFFSET = r.serverNow - Date.now(); window.MON_SERVER_OFFSET = MON_SERVER_OFFSET; }
-      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable, schedule: r.schedule, participants: r.participants };
+      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable, schedule: r.schedule, participants: r.participants, others: r.others, serverNow: r.serverNow };
     } catch (e) { return fetchTribeMonster(); }
   }
   async function fetchTribeMonster() {          // plain read, used every 5 s while you're in the arena
@@ -458,6 +458,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     var sc = window.MON_SCOPE || 'solo';
     lbl.textContent = sc === 'server' ? 'وحش السيرفر' + (ms.participants != null ? ' — ' + ms.participants + ' مشارك' : '') : sc === 'tribe' ? 'وحش القبيلة' + (ms.participants != null ? ' — ' + ms.participants + ' مشارك' : '') : 'الوحش الفردي';
     STATE.monster = ms;
+    try { renderMonsterOthers(sc === 'solo' ? [] : (ms.others || []), ms.serverNow || (Date.now() + MON_SERVER_OFFSET)); } catch (e) {}
     if ((ms.kind || 'thunder') !== MON_KIND) {          // the other monster has arrived
       window.monFxReset();
       window.monSetKind(ms.kind || 'thunder');
@@ -476,8 +477,60 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     var showGift = defeated && giftAvail;
     if (showGift !== giftEl.classList.contains('mag-on')) showArenaGift(showGift);
   }
+  /* ---------- other participants' ships and their hits (visual only; damage is server-side) ---------- */
+  var OTHER_SPOTS = [{ x: 80, y: 90 }, { x: 52, y: 92 }, { x: 24, y: 92 }, { x: 60, y: 76 }, { x: 88, y: 50 }];
+  var otherEls = {}, otherSeen = {};
+  function renderMonsterOthers(list, now) {
+    var keep = {};
+    list.forEach(function (o, i) {
+      if (i >= OTHER_SPOTS.length) return;
+      keep[o.uid] = 1;
+      var el = otherEls[o.uid];
+      if (!el) {
+        el = document.createElement('div'); el.className = 'mon-other';
+        el.style.cssText = 'position:absolute;width:20%;transform:translate(-50%,-100%);pointer-events:none;z-index:6;transition:left .4s,top .4s;';
+        el.innerHTML = '<div class="mon-other-name" style="text-align:center;font:700 10px Tajawal,sans-serif;color:#ffe2a0;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><img alt="" style="width:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))">';
+        arena.appendChild(el); otherEls[o.uid] = el;
+      }
+      var sp = OTHER_SPOTS[i]; el.style.left = sp.x + '%'; el.style.top = sp.y + '%';
+      el.firstChild.textContent = o.name;
+      var img = boatImages[getBoatImageKey(o.boat)]; if (img && el.lastChild.src !== img.src) el.lastChild.src = img.src;
+      (o.events || []).forEach(function (ev) {
+        if (otherSeen[ev.id]) return; otherSeen[ev.id] = now;
+        if (now - ev.at < 9000) setTimeout(function () { otherFire(el, ev.weaponKey); }, Math.max(0, Math.min(1500, ev.at - (now - 2000))));
+      });
+    });
+    Object.keys(otherEls).forEach(function (uid) { if (!keep[uid]) { otherEls[uid].remove(); delete otherEls[uid]; } });
+    Object.keys(otherSeen).forEach(function (id) { if (now - otherSeen[id] > 120000) delete otherSeen[id]; });
+  }
+  window.monClearOthers = function () { Object.keys(otherEls).forEach(function (uid) { otherEls[uid].remove(); }); otherEls = {}; };
+  function otherFire(shipBox, key) {
+    if (!screen.classList.contains('visible') || !shipBox.isConnected) return;
+    var w = WEAPON_DEFS[key], bossEl = document.getElementById('monBoss'); if (!w || !bossEl) return;
+    var s = shipBox.getBoundingClientRect(), t = bossEl.getBoundingClientRect();
+    var x0 = s.left + s.width / 2, y0 = s.top + s.height / 2, x1 = t.left + t.width / 2, y1 = t.top + t.height * 0.45;
+    var m = document.createElement('img'); m.src = w.img;
+    m.style.cssText = 'position:fixed;left:0;top:0;width:30px;z-index:900;pointer-events:none;';
+    document.body.appendChild(m);
+    var ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    var anim = m.animate ? m.animate([{ transform: 'translate(' + x0 + 'px,' + y0 + 'px) translate(-50%,-50%) rotate(' + ang + 'deg)' }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) translate(-50%,-50%) rotate(' + ang + 'deg)' }], { duration: 900, easing: 'ease-in', fill: 'forwards' }) : null;
+    setTimeout(function () {
+      m.remove();
+      if (!screen.classList.contains('visible')) return;
+      var boom = document.createElement('img'); boom.src = ATOMIC_EXPLOSION_IMG;
+      boom.style.cssText = 'position:fixed;left:' + x1 + 'px;top:' + y1 + 'px;width:90px;transform:translate(-50%,-50%);z-index:901;pointer-events:none;animation:atomicFlash .55s ease-out forwards;';
+      document.body.appendChild(boom); setTimeout(function () { boom.remove(); }, 580);
+      bossEl.classList.remove('mon-boss-hit'); void bossEl.offsetWidth; bossEl.classList.add('mon-boss-hit');
+    }, anim ? 920 : 0);
+  }
+  // shared monsters refresh faster so other players' ships and hits appear live
+  setInterval(function () {
+    if ((window.MON_SCOPE || 'solo') === 'solo' || !screen.classList.contains('visible') || inFlight) return;
+    fetchTribeMonster().then(function (ms) { if (ms && screen.classList.contains('visible') && !inFlight) applyMonsterState(ms, true); });
+  }, 2000);
   // other members' hits show up while you're in the arena
   setInterval(function () {
+    if ((window.MON_SCOPE || 'solo') !== 'solo') return;
     if (!screen.classList.contains('visible') || inFlight) return;
     fetchTribeMonster().then(function (ms) { if (ms && screen.classList.contains('visible') && !inFlight) applyMonsterState(ms, true); });
   }, 5000);
@@ -524,6 +577,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
 
   /* ---------- open / close ---------- */
   window.openMonsterArena = function (scope) {
+    try { window.monClearOthers(); } catch (e) {}
     if (opening) return;
     if (!scope) { monChooseScope(); return; }
     if (window.MON_SCOPE !== scope) { STATE.monster = null; MON_KIND = null; }

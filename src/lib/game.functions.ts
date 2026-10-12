@@ -6,6 +6,40 @@ import { monsterScheduleSchema, monsterWindow, defaultMonsterSchedules, monsterS
 
 const operationSchema = z.object({ action: z.string().max(60), payload: z.record(z.unknown()).default({}), requestId: z.string().uuid(), playerId: z.string().uuid().optional() });
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
+
+// Visual-only projection of today's other shared-monster attackers: ship look, name and recent accepted hits.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function sharedMonsterParticipants(admin: any, scope: MonsterScope, me: string) {
+  let mid = 'server';
+  if (scope === 'tribe') {
+    const { data: mem } = await admin.from('game_tribe_members').select('tribe_id').eq('player_id', me).maybeSingle();
+    if (!mem) return [];
+    mid = 'tribe:' + mem.tribe_id;
+  }
+  const day = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+  const { data: hits } = await admin.from('game_monster_hits').select('player_id,damage').eq('monster_id', mid).eq('day', day).neq('player_id', me).order('damage', { ascending: false }).limit(8);
+  const ids: string[] = (hits ?? []).map((h: { player_id: string }) => h.player_id);
+  if (!ids.length) return [];
+  const since = new Date(Date.now() - 20 * 60000).toISOString();
+  const [{ data: audits }, { data: profiles }, { data: games }] = await Promise.all([
+    admin.from('game_audit').select('id,actor_id,details,result,created_at').in('actor_id', ids).eq('action', 'attackMonster').gt('created_at', since).order('created_at', { ascending: false }).limit(80),
+    admin.from('profiles').select('id,display_name').in('id', ids),
+    admin.from('player_games').select('user_id,state,banned').in('user_id', ids),
+  ]);
+  return ids.flatMap(id => {
+    const g = (games ?? []).find((x: { user_id: string }) => x.user_id === id);
+    if (!g || g.banned) return [];
+    const mine = (audits ?? []).filter((a: { actor_id: string; result: Record<string, unknown> }) => a.actor_id === id && a.result?.scope === scope);
+    if (!mine.length) return [];
+    const boatKey = String((mine[0].details as Record<string, unknown>)?.boatId ?? '');
+    const boats = Array.isArray(g.state?.boats) ? g.state.boats : [];
+    const b = boats.find((x: { id: unknown }) => String(x?.id) === boatKey);
+    if (!b) return [];
+    const name = String((profiles ?? []).find((p: { id: string }) => p.id === id)?.display_name ?? 'اللاعب').slice(0, 30);
+    const events = mine.slice(0, 10).map((a: { id: string; details: Record<string, unknown>; created_at: string }) => ({ id: a.id, weaponKey: String(a.details?.weaponKey ?? ''), at: new Date(a.created_at).getTime() }));
+    return [{ uid: id, name, boat: { type: String(b.type ?? ''), upgradeLevel: Number(b.upgradeLevel) || 1 }, lastAt: events[0].at, events }];
+  }).slice(0, 5);
+}
 const monsterScope = z.enum(['solo', 'tribe', 'server']).optional();
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
@@ -176,7 +210,9 @@ export const gameOperation = createServerFn({ method: 'POST' })
           const m: Record<string, string> = { 'Not in a tribe': 'انضم إلى قبيلة أولاً لمواجهة وحش القبيلة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'No weapon': 'لا تملك هذا السلاح', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'No gift': 'لا توجد هدية متاحة', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'Account suspended': 'الحساب موقوف', 'Ship not on record': 'السفينة غير موجودة' };
           throw new Error(Object.entries(m).find(([k]) => sharedError.message.includes(k))?.[1] ?? 'تعذر تنفيذ العملية');
         }
-        return { ...(shared as Record<string, unknown>), schedule: monsterOpen, serverNow: Date.now() };
+        let others: unknown[] = [];
+        if (act === 'get') others = await sharedMonsterParticipants(supabaseAdmin, scope, context.userId).catch(() => []);
+        return { ...(shared as Record<string, unknown>), others, schedule: monsterOpen, serverNow: Date.now() };
       }
     }
     if (data.action === 'getCombatEvents') {
