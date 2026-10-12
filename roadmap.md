@@ -1,8 +1,8 @@
 # Original fishing game import
 
 ## Temporary duration presentation
-- [ ] Restrict remaining times to the owner and preserve independent countdowns per used background copy, leaving unused stock untouched.
-- [ ] Test ownership, separate copies, switching and reload without mutating real players.
+- [x] Restrict remaining times to the owner and preserve independent countdowns per used background copy, leaving unused stock untouched.
+- [x] Isolated PostgreSQL tests verify five-copy stock, independent activations, resume without consumption/reset, exact expiry rejection, legacy preservation and unchanged economy. Authenticated UI and isolated response checks verify visitor-hidden counters and used-copy selection; no real activation/persistent roundtrip performed on player data.
 - [x] Display background purchase duration and remaining days at temporary-item usage locations only, without ocean overlays or economy changes.
 - [x] Authenticated store/detail labels and isolated background, burnt background, assigned crew with zero inventory, trader and message expiry labels verified; no visible ocean counters, no runtime errors, build OK. No purchase or player inventory mutation performed.
 
