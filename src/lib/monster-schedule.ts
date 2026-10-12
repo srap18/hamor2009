@@ -17,7 +17,7 @@ export const defaultMonsterSchedules: Record<MonsterScope, MonsterSchedule> = {
   server: { mode: 'daily', startHour: 10, durationHours: 14, forceUntil: null, maxHp: 10000000 },
 };
 export const defaultMonsterSchedule = defaultMonsterSchedules.server;
-export const monsterScheduleId = (s: MonsterScope) => s === 'solo' ? 'monster_schedule_solo' : `monster_schedule_${s}`;
+export const monsterScheduleId = (s: MonsterScope) => s === 'server' ? 'monster_schedule' : `monster_schedule_${s}`;
 
 const H = 3600000, TZ = 3 * H;
 export function monsterWindow(s: MonsterSchedule, now: number) {
