@@ -428,6 +428,45 @@ export type Database = {
           },
         ]
       }
+      game_steal_penalties: {
+        Row: {
+          boat_id: string
+          penalty_until: string
+          player_id: string
+          stopped_by: string
+          updated_at: string
+        }
+        Insert: {
+          boat_id: string
+          penalty_until: string
+          player_id: string
+          stopped_by: string
+          updated_at?: string
+        }
+        Update: {
+          boat_id?: string
+          penalty_until?: string
+          player_id?: string
+          stopped_by?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_steal_penalties_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_steal_penalties_stopped_by_fkey"
+            columns: ["stopped_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_tribe_members: {
         Row: {
           attack_damage: number
@@ -729,6 +768,10 @@ export type Database = {
           p_request: string
           p_text: string
         }
+        Returns: Json
+      }
+      stop_game_steal: {
+        Args: { p_actor: string; p_request: string; p_thief: string }
         Returns: Json
       }
       tribe_economy: {
