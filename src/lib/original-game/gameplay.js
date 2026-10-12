@@ -12485,7 +12485,7 @@ function renderBgsTab() {
       </div>` : '';
   body.innerHTML = backgroundUsageHTML() + `<div class="mk-grid">` + repairBgCard +
     bgs.map(b => `
-      <div onclick="openBgDetail('${b.id}')" class="mk-card${STATE.activeBg === b.id ? ' mine' : ''}">
+      <div onclick="openBgDetail('${b.id}')" class="mk-card${STATE.activeBg === b.id ? ' mine' : ''}" style="flex-direction:column;">
         <img src="${b.thumb}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
         <div class="mkd-row-sub">٧ أيام</div>
       </div>`).join('') + `</div>
