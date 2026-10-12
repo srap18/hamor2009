@@ -11516,7 +11516,7 @@ function triggerAttackSign(botId) {
 // Function), so the victim sees it on their own lake and any other real
 // visitor sees it too — not just the attacker's own session.
 function triggerAttackSignReal(targetUid, message) {
-  STATE._visitSignExpiry = Date.now() + WAR_BG_DURATION_MS;
+  STATE._visitSignExpiry = Date.now() + 2 * 24 * 60 * 60 * 1000;
   STATE._visitSignMessage = message || '';
   STATE._visitSignAttackerName = STATE.username || STATE.playerName || 'أنت';
   STATE._visitSignAttackerUid = (window.oaAuth && window.oaAuth.uid) || null;
