@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Temporary duration presentation
+- [ ] Display background purchase duration and remaining days at temporary-item usage locations only, without ocean overlays or economy changes.
+- [ ] Verify labels and unchanged ocean in isolated browser checks.
+
 ## Repair, attack points and chat moderation
 - [x] Correct trusted friend-box healing; all four boxes verified on own/friend ships with capacity caps and retry idempotency. Medium-box browser test confirms 2000 healing, single inventory deduction and reload persistence. Combat credits persisted tribe points from actual damage, including overkill protection.
 - [x] Add Arabic sanctions-section chat mute/unmute with days/hours, reason and audit labels. Server locks enforce all-channel mutes, two-second cooldown, 20/minute cap and normalized duplicate protection; reference-inspired durations without unrelated reference restrictions.
