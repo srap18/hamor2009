@@ -183,7 +183,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const {data:names}=ids.length?await supabaseAdmin.from('profiles').select('id,display_name,avatar_url').in('id',ids):{data:[]};
       const kind=(a:string)=>a==='repairFriendBoat'?'repair':a==='useCrewOnFriend'?'crew':a==='panel:grant'?'grant':a==='panel:sanction'?'sanction':a==='competition:reward'?'competition':a==='triggerAttackSign'?'message':'attack';
       const items=[
-        ...incoming.map(e=>{const p=names?.find(n=>n.id===e.actor_id);const d=(e.details??{}) as Record<string,Json>;return {id:e.id,type:kind(e.action),fromUid:e.actor_id,fromName:p?.display_name??'لاعب',fromPic:p?.avatar_url||null,ts:new Date(e.created_at).getTime(),crewKey:d.key??null,weaponKey:d.weaponKey??null};}),
+        ...incoming.map(e=>{const p=names?.find(n=>n.id===e.actor_id);const d=(e.details??{}) as Record<string,Json>;return {id:e.id,type:kind(e.action),fromUid:e.actor_id,fromName:cleanText(p?.display_name??'لاعب'),fromPic:p?.avatar_url||null,ts:new Date(e.created_at).getTime(),crewKey:d.key??null,weaponKey:d.weaponKey??null};}),
         ...(evs??[]).map(e=>({id:e.id,type:'event',fromUid:null,fromName:e.title,fromPic:null,ts:new Date(e.starts_at).getTime(),crewKey:null,weaponKey:null})),
         ...(comps??[]).map(c=>({id:c.id,type:'newCompetition',fromUid:null,fromName:c.title,fromPic:null,ts:new Date(c.starts_at).getTime(),crewKey:null,weaponKey:null})),
       ].sort((a,b)=>b.ts-a.ts);
@@ -211,7 +211,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       }
       if (!steals.length) return { steals: [] };
       const { data: names } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', steals.map(s => s.thiefUid));
-      return { steals: steals.map(s => ({ ...s, thiefName: names?.find(n => n.id === s.thiefUid)?.display_name ?? 'لاعب' })) };
+      return { steals: steals.map(s => ({ ...s, thiefName: cleanText(names?.find(n => n.id === s.thiefUid)?.display_name ?? 'لاعب') })) };
     }
     // Gameplay visibility is deliberately projected, never a player's entire snapshot.
     if (data.action === 'getPlayers' || data.action === 'getIsland') {
