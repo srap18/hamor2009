@@ -1,7 +1,7 @@
 # Original fishing game import
 
 ## Observer combat effects
-- [ ] Show server-accepted missile and impact effects to the ocean owner and visitors, without changing combat or economy; verify deduplication and island switching.
+- [x] Show audit-projected accepted missiles and impacts to owners and visitors with independent two-second polling, event deduplication and ocean-switch cancellation. Authenticated browser read flow and isolated owner/visitor visual simulation passed with no runtime errors; no live multi-account attack was performed or player combat/economy changed. Build OK; preview only.
 
 ## Theft synchronization and premium entry
 - [x] Show incoming thefts without reopening and enforce the stopped-thief one-hour boat penalty with server time; direct authenticated access to the penalty action is blocked. A full live two-player theft was not run because no second isolated signed-in session was available.
