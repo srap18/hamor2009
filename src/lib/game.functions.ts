@@ -223,7 +223,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (data.action === 'attackMonster' && !monsterOpen.open) throw new Error('الوحش غير متاح الآن؛ انتظر موعد ظهوره');
       if (scope !== 'solo') {
         const act = data.action === 'attackMonster' ? 'attack' : data.action === 'claimMonsterGift' ? 'claim' : 'get';
-        const { data: shared, error: sharedError } = await supabaseAdmin.rpc('shared_monster', { p_actor: context.userId, p_scope: scope, p_action: act, p_payload: payload as Json, p_request: data.requestId, p_max_hp: sched.maxHp ?? defaultMonsterSchedules[scope].maxHp ?? 5000000 });
+        const { data: shared, error: sharedError } = await supabaseAdmin.rpc('shared_monster', { p_actor: context.userId, p_scope: scope, p_action: act, p_payload: (act === 'claim' ? { gift: sched.gift ?? null } : payload) as Json, p_request: data.requestId, p_max_hp: sched.maxHp ?? defaultMonsterSchedules[scope].maxHp ?? 5000000 });
         if (sharedError) {
           const m: Record<string, string> = { 'Not in a tribe': 'انضم إلى قبيلة أولاً لمواجهة وحش القبيلة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'No weapon': 'لا تملك هذا السلاح', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'No gift': 'لا توجد هدية متاحة', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'Account suspended': 'الحساب موقوف', 'Ship not on record': 'السفينة غير موجودة' };
           throw new Error(Object.entries(m).find(([k]) => sharedError.message.includes(k))?.[1] ?? 'تعذر تنفيذ العملية');

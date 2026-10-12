@@ -146,12 +146,12 @@ export const getMonsterSchedule = createServerFn({method:'POST'}).middleware([re
   }
   return {schedule,window:monsterWindow(schedule,Date.now()),live};
 });
-export const saveMonsterSchedule = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({scope:scopeEnum,mode:z.enum(['daily','always','closed']),startHour:z.number().int().min(0).max(23),durationHours:z.number().int().min(1).max(24),forceHours:z.number().int().min(0).max(72),maxHp:z.number().int().min(1000).max(1000000000).optional(),resetMonster:z.boolean().optional(),reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
+export const saveMonsterSchedule = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({scope:scopeEnum,mode:z.enum(['daily','always','closed']),startHour:z.number().int().min(0).max(23),durationHours:z.number().int().min(1).max(24),forceHours:z.number().int().min(0).max(72),maxHp:z.number().int().min(1000).max(1000000000).optional(),gift:z.array(z.object({type:z.enum(['weapon','repair','coins','gem']),key:z.string().min(1).max(50),amount:z.number().int().min(1).max(1000000000)}).strict()).min(1).max(10).optional(),resetMonster:z.boolean().optional(),reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
   const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'events'});
   if(!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
   const {monsterScheduleId}=await import('@/lib/monster-schedule');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const schedule={mode:data.mode,startHour:data.startHour,durationHours:data.durationHours,forceUntil:data.forceHours>0?Date.now()+data.forceHours*3600000:null,...(data.scope!=='solo'&&data.maxHp?{maxHp:data.maxHp}:{})};
+  const schedule={mode:data.mode,startHour:data.startHour,durationHours:data.durationHours,forceUntil:data.forceHours>0?Date.now()+data.forceHours*3600000:null,...(data.scope!=='solo'&&data.maxHp?{maxHp:data.maxHp}:{}),...(data.scope!=='solo'&&data.gift?{gift:data.gift}:{})};
   const {error}=await supabaseAdmin.from('game_catalog').upsert({id:monsterScheduleId(data.scope),data:schedule as unknown as Json});
   if(error) throw new Error('تعذر حفظ موعد الوحش');
   if(data.resetMonster&&data.scope!=='solo'){

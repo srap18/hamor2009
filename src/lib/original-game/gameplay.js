@@ -395,6 +395,8 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     if (g.type === 'weapon') return (WEAPON_DEFS[g.key] && WEAPON_DEFS[g.key].name) || g.key;
     if (g.type === 'repair') return (REPAIR_DEFS[g.key] && REPAIR_DEFS[g.key].name) || g.key;
     if (g.type === 'crewPack') return 'مجموعة الطاقم';
+    if (g.type === 'coins') return 'ذهب';
+    if (g.type === 'gem') return (GEM_INFO[g.key] && GEM_INFO[g.key].name) || g.key;
     return g.key;
   }
   function giftMessage(title, html) {
@@ -413,6 +415,8 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
         // add to what the phone shows right away (the server already saved it)
         if (g.type === 'weapon') { STATE.weapons = STATE.weapons || {}; STATE.weapons[g.key] = (STATE.weapons[g.key] || 0) + g.amount; }
         else if (g.type === 'repair') { STATE.repairItems = STATE.repairItems || {}; STATE.repairItems[g.key] = (STATE.repairItems[g.key] || 0) + g.amount; }
+        else if (g.type === 'coins') { STATE.coins = (STATE.coins || 0) + g.amount; if (typeof updateCoinHud === 'function') updateCoinHud(); }
+        else if (g.type === 'gem') { STATE.gems = STATE.gems || {}; STATE.gems[g.key] = (STATE.gems[g.key] || 0) + g.amount; }
         else if (g.type === 'crewPack') { STATE.crew = STATE.crew || {}; ['sailor', 'murshid', 'lucky'].forEach(function (k) { STATE.crew[k] = (STATE.crew[k] || 0) + g.amount; }); }
         return '<div><span dir="ltr">' + g.amount + '×</span> ' + giftItemName(g) + '</div>';
       }).join('');
@@ -7055,7 +7059,8 @@ function getTribeMemberCap(level) { return 5 + level; } // level 1 -> 6, +1 per 
 // Shared tribe contribution milestones — keyed by the level you're currently AT,
 // value = total (never-resetting) donation points needed to advance to the next level.
 // Only 1->2 and 2->3 are defined so far; add more tiers here as they're designed.
-const TRIBE_LEVEL_GOALS = { 1: 10000, 2: 100000 };
+const TRIBE_LEVEL_GOALS = { 1: 10000, 2: 100000, 3: 300000, 4: 700000, 5: 1500000, 6: 3000000, 7: 5000000, 8: 8000000, 9: 12000000 };
+window.TRIBE_LEVEL_GOALS = TRIBE_LEVEL_GOALS;
 function getTribeLevelGoal(level) {
   return TRIBE_LEVEL_GOALS[level] || null;
 }
@@ -10908,19 +10913,28 @@ const TRIBE_SHIP_UPGRADE_REQS = {
     // level 2 — there's currently no way to actually raise a tribe's level
     // in-game, so this requirement will show as unmet until tribe leveling
     // is built.
-    2: { tribeLevel: 2, donation: 5000, gems: 1000, coins: 8000000, capacity: 120000 }
+    2: { tribeLevel: 2, donation: 5000, gems: 1000, coins: 8000000, capacity: 120000 },
+    3: { tribeLevel: 3, donation: 15000, gems: 2000, coins: 10000000, capacity: 150000 },
+    4: { tribeLevel: 4, donation: 30000, gems: 3000, coins: 12000000, capacity: 180000 },
+    5: { tribeLevel: 5, donation: 50000, gems: 5000, coins: 15000000, capacity: 220000 }
   },
   // Same lvl1->2 requirements as hurricane's — the gem is automatically
   // whichever one this ship type catches (emerald for fireship, via
   // SHIP_GEM_TABLE), so nothing gem-specific needs to be written here.
   fireship: {
     1: { donation: 1000, gems: 500, coins: 8000000, capacity: 80000 },
-    2: { tribeLevel: 2, donation: 5000, gems: 1000, coins: 8000000, capacity: 120000 }
+    2: { tribeLevel: 2, donation: 5000, gems: 1000, coins: 8000000, capacity: 120000 },
+    3: { tribeLevel: 3, donation: 15000, gems: 2000, coins: 10000000, capacity: 150000 },
+    4: { tribeLevel: 4, donation: 30000, gems: 3000, coins: 12000000, capacity: 180000 },
+    5: { tribeLevel: 5, donation: 50000, gems: 5000, coins: 15000000, capacity: 220000 }
   },
   // Same shape again — gem auto-resolves to ruby for lightning via SHIP_GEM_TABLE.
   lightning: {
     1: { donation: 1000, gems: 500, coins: 8000000, capacity: 80000 },
-    2: { tribeLevel: 2, donation: 5000, gems: 1000, coins: 8000000, capacity: 120000 }
+    2: { tribeLevel: 2, donation: 5000, gems: 1000, coins: 8000000, capacity: 120000 },
+    3: { tribeLevel: 3, donation: 15000, gems: 2000, coins: 10000000, capacity: 150000 },
+    4: { tribeLevel: 4, donation: 30000, gems: 3000, coins: 12000000, capacity: 180000 },
+    5: { tribeLevel: 5, donation: 50000, gems: 5000, coins: 15000000, capacity: 220000 }
   }
 };
 // TEMP TESTING FLAG — when true, every dock on a gem-capable ship gives gems

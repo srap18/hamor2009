@@ -281,6 +281,13 @@
       "when": 1791811356205,
       "tag": "0039_sub_upgrade_odds_user_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1791814228188,
+      "tag": "0040_royal_ship_max_tribe_levels_monster_gifts",
+      "breakpoints": true
     }
   ]
 }

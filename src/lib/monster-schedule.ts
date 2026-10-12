@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+// Gift handed to every participant once a shared monster is defeated.
+export const monsterGiftSchema = z.object({
+  type: z.enum(['weapon', 'repair', 'coins', 'gem']),
+  key: z.string().min(1).max(50),
+  amount: z.number().int().min(1).max(1000000000),
+}).strict();
+export type MonsterGift = z.infer<typeof monsterGiftSchema>;
+export const defaultMonsterGift: MonsterGift[] = [{ type: 'weapon', key: 'bomb_atomic', amount: 1 }];
+
 // Monster opening schedule, evaluated with server time in Riyadh (UTC+3).
 export const monsterScheduleSchema = z.object({
   mode: z.enum(['daily', 'always', 'closed']),
@@ -7,6 +16,7 @@ export const monsterScheduleSchema = z.object({
   durationHours: z.number().int().min(1).max(24),
   forceUntil: z.number().int().nullable(),
   maxHp: z.number().int().min(1000).max(1000000000).optional(),
+  gift: z.array(monsterGiftSchema).min(1).max(10).optional(),
 }).strict();
 export type MonsterSchedule = z.infer<typeof monsterScheduleSchema>;
 export type MonsterScope = 'solo' | 'tribe' | 'server';

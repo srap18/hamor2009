@@ -95,7 +95,7 @@ window.oaFetchTribe = async () => {
     membersCount: members.length,
     membersMax: 5 + (tribe.level || 1),
     donation: tribe.donation || 0,
-    donationGoal: 10000,
+    donationGoal: ((window.TRIBE_LEVEL_GOALS || {})[tribe.level || 1]) || tribe.donation || 1,
     myDonations: (members.find(m => m.isMe) || {}).donations || 0,
     isLeader: !!tribe.isLeader,
     members,
