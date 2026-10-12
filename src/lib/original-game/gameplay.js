@@ -2691,7 +2691,19 @@ function goFishing(id) {
         refreshBoatFishProgress(boat);
         if (typeof scheduleOaBoatSync === 'function') scheduleOaBoatSync();
       })
-      .catch(err => { console.error('startTrip failed:', err); if (boat._tripToken === thisTripStart) boat._tripStartFailed = true; });
+      .catch(err => {
+        console.error('startTrip failed:', err);
+        if (boat._tripToken !== thisTripStart) return;
+        boat._tripStartFailed = true;
+        const penaltyMatch = String((err && err.message) || '').match(/Boat penalty:(\d+)/);
+        if (!penaltyMatch) return;
+        STATE.stealPenalty = { boatId: String(id), until: Number(penaltyMatch[1]) };
+        if (boat.interval) { clearInterval(boat.interval); boat.interval = null; }
+        boat.fishing = false; boat.fishCount = 0; boat.tripStartedAt = null;
+        const mins = Math.max(1, Math.ceil((Number(penaltyMatch[1]) - (Date.now() + (window.MON_SERVER_OFFSET || 0))) / 60000));
+        renderBoats(); updateHudSlots();
+        sbcInfoMsg(`هذه السفينة معاقبة بسبب إيقاف السرقة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`);
+      });
   }
   boat._tripStartFailed = false;
 
