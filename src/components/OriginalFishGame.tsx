@@ -83,7 +83,9 @@ export function OriginalFishGame() {
   useEffect(() => {
     let chain = Promise.resolve();
     const onMessage = (event: MessageEvent) => {
-      if (event.source !== iframe.current?.contentWindow || event.origin !== 'null' || event.data?.type !== 'hamour:request') return;
+      if (event.source !== iframe.current?.contentWindow || event.origin !== 'null') return;
+      if (event.data?.type === 'hamour:ready') { setFrameReady(true); return; }
+      if (event.data?.type !== 'hamour:request') return;
       const { id, action, payload } = event.data;
       if (typeof id !== 'string' || typeof action !== 'string') return;
       const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
@@ -104,7 +106,7 @@ export function OriginalFishGame() {
   }, [operation, competitions, navigate, queryClient]);
   return <div className="original-game-viewport bg-background">
     {!frameReady&&<div className="game-loading-screen"><img src={loadingArt} alt="هامور شابك 361" width={1024} height={1536}/><div className="auth-loading"><strong>جارٍ تجهيز المحيط…</strong><div className="auth-progress"><span className="game-loading-progress"/></div></div></div>}
-    <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} onLoad={()=>setFrameReady(true)} />}</main>
+    <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
     {admin&&<Button size="sm" className="fixed top-[68px] right-2 z-50 h-7 gap-1 px-2 text-xs shadow-md" onClick={()=>void navigate({to:'/admin'})}><ShieldCheck size={14}/>الإدارة</Button>}
   </div>;
 }

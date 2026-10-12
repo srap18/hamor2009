@@ -83,6 +83,7 @@ window.onlineRequest('load').then(result => {
   window.applyOnlineState(result.state, 'load');
   updateHudProfilePic(); showScreen('mainScreen');
   GameMusic.allow();
+  parent.postMessage({ type: 'hamour:ready' }, '*');
 }).catch(error => showSbcMessage(error.message));
 // Redeem codes are validated, single-use per player and credited only by the server.
 window.openRedeemCode = () => {
