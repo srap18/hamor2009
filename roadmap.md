@@ -1,6 +1,7 @@
 # Original fishing game import
 
 ## Observer combat effects
+- [x] Add a transparent visitor attacker notice; authenticated browser with isolated visual events verified ten-second dismissal, immediate replacement, stale-name response protection, safe text and ocean-switch cleanup with no runtime errors. No live attack or player-data changes; build OK, preview only.
 - [x] Show audit-projected accepted missiles and impacts to owners and visitors with independent two-second polling, event deduplication and ocean-switch cancellation. Authenticated browser read flow and isolated owner/visitor visual simulation passed with no runtime errors; no live multi-account attack was performed or player combat/economy changed. Build OK; preview only.
 
 ## Theft synchronization and premium entry

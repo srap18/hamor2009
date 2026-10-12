@@ -2,6 +2,32 @@
 (function () {
   let ocean = null, cursor = null, busy = false, generation = 0;
   const seen = new Map(), effects = new Set();
+  let notice = null, noticeTimeout = null, noticeSequence = 0;
+  function clearNotice() {
+    clearTimeout(noticeTimeout); noticeTimeout = null; noticeSequence++;
+    if (notice) notice.remove(); notice = null;
+  }
+  function showAttacker(event, target, version) {
+    const main = document.getElementById('mainScreen');
+    if (!STATE._visiting || !main?.classList.contains('visible')) return;
+    clearNotice();
+    const sequence = noticeSequence;
+    notice = document.createElement('div');
+    notice.className = 'combat-attacker-notice'; notice.dir = 'rtl';
+    notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
+    const symbol = document.createElement('span'); symbol.className = 'combat-notice-symbol'; symbol.textContent = '⚔'; symbol.setAttribute('aria-hidden', 'true');
+    const copy = document.createElement('span'); copy.className = 'combat-notice-copy';
+    const label = document.createElement('span'); label.className = 'combat-notice-label'; label.textContent = 'هجوم على المحيط';
+    const name = document.createElement('span'); name.className = 'combat-notice-name'; name.textContent = 'المهاجم: اللاعب';
+    copy.append(label, name); notice.append(symbol, copy); main.appendChild(notice);
+    noticeTimeout = setTimeout(clearNotice, 10000);
+    // Reuse the existing authenticated public island projection; never expose audit data.
+    window.oaFetchPlayerIsland(event.fromUid).then(player => {
+      if (!notice || sequence !== noticeSequence || syncOcean() !== target || generation !== version) return;
+      const decoded = document.createElement('textarea'); decoded.innerHTML = String(player?.name || 'اللاعب');
+      name.textContent = 'المهاجم: ' + decoded.value;
+    }).catch(() => { /* Keep the safe fallback if the public profile is unavailable. */ });
+  }
   const currentOcean = () => STATE._visiting
     ? (STATE._visitingIsReal ? String(STATE._visitingBotId) : null)
     : (STATE._serverLoaded ? String(window.oaAuth.uid) : null);
@@ -9,6 +35,7 @@
     const next = currentOcean();
     if (next !== ocean) {
       ocean = next; cursor = null; generation++;
+      clearNotice();
       effects.forEach(el => el.remove()); effects.clear();
     }
     return ocean;
@@ -22,6 +49,7 @@
   }
   function remove(el) { el.remove(); effects.delete(el); }
   function play(event, target, version) {
+    showAttacker(event, target, version);
     const weapon = WEAPON_DEFS[event.weaponKey];
     const canvas = document.getElementById('canvas_' + event.boatId);
     const main = document.getElementById('mainScreen');
@@ -85,5 +113,9 @@
     finally { busy = false; }
   }
   setInterval(poll, 2000);
+  setInterval(() => {
+    syncOcean();
+    if (notice && !document.getElementById('mainScreen')?.classList.contains('visible')) clearNotice();
+  }, 250);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void poll(); });
 })();
