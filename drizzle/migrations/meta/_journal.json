@@ -225,6 +225,13 @@
       "when": 1791791551821,
       "tag": "0031_gift_background_to_player",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1791791589072,
+      "tag": "0032_gift_background_catalog_id",
+      "breakpoints": true
     }
   ]
 }
