@@ -1,5 +1,8 @@
 # Original fishing game import
 
+## Observer combat effects
+- [ ] Show server-accepted missile and impact effects to the ocean owner and visitors, without changing combat or economy; verify deduplication and island switching.
+
 ## Theft synchronization and premium entry
 - [x] Show incoming thefts without reopening and enforce the stopped-thief one-hour boat penalty with server time; direct authenticated access to the penalty action is blocked. A full live two-player theft was not run because no second isolated signed-in session was available.
 - [x] Add premium loading, sign-in and install-guidance screens without changing the ocean or economy; phone, desktop and signed-in play rendering verified.
