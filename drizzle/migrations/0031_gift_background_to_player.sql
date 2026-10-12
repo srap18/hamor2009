@@ -3,7 +3,7 @@ DECLARE a jsonb; t jsonb; ab boolean; tb boolean; qty integer; r jsonb; c jsonb;
 BEGIN
  IF p_actor=p_target THEN RAISE EXCEPTION 'Invalid target'; END IF;
  IF EXISTS(SELECT 1 FROM game_audit WHERE actor_id=p_actor AND request_id=p_request) THEN RAISE EXCEPTION 'Duplicate request'; END IF;
- SELECT data INTO c FROM game_catalog WHERE id='main';
+ SELECT data INTO c FROM game_catalog WHERE id='original';
  IF p_bg='day' OR (c IS NOT NULL AND c->'bg'->p_bg IS NULL) THEN RAISE EXCEPTION 'Missing background'; END IF;
  PERFORM 1 FROM player_games WHERE user_id IN (p_actor,p_target) ORDER BY user_id FOR UPDATE;
  SELECT state,banned INTO a,ab FROM player_games WHERE user_id=p_actor;
