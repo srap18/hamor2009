@@ -128,22 +128,41 @@ export const listCodes = createServerFn({method:'GET'}).middleware([requireSupab
   return {codes:data??[]};
 });
 
-export const getMonsterSchedule = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
+const scopeEnum=z.enum(['solo','tribe','server']);
+export const getMonsterSchedule = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({scope:scopeEnum}).strict().parse(input)).handler(async ({data,context})=>{
   const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'events'});
   if(!allowed) throw new Error('ليس لديك صلاحية');
-  const {monsterScheduleSchema,monsterWindow,defaultMonsterSchedule}=await import('@/lib/monster-schedule');
+  const {monsterScheduleSchema,monsterWindow,defaultMonsterSchedules,monsterScheduleId}=await import('@/lib/monster-schedule');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const {data:row}=await supabaseAdmin.from('game_catalog').select('data').eq('id','monster_schedule').maybeSingle();
-  const p=monsterScheduleSchema.safeParse(row?.data); const schedule=p.success?p.data:defaultMonsterSchedule;
-  return {schedule,window:monsterWindow(schedule,Date.now()),serverNow:Date.now()};
+  const {data:row}=await supabaseAdmin.from('game_catalog').select('data').eq('id',monsterScheduleId(data.scope)).maybeSingle();
+  const p=monsterScheduleSchema.safeParse(row?.data); const schedule=p.success?p.data:defaultMonsterSchedules[data.scope];
+  let live:{hp:number;maxHp:number;defeated:boolean;participants:number;top:{name:string;damage:number}[]}|null=null;
+  if(data.scope==='server'){
+    const {data:m}=await supabaseAdmin.from('game_shared_monsters').select('*').eq('id','server').maybeSingle();
+    if(m){const {data:hits}=await supabaseAdmin.from('game_monster_hits').select('player_id,damage').eq('monster_id','server').eq('day',m.day).order('damage',{ascending:false}).limit(10);
+      const {data:names}=await supabaseAdmin.from('profiles').select('id,display_name').in('id',(hits??[]).map(h=>h.player_id));
+      const {count}=await supabaseAdmin.from('game_monster_hits').select('player_id',{count:'exact',head:true}).eq('monster_id','server').eq('day',m.day);
+      live={hp:Number(m.hp),maxHp:Number(m.max_hp),defeated:m.defeated,participants:count??0,top:(hits??[]).map(h=>({name:names?.find(n=>n.id===h.player_id)?.display_name??'لاعب',damage:Number(h.damage)}))};}
+  }
+  return {schedule,window:monsterWindow(schedule,Date.now()),live};
 });
-export const saveMonsterSchedule = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({mode:z.enum(['daily','always','closed']),startHour:z.number().int().min(0).max(23),durationHours:z.number().int().min(1).max(24),forceHours:z.number().int().min(0).max(72),reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
+export const saveMonsterSchedule = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({scope:scopeEnum,mode:z.enum(['daily','always','closed']),startHour:z.number().int().min(0).max(23),durationHours:z.number().int().min(1).max(24),forceHours:z.number().int().min(0).max(72),maxHp:z.number().int().min(1000).max(1000000000).optional(),resetMonster:z.boolean().optional(),reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
   const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'events'});
   if(!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  const {monsterScheduleId}=await import('@/lib/monster-schedule');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const schedule={mode:data.mode,startHour:data.startHour,durationHours:data.durationHours,forceUntil:data.forceHours>0?Date.now()+data.forceHours*3600000:null};
-  const {error}=await supabaseAdmin.from('game_catalog').upsert({id:'monster_schedule',data:schedule as unknown as Json});
+  const schedule={mode:data.mode,startHour:data.startHour,durationHours:data.durationHours,forceUntil:data.forceHours>0?Date.now()+data.forceHours*3600000:null,...(data.scope!=='solo'&&data.maxHp?{maxHp:data.maxHp}:{})};
+  const {error}=await supabaseAdmin.from('game_catalog').upsert({id:monsterScheduleId(data.scope),data:schedule as unknown as Json});
   if(error) throw new Error('تعذر حفظ موعد الوحش');
-  await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'panel:monster:schedule',request_id:data.requestId,details:{...schedule,reason:data.reason} as unknown as Json});
+  if(data.resetMonster&&data.scope!=='solo'){
+    const hp=data.maxHp??(data.scope==='server'?10000000:2000000);
+    const q=supabaseAdmin.from('game_shared_monsters').update({hp,max_hp:hp,defeated:false,updated_at:new Date().toISOString()});
+    const {error:e}=await (data.scope==='server'?q.eq('id','server'):q.eq('scope','tribe'));
+    if(e) throw new Error('تعذر إعادة الوحش');
+    const h=supabaseAdmin.from('game_monster_hits').delete();
+    const {error:he}=await (data.scope==='server'?h.eq('monster_id','server'):h.like('monster_id','tribe:%'));
+    if(he) throw new Error('تعذر إعادة الوحش');
+  }
+  await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'panel:monster:schedule',request_id:data.requestId,details:{scope:data.scope,...schedule,reset:!!data.resetMonster,reason:data.reason} as unknown as Json});
   return {ok:true};
 });

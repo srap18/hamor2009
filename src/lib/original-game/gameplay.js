@@ -286,7 +286,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     var rot = weaponIconRotDeg(key) + travel - (MON_ICON_NOSE_DEG[key] || 150);
 
     inFlight = true;
-    var req = oaCallFunction('attackMonster', 'europe-west1', { boatId: String(chosen.id), weaponKey: key });
+    var req = oaCallFunction('attackMonster', 'europe-west1', { boatId: String(chosen.id), weaponKey: key, scope: window.MON_SCOPE || 'solo' });
     req.catch(function () {});                      // handled when the weapon arrives
     var m = document.createElement('img');
     m.src = w.img; m.className = 'mon-missile';
@@ -405,7 +405,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     if (giftBusy) return;
     giftBusy = true;
     showFullLoadingOverlay();                               // v186: spinner while the rewards come in
-    oaCallFunction('claimMonsterGift', 'europe-west1', {}).then(function (res) {
+    oaCallFunction('claimMonsterGift', 'europe-west1', { scope: window.MON_SCOPE || 'solo' }).then(function (res) {
       hideFullLoadingOverlay();
       giftBusy = false; giftAvail = false; showArenaGift(false);
       var lines = (res.gift || []).map(function (g) {
@@ -443,16 +443,20 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
   }
   async function loadTribeMonster() {           // server answer (server time), used when the page opens
     try {
-      var r = await oaCallFunction('getTribeMonster', 'europe-west1', {});
+      var r = await oaCallFunction('getTribeMonster', 'europe-west1', { scope: window.MON_SCOPE || 'solo' });
       if (r && r.serverNow) { MON_SERVER_OFFSET = r.serverNow - Date.now(); window.MON_SERVER_OFFSET = MON_SERVER_OFFSET; }
-      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable, schedule: r.schedule };
+      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable, schedule: r.schedule, participants: r.participants };
     } catch (e) { return fetchTribeMonster(); }
   }
   async function fetchTribeMonster() {          // plain read, used every 5 s while you're in the arena
-    try { const r = await oaCallFunction('getTribeMonster', 'europe-west1', {}); return { ...r, tribeId: STATE.tribeId }; } catch (e) { return null; }
+    try { const r = await oaCallFunction('getTribeMonster', 'europe-west1', { scope: window.MON_SCOPE || 'solo' }); return { ...r, tribeId: STATE.tribeId }; } catch (e) { return null; }
   }
   function applyMonsterState(ms, live) {
     if (!ms) return;
+    var lbl = document.getElementById('monScopeLabel');
+    if (!lbl) { lbl = document.createElement('div'); lbl.id = 'monScopeLabel'; lbl.style.cssText = 'position:absolute;top:calc(env(safe-area-inset-top,0px) + 54px);left:50%;transform:translateX(-50%);z-index:30;padding:4px 14px;border-radius:14px;background:rgba(20,12,4,.65);border:1px solid #d6a84a;color:#ffe2a0;font:700 13px Tajawal,sans-serif;white-space:nowrap;pointer-events:none;'; arena.appendChild(lbl); }
+    var sc = window.MON_SCOPE || 'solo';
+    lbl.textContent = sc === 'server' ? 'وحش السيرفر' + (ms.participants != null ? ' — ' + ms.participants + ' مشارك' : '') : sc === 'tribe' ? 'وحش القبيلة' + (ms.participants != null ? ' — ' + ms.participants + ' مشارك' : '') : 'الوحش الفردي';
     STATE.monster = ms;
     if ((ms.kind || 'thunder') !== MON_KIND) {          // the other monster has arrived
       window.monFxReset();
@@ -519,9 +523,11 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
   };
 
   /* ---------- open / close ---------- */
-  window.openMonsterArena = function () {
-    // The connected arena is personal; shared tribe services are not enabled.
-    if (opening) return;                                    // already loading (double tap)
+  window.openMonsterArena = function (scope) {
+    if (opening) return;
+    if (!scope) { monChooseScope(); return; }
+    if (window.MON_SCOPE !== scope) { STATE.monster = null; MON_KIND = null; }
+    window.MON_SCOPE = scope;                                    // already loading (double tap)
     opening = true;
     window.monStopAttacks(); window.monFxReset(); hideShip();
     hitCount = 0; thunderPending = false; inFlight = false; thunderHealth = null;
@@ -551,6 +557,18 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     }
     loadTribeMonster().then(enter, function () { enter(null); });
   };
+  function monChooseScope() {               // which monster: solo, tribe-shared or server-wide
+    var old = document.getElementById('monScopePick'); if (old) old.remove();
+    var ov = document.createElement('div'); ov.id = 'monScopePick';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;';
+    var opts = [['server', 'وحش السيرفر', 'كل اللاعبين يهاجمونه معاً'], ['tribe', 'وحش القبيلة', 'أعضاء قبيلتك ضد وحش واحد'], ['solo', 'الوحش الفردي', 'تواجهه وحدك']];
+    var box = '<div style="width:min(88vw,330px);background:linear-gradient(#3a2410,#1c1006);border:2px solid #d6a84a;border-radius:18px;padding:16px;text-align:center;font-family:Tajawal,sans-serif;direction:rtl;box-shadow:0 10px 40px rgba(0,0,0,.6)"><div style="color:#ffd879;font-weight:800;font-size:19px;margin-bottom:12px">اختر الوحش</div>';
+    opts.forEach(function (o) { box += '<button data-s="' + o[0] + '" style="display:block;width:100%;margin:8px 0;padding:11px;border-radius:12px;border:1px solid #d6a84a;background:linear-gradient(#7a4c16,#4a2a0a);color:#fff3d0;cursor:pointer;font-family:inherit"><b style="font-size:16px">' + o[1] + '</b><br><span style="font-size:12px;opacity:.85">' + o[2] + '</span></button>'; });
+    box += '<button data-s="" style="margin-top:6px;background:none;border:none;color:#e9cf9a;font-family:inherit;cursor:pointer">إلغاء</button></div>';
+    ov.innerHTML = box;
+    ov.addEventListener('click', function (e) { var t = e.target.closest('button'); if (!t && e.target !== ov) return; ov.remove(); if (t && t.dataset.s) window.openMonsterArena(t.dataset.s); });
+    document.body.appendChild(ov);
+  }
   var opening = false;
   window.closeMonsterArena = function () {
     clearTimeout(startTimer); clearTimeout(giftTimer);

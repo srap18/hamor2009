@@ -6,9 +6,18 @@ export const monsterScheduleSchema = z.object({
   startHour: z.number().int().min(0).max(23),
   durationHours: z.number().int().min(1).max(24),
   forceUntil: z.number().int().nullable(),
+  maxHp: z.number().int().min(1000).max(1000000000).optional(),
 }).strict();
 export type MonsterSchedule = z.infer<typeof monsterScheduleSchema>;
-export const defaultMonsterSchedule: MonsterSchedule = { mode: 'daily', startHour: 10, durationHours: 14, forceUntil: null };
+export type MonsterScope = 'solo' | 'tribe' | 'server';
+export const monsterScopes: Record<MonsterScope, string> = { solo: 'الوحش الفردي', tribe: 'وحش القبيلة', server: 'وحش السيرفر' };
+export const defaultMonsterSchedules: Record<MonsterScope, MonsterSchedule> = {
+  solo: { mode: 'always', startHour: 10, durationHours: 14, forceUntil: null },
+  tribe: { mode: 'always', startHour: 10, durationHours: 14, forceUntil: null, maxHp: 2000000 },
+  server: { mode: 'daily', startHour: 10, durationHours: 14, forceUntil: null, maxHp: 10000000 },
+};
+export const defaultMonsterSchedule = defaultMonsterSchedules.server;
+export const monsterScheduleId = (s: MonsterScope) => s === 'server' ? 'monster_schedule' : `monster_schedule_${s}`;
 
 const H = 3600000, TZ = 3 * H;
 export function monsterWindow(s: MonsterSchedule, now: number) {
