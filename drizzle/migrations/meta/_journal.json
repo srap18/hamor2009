@@ -274,6 +274,13 @@
       "when": 1791811086454,
       "tag": "0038_tribe_levels_and_sub_upgrade_odds",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1791811356205,
+      "tag": "0039_sub_upgrade_odds_user_rates",
+      "breakpoints": true
     }
   ]
 }
