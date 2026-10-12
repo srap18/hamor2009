@@ -92,7 +92,7 @@ export function OriginalFishGame() {
       const { id, action, payload } = event.data;
       if (typeof id !== 'string' || typeof action !== 'string') return;
       const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
-      const readOnly = ['getCombatEvents','getIncomingSteals','getPlayers','getIsland','getNotifications','getProfilePics','getTribe','competitions'].includes(action);
+      const readOnly = ['getCombatEvents','getIncomingSteals','getPlayers','getIsland','getNotifications','getProfilePics','getTribe','getTribeLeaderboard','competitions'].includes(action);
       const run = async () => {
         try {
           if (action === 'logout') { await logout(); return; }
