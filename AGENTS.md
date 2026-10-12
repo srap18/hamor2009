@@ -17,6 +17,7 @@
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Public home and auth pages lead to a named protected play route, preserving a single home route and client-side session hydration.
 - Cross-player ship actions lock both player rows in stable order and expose only projected island data; combat animations run only after server acceptance, preventing false attacks and double spending.
+- Stopped-theft penalties live in a service-only table and are enforced by authenticated server functions using server time, so reloads and device-clock changes cannot bypass them.
 - Task rewards and tier eligibility are defined and checked in the row-locked transaction, never accepted from client flags; rewards reconcile from the returned snapshot to avoid duplicate visual credit.
 - Reuse the bundled game cover on sign-in screens; keep the play view free of an outer header to preserve the user's requested game area.
 - Pin the play viewport and allow only vertical page gestures; preserve the original capped ocean frame and use vertical scrolling on short landscape screens instead of scaling the game, so artwork and tap regions remain aligned.

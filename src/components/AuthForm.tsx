@@ -26,6 +26,7 @@ export function AuthForm() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent>();
   useEffect(() => {
     const fallback = window.setTimeout(() => setAuthChecked(true), 4500);
+    const artFallback = window.setTimeout(() => setArtReady(true), 700);
     void supabase.auth.getUser().then(({ data }) => {
       window.clearTimeout(fallback);
       if (data.user) void navigate({ to: '/play', replace: true });
@@ -33,7 +34,7 @@ export function AuthForm() {
     });
     const capture = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
     window.addEventListener('beforeinstallprompt', capture);
-    return () => { window.clearTimeout(fallback); window.removeEventListener('beforeinstallprompt', capture); };
+    return () => { window.clearTimeout(fallback); window.clearTimeout(artFallback); window.removeEventListener('beforeinstallprompt', capture); };
   }, [navigate]);
   async function install() {
     if (installPrompt) {
