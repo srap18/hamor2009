@@ -9,6 +9,7 @@ import originalInterface from '@/lib/original-game/interface.html?raw';
 import originalGameplay from '@/lib/original-game/gameplay.js?raw';
 import onlineAdapter from '@/lib/original-game/online.js?raw';
 import startGame from '@/lib/original-game/online-start.js?raw';
+import combatObserver from '@/lib/original-game/combat-observer.js?raw';
 import assets from '@/lib/original-game/assets.json';
 import { Button } from '@/components/ui/button';
 import { ShieldCheck } from 'lucide-react';
@@ -62,7 +63,7 @@ function createOriginalDocument() {
     .replaceAll('HAMOUR_LOADING_ART', loadingArt)
     .replace('<head>', `<head>${policy}`)
     .replace('</head>', '<style>html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}</style></head>')
-    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
+    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}${script(combatObserver)}</body>`);
 }
 
 export function OriginalFishGame() {
@@ -89,7 +90,7 @@ export function OriginalFishGame() {
       const { id, action, payload } = event.data;
       if (typeof id !== 'string' || typeof action !== 'string') return;
       const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
-      const readOnly = ['getIncomingSteals','getPlayers','getIsland','getNotifications','getProfilePics','getTribe','competitions'].includes(action);
+      const readOnly = ['getCombatEvents','getIncomingSteals','getPlayers','getIsland','getNotifications','getProfilePics','getTribe','competitions'].includes(action);
       const run = async () => {
         try {
           if (action === 'logout') { await logout(); return; }
