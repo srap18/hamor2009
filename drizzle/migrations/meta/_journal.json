@@ -260,6 +260,13 @@
       "when": 1791798521883,
       "tag": "0036_fix_shared_monster_var",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1791798767305,
+      "tag": "0037_trusted_weapon_damage",
+      "breakpoints": true
     }
   ]
 }
