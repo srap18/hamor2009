@@ -204,6 +204,13 @@
       "when": 1791779331601,
       "tag": "0028_restrict_tribe_table_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1791789858693,
+      "tag": "0029_independent_background_activation_times",
+      "breakpoints": true
     }
   ]
 }
