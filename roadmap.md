@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Device screen sizing
+- [x] Compared Pirate Kings fixed viewport/vertical gesture strategy; pinned the game viewport, blocked sideways panning, and preserved existing ocean width/art alignment. Short landscape uses vertical scrolling, not whole-game scaling.
+- [x] Authenticated Chromium checks passed at 320×568, 390×844, 430×932, 768×1024, 1280×900 and 844×390: no horizontal document overflow/scroll or runtime errors; landscape lower controls reachable and background shop visible. Portrait/tablet/desktop artwork rectangles unchanged; build OK. No purchases or player-property mutations; physical iOS/Android touch gestures not tested.
+
 ## Temporary duration presentation
 - [x] Restrict remaining times to the owner and preserve independent countdowns per used background copy, leaving unused stock untouched.
 - [x] Isolated PostgreSQL tests verify five-copy stock, independent activations, resume without consumption/reset, exact expiry rejection, legacy preservation and unchanged economy. Authenticated UI and isolated response checks verify visitor-hidden counters and used-copy selection; no real activation/persistent roundtrip performed on player data.

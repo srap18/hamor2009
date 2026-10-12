@@ -59,7 +59,7 @@ function createOriginalDocument() {
   const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'none'; media-src ${musicUrl}; frame-src 'none'; form-action 'none'; base-uri 'none'">`;
   return replaceAssets(originalInterface)
     .replace('<head>', `<head>${policy}`)
-    .replace('</head>', '<style>html,body{touch-action:pan-x pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}</style></head>')
+    .replace('</head>', '<style>html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}</style></head>')
     .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}</body>`);
 }
 
@@ -99,7 +99,7 @@ export function OriginalFishGame() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [operation, competitions, navigate, queryClient]);
-  return <div className="bg-background">
+  return <div className="original-game-viewport bg-background">
     <main className="original-game-shell">{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
     {admin&&<Button size="sm" className="fixed top-[68px] right-2 z-50 h-7 gap-1 px-2 text-xs shadow-md" onClick={()=>void navigate({to:'/admin'})}><ShieldCheck size={14}/>الإدارة</Button>}
   </div>;
