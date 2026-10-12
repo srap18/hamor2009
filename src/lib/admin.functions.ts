@@ -127,3 +127,23 @@ export const listCodes = createServerFn({method:'GET'}).middleware([requireSupab
   if(error) throw new Error('تعذر تحميل الأكواد');
   return {codes:data??[]};
 });
+
+export const getMonsterSchedule = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
+  const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'events'});
+  if(!allowed) throw new Error('ليس لديك صلاحية');
+  const {monsterScheduleSchema,monsterWindow,defaultMonsterSchedule}=await import('@/lib/monster-schedule');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:row}=await supabaseAdmin.from('game_catalog').select('data').eq('id','monster_schedule').maybeSingle();
+  const p=monsterScheduleSchema.safeParse(row?.data); const schedule=p.success?p.data:defaultMonsterSchedule;
+  return {schedule,window:monsterWindow(schedule,Date.now()),serverNow:Date.now()};
+});
+export const saveMonsterSchedule = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({mode:z.enum(['daily','always','closed']),startHour:z.number().int().min(0).max(23),durationHours:z.number().int().min(1).max(24),forceHours:z.number().int().min(0).max(72),reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
+  const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'events'});
+  if(!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const schedule={mode:data.mode,startHour:data.startHour,durationHours:data.durationHours,forceUntil:data.forceHours>0?Date.now()+data.forceHours*3600000:null};
+  const {error}=await supabaseAdmin.from('game_catalog').upsert({id:'monster_schedule',data:schedule as unknown as Json});
+  if(error) throw new Error('تعذر حفظ موعد الوحش');
+  await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'panel:monster:schedule',request_id:data.requestId,details:{...schedule,reason:data.reason} as unknown as Json});
+  return {ok:true};
+});

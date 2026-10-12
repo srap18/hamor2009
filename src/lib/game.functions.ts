@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Json } from '@/integrations/supabase/types';
+import { monsterScheduleSchema, monsterWindow, defaultMonsterSchedule } from '@/lib/monster-schedule';
 
 const operationSchema = z.object({ action: z.string().max(60), payload: z.record(z.unknown()).default({}), requestId: z.string().uuid(), playerId: z.string().uuid().optional() });
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
@@ -158,6 +159,13 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (error || !admin) throw new Error('غير مصرح لك بهذه العملية');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    let monsterOpen: ReturnType<typeof monsterWindow> | null = null;
+    if (data.action === 'attackMonster' || data.action === 'getTribeMonster') {
+      const { data: row } = await supabaseAdmin.from('game_catalog').select('data').eq('id', 'monster_schedule').maybeSingle();
+      const parsed = monsterScheduleSchema.safeParse(row?.data);
+      monsterOpen = monsterWindow(parsed.success ? parsed.data : defaultMonsterSchedule, Date.now());
+      if (data.action === 'attackMonster' && !monsterOpen.open) throw new Error('الوحش غير متاح الآن؛ انتظر موعد ظهوره');
+    }
     if (data.action === 'getCombatEvents') {
       const targetUid = String(payload.targetUid);
       const { data: visible, error: visibilityError } = await supabaseAdmin.from('player_games')
@@ -356,6 +364,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         : result.state;
       return { ...result, state, uid: context.userId, admin: Boolean(result.admin || staff), serverNow: Date.now() };
     }
+    if (monsterOpen && result && typeof result === 'object' && !Array.isArray(result)) return { ...result, schedule: monsterOpen, serverNow: Date.now() };
     // Server clock lets countdowns ignore changes to the player's device time.
     if (result && typeof result === 'object' && !Array.isArray(result) && !('serverNow' in result)) return { ...result, serverNow: Date.now() };
     return result;

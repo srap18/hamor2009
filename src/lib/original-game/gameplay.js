@@ -445,7 +445,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     try {
       var r = await oaCallFunction('getTribeMonster', 'europe-west1', {});
       if (r && r.serverNow) { MON_SERVER_OFFSET = r.serverNow - Date.now(); window.MON_SERVER_OFFSET = MON_SERVER_OFFSET; }
-      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable };
+      return { tribeId: STATE.tribeId, kind: r.kind || 'thunder', hp: r.hp, maxHp: r.maxHp, defeated: !!r.defeated, giftAvailable: r.giftAvailable, schedule: r.schedule };
     } catch (e) { return fetchTribeMonster(); }
   }
   async function fetchTribeMonster() {          // plain read, used every 5 s while you're in the arena
@@ -531,6 +531,12 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     function enter(ms) {
       opening = false;
       hideFullLoadingOverlay();
+      if (ms && ms.schedule && !ms.schedule.open) {        // server schedule: the monster is away
+        var at = ms.schedule.opensAt, txt = 'وحش السيرفر غير متاح الآن';
+        if (at) { var left = Math.max(0, at - (Date.now() + MON_SERVER_OFFSET)), h = Math.floor(left / 3600000), m = Math.ceil((left % 3600000) / 60000);
+          txt += ' — يظهر بعد ' + (h ? h + ' ساعة و' : '') + m + ' دقيقة'; }
+        showSbcMessage(txt); return;
+      }
       defeated = false;
       var cached = (STATE.monster && STATE.monster.tribeId === STATE.tribeId) ? STATE.monster : { tribeId: STATE.tribeId, kind: 'thunder', hp: null, defeated: false };
       applyMonsterState(ms || cached, false);
