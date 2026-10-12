@@ -3420,6 +3420,8 @@ async function refreshRealLeaderboard() {
     REAL_LEADERBOARD = players;
     applyRankPics(REAL_LEADERBOARD);
     if (_rankTab === 'ranking') renderRankTab();
+
+    loadRankPics(players.slice(0, 30).map(p => p.id)).then(changed => { if (changed && _rankTab === 'ranking') renderRankTab(); });
   }
 }
 
@@ -10275,7 +10277,7 @@ async function confirmAcsCrop() {
   ctx.closePath();
   ctx.clip();
   ctx.drawImage(st.img, sx, sy, sSize, sSize, 0, 0, outputSize, outputSize);
-  STATE.profilePic = canvas.toDataURL('image/png');
+  STATE.profilePic = canvas.toDataURL('image/jpeg', 0.85);
   renderAcsAvatar();
   acsSetDirty(true);
   updateHudProfilePic();

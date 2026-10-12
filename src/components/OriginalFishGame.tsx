@@ -89,7 +89,8 @@ export function OriginalFishGame() {
       const { id, action, payload } = event.data;
       if (typeof id !== 'string' || typeof action !== 'string') return;
       const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
-      chain = chain.then(async () => {
+      const readOnly = ['getIncomingSteals','getPlayers','getIsland','getNotifications','getProfilePics','getTribe','competitions'].includes(action);
+      const run = async () => {
         try {
           if (action === 'logout') { await logout(); return; }
           if (action === 'competitions') { const r = await competitions(); respond({ result: r.competitions.filter(c => !c.settled_at || Date.now() - new Date(c.ends_at).getTime() < 7 * 86400000).map(c => ({ title: c.title, description: c.description, metric: c.metric, fishKey: c.fish_key, winners: c.winners, reward: c.reward, startsAt: c.starts_at, endsAt: c.ends_at, settled: Boolean(c.settled_at), mine: c.mine, myScore: c.myScore, board: c.board.slice(0, 20).map(b => ({ name: b.display_name, score: b.score })) })) }); return; }
@@ -99,10 +100,14 @@ export function OriginalFishGame() {
           if(action==='load'&&result&&typeof result==='object'&&!Array.isArray(result)&&'admin' in result)setAdmin(Boolean(result.admin));
           respond({ result });
         } catch (error) { respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' }); }
-      });
+      };
+      // A stuck server call must never freeze the queue; reads run beside it.
+      const guarded = () => Promise.race([run(), new Promise<void>(resolve => setTimeout(() => { respond({ error: 'انتهت مهلة الاتصال' }); resolve(); }, 25000))]);
+      if (readOnly) void guarded(); else chain = chain.then(guarded);
     };
+    const fallback = setTimeout(() => setFrameReady(true), 20000);
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => { clearTimeout(fallback); window.removeEventListener('message', onMessage); };
   }, [operation, competitions, navigate, queryClient]);
   return <div className="original-game-viewport bg-background">
     {!frameReady&&<div className="game-loading-screen"><img src={loadingArt} alt="هامور شابك 361" width={1024} height={1536}/><div className="auth-loading"><strong>جارٍ تجهيز المحيط…</strong><div className="auth-progress"><span className="game-loading-progress"/></div></div></div>}
