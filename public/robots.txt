@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /play
+Disallow: /admin
+Disallow: /account
+
+Sitemap: https://hamor2009.lovable.app/sitemap.xml
