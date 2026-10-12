@@ -33,6 +33,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   sellFish: z.object({ items: z.array(z.object({ key: z.string().min(1).max(50), qty: z.number().int().min(1).max(100000000), freshness: z.number().finite().optional() }).strict()).min(1).max(60) }).strict(),
   useBackground: z.object({ bgId: z.string().min(1).max(50), instanceId: z.string().min(1).max(160).optional() }).strict(),
   repairWarBg: z.object({}).strict(),
+  giftBackgroundToFriend: z.object({ targetUid: z.string().uuid(), bgId: z.string().min(1).max(50) }).strict(),
   resetBackground: z.object({}).strict(), claimDailyReward: z.object({}).strict(), upgradeMarketLevel: z.object({}).strict(),
   'admin:balance': z.object({ currency: z.enum(['coins', 'balance']), amount: z.number().finite().min(0).max(1000000000), reason: z.string().min(3).max(200) }).strict(),
   'admin:ban': z.object({ banned: z.boolean(), reason: z.string().max(200).optional() }).strict(),
@@ -233,6 +234,14 @@ export const gameOperation = createServerFn({ method: 'POST' })
         return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
+    }
+    if (data.action === 'giftBackgroundToFriend') {
+      const { data: gift, error: giftError } = await supabaseAdmin.rpc('gift_background', { p_actor: context.userId, p_target: String(payload.targetUid), p_bg: String(payload.bgId), p_request: data.requestId });
+      if (giftError) {
+        console.error('Background gift rejected', giftError.message);
+        throw new Error(giftError.message.includes('do not own') ? 'do not own — ليس لديك هذه الخلفية' : giftError.message.includes('suspended') ? 'الحساب موقوف' : 'تعذر إرسال الخلفية');
+      }
+      return gift;
     }
     if (data.action === 'upgradeTribeShip') {
       const { data: up, error: upError } = await supabaseAdmin.rpc('upgrade_tribe_ship', { p_actor: context.userId, p_boat: String(payload.boatId), p_request: data.requestId });

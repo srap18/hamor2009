@@ -696,6 +696,15 @@ export type Database = {
         Returns: Json
       }
       game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
+      gift_background: {
+        Args: {
+          p_actor: string
+          p_bg: string
+          p_request: string
+          p_target: string
+        }
+        Returns: Json
+      }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       moderate_game_chat: {
         Args: {
