@@ -31,7 +31,11 @@ window.addEventListener('message', event => {
   if (!request) return;
   pendingOnline.delete(event.data.id); clearTimeout(request.timer);
   if (event.data.error) request.reject(new Error(event.data.error));
-  else request.resolve(event.data.result);
+  else {
+    const r = event.data.result;
+    if (r && typeof r.serverNow === 'number') window.MON_SERVER_OFFSET = r.serverNow - Date.now();
+    request.resolve(r);
+  }
 });
 window.oaCallFunction = async (name, region, payload = {}) => {
   let result;
