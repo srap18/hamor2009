@@ -7181,6 +7181,7 @@ function fmtTlpBalance(v) {
   return (Math.round(v * 100) / 100).toString();
 }
 function openTribeLogoPicker(context) {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   window._logoPickerContext = context || window._logoPickerContext || 'create';
   window._tribeName = document.getElementById('tribeNameInput')?.value || window._tribeName || '';
   const body = document.getElementById('tribeLogoPickerBody');
