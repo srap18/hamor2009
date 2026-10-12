@@ -82,6 +82,8 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
 const chatText = z.string().trim().min(1).max(300);
 const extraSchemas: Record<string, z.ZodTypeAny> = {
   donateGold: z.object({}).strict(),
+  saveDisplayName: z.object({ name: z.string().min(1).max(40) }).strict(),
+  getTribeLeaderboard: z.object({}).strict(),
   donateFish: z.object({ fishKey: z.string().regex(/^[A-Za-z]{2,30}$/) }).strict(),
   exchangeGems: z.object({ key: z.enum(['bomb_atomic', 'lucky']) }).strict(),
   buyTribeLogo: z.object({ itemType: z.literal('tribeLogo'), itemKey: z.string().min(1).max(20), qty: z.number().optional() }).strict(),
@@ -138,6 +140,22 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     if (error) throw new Error('تعذر تنفيذ العملية'); return { ok: true };
   }
   if (action === 'removeFriend') { const t = String(payload.targetUid); await supabaseAdmin.from('game_friends').delete().or(`and(requester_id.eq.${userId},addressee_id.eq.${t}),and(requester_id.eq.${t},addressee_id.eq.${userId})`); return { ok: true }; }
+  if (action === 'saveDisplayName') {
+    const name = String(payload.name).replace(/\s+/g, ' ').trim();
+    if (name.length < 2 || name.length > 20 || /[<>"'`&\\{}]/.test(name) || /(ادار|إدار|مشرف|المالك|admin|owner)/i.test(name)) throw new Error('اسم غير مسموح؛ استخدم من 2 إلى 20 حرفاً بدون رموز');
+    const { error } = await supabaseAdmin.from('profiles').update({ display_name: name }).eq('id', userId);
+    if (error) throw new Error('تعذر حفظ الاسم');
+    return { ok: true, name };
+  }
+  if (action === 'getTribeLeaderboard') {
+    // Public ranking projection only: tribe identity, level, donations and member names.
+    const { data: tribes } = await supabaseAdmin.from('game_tribes').select('id,name,logo,level,donation,statement,leader_id').order('donation', { ascending: false }).limit(50);
+    const tids = (tribes ?? []).map(t => t.id);
+    const { data: members } = tids.length ? await supabaseAdmin.from('game_tribe_members').select('tribe_id,player_id,donations').in('tribe_id', tids) : { data: [] };
+    const names = await nameMap([...new Set((members ?? []).map(m => m.player_id))]);
+    return (tribes ?? []).map(t => ({ id: t.id, name: cleanText(t.name), logo: t.logo, level: t.level, donation: Number(t.donation), statement: cleanText(t.statement ?? ''),
+      mockMembers: (members ?? []).filter(m => m.tribe_id === t.id).map(m => ({ uid: m.player_id, name: names.get(m.player_id) ?? 'لاعب', donations: Number(m.donations), isSheikh: m.player_id === t.leader_id })) }));
+  }
   if (action === 'getFriends' || action === 'getFriendRequests') {
     const { data } = action === 'getFriends' ? await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'accepted').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(200) : await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'pending').eq('addressee_id', userId).limit(100);
     const ids = (data ?? []).map(r => r.requester_id === userId ? r.addressee_id : r.requester_id); const names = await nameMap(ids);
