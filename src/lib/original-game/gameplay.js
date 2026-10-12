@@ -477,6 +477,20 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
     var showGift = defeated && giftAvail;
     if (showGift !== giftEl.classList.contains('mag-on')) showArenaGift(showGift);
   }
+  /* ---------- attack notice: who attacked the monster and with which weapon ---------- */
+  var monNotice = null, monNoticeTimer = null;
+  function monAttackNotice(name, weaponKey) {
+    if (!screen.classList.contains('visible')) return;
+    if (monNotice) { monNotice.remove(); monNotice = null; }
+    clearTimeout(monNoticeTimer);
+    var wName = (WEAPON_DEFS[weaponKey] && WEAPON_DEFS[weaponKey].name) || 'سلاح';
+    monNotice = document.createElement('div');
+    monNotice.dir = 'rtl';
+    monNotice.style.cssText = 'position:absolute;top:calc(env(safe-area-inset-top,0px) + 84px);left:50%;transform:translateX(-50%);z-index:31;max-width:86%;padding:6px 16px;border-radius:16px;background:rgba(20,12,4,.72);border:1px solid #d6a84a;box-shadow:0 2px 10px rgba(0,0,0,.4);color:#ffe2a0;font:700 13px Tajawal,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;';
+    monNotice.textContent = '⚔ هجم ' + name + ' بـ ' + wName;
+    arena.appendChild(monNotice);
+    monNoticeTimer = setTimeout(function () { if (monNotice) { monNotice.remove(); monNotice = null; } }, 6000);
+  }
   /* ---------- other participants' ships and their hits (visual only; damage is server-side) ---------- */
   var OTHER_SPOTS = [{ x: 80, y: 90 }, { x: 52, y: 92 }, { x: 24, y: 92 }, { x: 60, y: 76 }, { x: 88, y: 50 }];
   var otherEls = {}, otherSeen = {};
