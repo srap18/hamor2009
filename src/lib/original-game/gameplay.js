@@ -2617,6 +2617,13 @@ function applyCrewMidTrip(boat, key) {
 function goFishing(id) {
   hideAllMenus();
   const boat = STATE.boats.find(b=>b.id===id);
+  const penalty = STATE.stealPenalty;
+  const serverNow = Date.now() + (window.MON_SERVER_OFFSET || 0);
+  if (penalty && String(penalty.boatId) === String(id) && Number(penalty.until || 0) > serverNow) {
+    const mins = Math.max(1, Math.ceil((Number(penalty.until) - serverNow) / 60000));
+    sbcInfoMsg(`هذه السفينة معاقبة بسبب إيقاف السرقة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`);
+    return;
+  }
   if(boat && boat.rentUntil && Date.now() >= boat.rentUntil) { sbcInfoMsg('انتهت مدة استئجار هذه السفينة'); checkRentalExpiry(true); return; }
   if(!canBoatFish(boat)) { showLowHealthBlockedMessage(id); return; }
   const def  = Object.assign({}, BOAT_TYPES[boat.type]);
@@ -5131,7 +5138,7 @@ async function startStealingReal(myBoat, targetBoat) {
     const wrapper = document.getElementById('stealBoatWrapper_' + myBoat.id);
     if (wrapper) wrapper.remove();
     const msg = String((err && err.message) || '');
-    const cooldown = msg.match(/Steal cooldown:(\d+)/);
+    const cooldown = msg.match(/Boat penalty:(\d+)/);
     if (cooldown) {
       const left = Math.max(0, Number(cooldown[1]) - (Date.now() + (window.MON_SERVER_OFFSET || 0)));
       const mins = Math.max(1, Math.ceil(left / 60000));

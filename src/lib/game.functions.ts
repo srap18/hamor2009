@@ -281,16 +281,17 @@ export const gameOperation = createServerFn({ method: 'POST' })
       }
       return tribeResult;
     }
-    if (data.action === 'startSteal') {
+    if (data.action === 'startSteal' || data.action === 'startTrip') {
       const { data: penalty } = await supabaseAdmin
         .from('game_steal_penalties')
         .select('boat_id,penalty_until')
         .eq('player_id', context.userId)
         .maybeSingle();
-      if (penalty && penalty.boat_id === String(payload.myBoatId)) {
+      const requestedBoatId = data.action === 'startSteal' ? payload.myBoatId : payload.boatId;
+      if (penalty && penalty.boat_id === String(requestedBoatId)) {
         const penaltyUntil = new Date(penalty.penalty_until).getTime();
         if (penaltyUntil > Date.now()) {
-          throw new Error(`Steal cooldown:${penaltyUntil}`);
+          throw new Error(`Boat penalty:${penaltyUntil}`);
         }
       }
     }
