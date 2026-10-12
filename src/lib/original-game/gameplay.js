@@ -3107,6 +3107,37 @@ function toggleInvSection(key) {
   chevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
 }
 
+// Presentation only: expiry values come from the existing authoritative snapshot.
+function temporaryRemainingText(expiry, now = Date.now()) {
+  const ms = Number(expiry) - now;
+  if (!Number.isFinite(ms) || ms <= 0) return 'انتهت المدة';
+  const day = 24 * 60 * 60 * 1000;
+  if (ms < day) return 'المتبقي: أقل من يوم (' + Math.ceil(ms / 3600000).toLocaleString('ar') + ' ساعة)';
+  return 'الأيام المتبقية: ' + Math.ceil(ms / day).toLocaleString('ar') + ' يوم';
+}
+function temporaryRemainingHTML(expiry, className = 'mkd-desc') {
+  if (!Number.isFinite(Number(expiry)) || Number(expiry) <= 0) return '';
+  return `<div class="${className}" data-temporary-expiry="${Number(expiry)}">${temporaryRemainingText(expiry)}</div>`;
+}
+function backgroundUsageHTML() {
+  const def = BG_DEFS[STATE.activeBg];
+  return (STATE.activeBg !== 'day' && def ? `<div class="mkd-desc">الخلفية المستخدمة: ${def.name}</div>${temporaryRemainingHTML(STATE.activeBgExpiry)}` : '') +
+    (STATE._ownWarBgType ? `<div class="mkd-desc">الخلفية المحترقة — المدة: ٣ أيام</div>${temporaryRemainingHTML(STATE._ownWarBgExpiry)}` : '');
+}
+function crewUsageHTML(key) {
+  if (key === 'fishTrader') return temporaryRemainingHTML(STATE.fishTraderExpiry);
+  if (!CREW_UNTIL_MAP[key]) return '';
+  return STATE.boats.filter(b => isCrewActiveOnBoat(b, key)).map(b =>
+    `<div class="mkd-desc">${boatDisplayName(b)}</div>${temporaryRemainingHTML(b[CREW_UNTIL_MAP[key]])}`
+  ).join('');
+}
+setInterval(() => {
+  if (document.hidden) return;
+  document.querySelectorAll('[data-temporary-expiry]').forEach(el => {
+    if (el.getClientRects().length) el.textContent = temporaryRemainingText(el.dataset.temporaryExpiry);
+  });
+}, 60000);
+
 function openInventory() {
   const body = document.getElementById('invBody');
 
@@ -3186,6 +3217,7 @@ function openInventory() {
     `<div style="height:4px;"></div>` +
     sectionHTML('crew', 'طاقم', crewItemsHTML, hasCrew, 'لا يوجد طاقم بعد') +
     sectionHTML('bgs', 'خلفيات', bgItemsHTML, hasBgs, 'لا يوجد خلفيات بعد') +
+    backgroundUsageHTML() +
     sectionHTML('weapons', 'أسلحة', weaponsSectionItemsHTML, hasWeapons, 'لا يوجد أسلحة بعد') +
     `<div class="iv-back-wrap">
       <button onclick="showScreen('mainScreen')" class="iv-back-btn">← عودة</button>
@@ -3195,7 +3227,7 @@ function openInventory() {
 }
 
 function confirmApplyBgFromInventory(id) {
-  document.getElementById('sbcTitle').textContent = 'هل تريد استخدام هذه الخلفية؟';
+  document.getElementById('sbcTitle').textContent = 'هل تريد استخدام هذه الخلفية لمدة ٧ أيام؟';
   document.getElementById('sbcBtns').innerHTML = `
     <div style="margin:0 10px 10px;">
       <div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none';applyBgFromInventory('${id}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">نعم</div>
@@ -7740,10 +7772,10 @@ const CREW_ASSIGN_DEFS = {
 
 function showCrewAssignMenu(boatId) {
   hideAllMenus();
-  const owned = Object.keys(CREW_ASSIGN_DEFS).filter(key => (STATE.crew[key] || 0) > 0);
   const body = document.getElementById('crewAssignBody');
   body.style.background = '#F2E9D8';
   const boat = findBoatForContext(boatId).boat;
+  const owned = Object.keys(CREW_ASSIGN_DEFS).filter(key => (STATE.crew[key] || 0) > 0 || isCrewActiveOnBoat(boat, key));
   const CREW_HOURS = { murshid: 24, sailor: 24, lucky: 24, police: 20, thief: 20 };
   const rowsHTML = owned.map(key => {
     const c = CREW_ASSIGN_DEFS[key];
@@ -7753,6 +7785,7 @@ function showCrewAssignMenu(boatId) {
         <div class="pk-info">
           <div class="pk-name">${c.name}</div>
           <div class="pk-meta">المدة <b>${CREW_HOURS[key] || 24} ساعة</b></div>
+          ${active ? temporaryRemainingHTML(boat[CREW_UNTIL_MAP[key]], 'pk-meta') : ''}
           <span class="pk-qty">المتوفر: ${STATE.crew[key]}</span>
         </div>
         ${active ? '<span class="pk-act done">مفعّل</span>' : '<span class="pk-act">تعيين</span>'}
@@ -8667,7 +8700,7 @@ function openBgDetail(id) {
 
   let useHTML = '';
   if(isActive) {
-    useHTML = `<button class="mkd-action-btn active" disabled>✅ نشط الآن</button>`;
+    useHTML = `<button class="mkd-action-btn active" disabled>✅ نشط الآن</button>${temporaryRemainingHTML(STATE.activeBgExpiry)}`;
   } else if(count > 0) {
     useHTML = `<button onclick="applyBgFromInventory('${id}','detail')" class="mkd-action-btn">استخدام</button>`;
   }
@@ -8716,6 +8749,7 @@ function openBgDetail(id) {
       <div class="mk-topbar"><span class="mk-title">${def.name}</span></div>
       <div class="mkd-info">
         <img src="${def.thumb}" style="width:180px;height:180px;object-fit:cover;border-radius:16px;">
+        ${id !== 'day' ? '<div class="mkd-desc">خلفية — ٧ أيام من الاستخدام</div>' : ''}
         ${count > 0 ? `<div class="mkd-inv">في المخزون: <span class="heal">${count}</span></div>` : ''}
       </div>
       ${useHTML}
@@ -8730,6 +8764,7 @@ function confirmBuyBgBalance(id) {
   const def = BG_DEFS[id];
   if(!def) return;
   showBuyConfirm(`doBuyBgBalance('${id}')`);
+  document.getElementById('sbcTitle').textContent = 'شراء خلفية لمدة ٧ أيام من الاستخدام؟';
 }
 
 async function doBuyBgBalance(id) {
@@ -8758,7 +8793,7 @@ async function doBuyBgBalance(id) {
 }
 
 function confirmBuyBg(id) {
-  document.getElementById('sbcTitle').textContent = 'هل ترغب بالشراء؟';
+  document.getElementById('sbcTitle').textContent = 'شراء خلفية لمدة ٧ أيام من الاستخدام؟';
   document.getElementById('sbcBtns').innerHTML = `
     <div style="margin:0 10px 10px;">
       <div onclick="doBuyBg('${id}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">نعم</div>
@@ -11634,6 +11669,14 @@ function openMissileMessageView() {
   nm.onclick = openSignSenderMenu;
   const ms = document.createElement('div'); ms.className = 'mvp-msg'; ms.textContent = message;
   body.appendChild(nm); body.appendChild(ms);
+  const expiry = STATE._visiting ? STATE._visitSignExpiry : STATE._ownSignExpiry;
+  if (expiry) {
+    const duration = document.createElement('div');
+    duration.className = 'mvp-name';
+    duration.dataset.temporaryExpiry = String(expiry);
+    duration.textContent = temporaryRemainingText(expiry);
+    body.appendChild(duration);
+  }
   window._signSenderName = name;
   // The attacker's picture (was always showing our own picture by mistake).
   const avatar = document.getElementById('missileViewAvatar');
@@ -12188,6 +12231,7 @@ function openCrewDetail(key) {
       <div class="mkd-info">
         ${bigImg}
         <div class="mkd-desc crew-mkd-desc">${d.desc}</div>
+        ${crewUsageHTML(key)}
         ${d.inv > 0 ? `<div class="mkd-inv">في المخزون: <span class="heal">${d.inv}</span></div>` : ''}
       </div>
       <div class="mkd-rows">
@@ -12439,10 +12483,11 @@ function renderBgsTab() {
         <div style="font-size:11px;font-weight:bold;color:#7a1f1f;text-align:center;">إصلاح الخلفية المحترقة</div>
         <div style="font-size:10px;color:#7a1f1f;">500,000 🪙</div>
       </div>` : '';
-  body.innerHTML = `<div class="mk-grid">` + repairBgCard +
+  body.innerHTML = backgroundUsageHTML() + `<div class="mk-grid">` + repairBgCard +
     bgs.map(b => `
       <div onclick="openBgDetail('${b.id}')" class="mk-card${STATE.activeBg === b.id ? ' mine' : ''}">
         <img src="${b.thumb}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
+        <div class="mkd-row-sub">٧ أيام</div>
       </div>`).join('') + `</div>
     <div class="mk-back-wrap">
       <button onclick="showScreen('mainScreen')" class="mk-back-btn">← عودة</button>
