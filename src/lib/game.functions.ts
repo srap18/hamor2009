@@ -2,10 +2,11 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Json } from '@/integrations/supabase/types';
-import { monsterScheduleSchema, monsterWindow, defaultMonsterSchedule } from '@/lib/monster-schedule';
+import { monsterScheduleSchema, monsterWindow, defaultMonsterSchedules, monsterScheduleId, type MonsterScope } from '@/lib/monster-schedule';
 
 const operationSchema = z.object({ action: z.string().max(60), payload: z.record(z.unknown()).default({}), requestId: z.string().uuid(), playerId: z.string().uuid().optional() });
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
+const monsterScope = z.enum(['solo', 'tribe', 'server']).optional();
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
   saveProfilePic: z.object({ profilePic: z.string().max(500000).regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/) }).strict(),
@@ -22,8 +23,8 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   useCrewOnFriend: z.object({ targetUid: z.string().uuid(), boatId, key: z.enum(['murshid', 'sailor', 'lucky', 'police', 'thief']) }).strict(),
   repairFriendBoat: z.object({ targetUid: z.string().uuid(), boatId, itemKey: z.string().min(1).max(50) }).strict(),
   applyAttack: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId.nullable(), weaponKey: z.string().min(1).max(50) }).strict(),
-  attackMonster: z.object({ boatId, weaponKey: z.string().min(1).max(50) }).strict(),
-  getTribeMonster: z.object({}).strict(), claimMonsterGift: z.object({}).strict(),
+  attackMonster: z.object({ boatId, weaponKey: z.string().min(1).max(50), scope: monsterScope }).strict(),
+  getTribeMonster: z.object({ scope: monsterScope }).strict(), claimMonsterGift: z.object({ scope: monsterScope }).strict(),
   createTribe: z.object({ name: z.string().trim().min(1).max(20).regex(/^[^<>]*$/), logo: z.string().min(1).max(50) }).strict(),
   getTribe: z.object({}).strict(), leaveTribe: z.object({}).strict(),
   claimTaskReward: z.object({ taskId: z.string().min(1).max(50) }).strict(),
@@ -160,11 +161,23 @@ export const gameOperation = createServerFn({ method: 'POST' })
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     let monsterOpen: ReturnType<typeof monsterWindow> | null = null;
-    if (data.action === 'attackMonster' || data.action === 'getTribeMonster') {
-      const { data: row } = await supabaseAdmin.from('game_catalog').select('data').eq('id', 'monster_schedule').maybeSingle();
+    if (data.action === 'attackMonster' || data.action === 'getTribeMonster' || data.action === 'claimMonsterGift') {
+      const scope = ((payload as { scope?: MonsterScope }).scope ?? 'solo') as MonsterScope;
+      delete (payload as { scope?: string }).scope;
+      const { data: row } = await supabaseAdmin.from('game_catalog').select('data').eq('id', monsterScheduleId(scope)).maybeSingle();
       const parsed = monsterScheduleSchema.safeParse(row?.data);
-      monsterOpen = monsterWindow(parsed.success ? parsed.data : defaultMonsterSchedule, Date.now());
+      const sched = parsed.success ? parsed.data : defaultMonsterSchedules[scope];
+      monsterOpen = monsterWindow(sched, Date.now());
       if (data.action === 'attackMonster' && !monsterOpen.open) throw new Error('الوحش غير متاح الآن؛ انتظر موعد ظهوره');
+      if (scope !== 'solo') {
+        const act = data.action === 'attackMonster' ? 'attack' : data.action === 'claimMonsterGift' ? 'claim' : 'get';
+        const { data: shared, error: sharedError } = await supabaseAdmin.rpc('shared_monster', { p_actor: context.userId, p_scope: scope, p_action: act, p_payload: payload as Json, p_request: data.requestId, p_max_hp: sched.maxHp ?? defaultMonsterSchedules[scope].maxHp ?? 5000000 });
+        if (sharedError) {
+          const m: Record<string, string> = { 'Not in a tribe': 'انضم إلى قبيلة أولاً لمواجهة وحش القبيلة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'No weapon': 'لا تملك هذا السلاح', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'No gift': 'لا توجد هدية متاحة', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'Account suspended': 'الحساب موقوف', 'Ship not on record': 'السفينة غير موجودة' };
+          throw new Error(Object.entries(m).find(([k]) => sharedError.message.includes(k))?.[1] ?? 'تعذر تنفيذ العملية');
+        }
+        return { ...(shared as Record<string, unknown>), schedule: monsterOpen, serverNow: Date.now() };
+      }
     }
     if (data.action === 'getCombatEvents') {
       const targetUid = String(payload.targetUid);
