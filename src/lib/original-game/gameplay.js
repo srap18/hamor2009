@@ -3120,11 +3120,13 @@ function temporaryRemainingHTML(expiry, className = 'mkd-desc') {
   return `<div class="${className}" data-temporary-expiry="${Number(expiry)}">${temporaryRemainingText(expiry)}</div>`;
 }
 function backgroundUsageHTML() {
+  if (STATE._visiting) return '';
   const def = BG_DEFS[STATE.activeBg];
   return (STATE.activeBg !== 'day' && def ? `<div class="mkd-desc">الخلفية المستخدمة: ${def.name}</div>${temporaryRemainingHTML(STATE.activeBgExpiry)}` : '') +
     (STATE._ownWarBgType ? `<div class="mkd-desc">الخلفية المحترقة — المدة: ٣ أيام</div>${temporaryRemainingHTML(STATE._ownWarBgExpiry)}` : '');
 }
 function crewUsageHTML(key) {
+  if (STATE._visiting) return '';
   if (key === 'fishTrader') return temporaryRemainingHTML(STATE.fishTraderExpiry);
   if (!CREW_UNTIL_MAP[key]) return '';
   return STATE.boats.filter(b => isCrewActiveOnBoat(b, key)).map(b =>
@@ -3240,22 +3242,24 @@ function confirmApplyBgFromInventory(id) {
 // of the inventory and sets it as active (before, only the local count went down,
 // so the background could come back on the next sync). Spinner while it runs,
 // "تم التفعيل" when done.
-async function applyBgFromInventory(id, mode) {
+async function applyBgFromInventory(id, mode, instanceId) {
   const def = BG_DEFS[id];
   if (!def) return;
-  if ((STATE.bgInventory[id] || 0) <= 0) { showSbcMessage('ليس لديك هذه الخلفية'); return; }
+  if (!instanceId && (STATE.bgInventory[id] || 0) <= 0) { showSbcMessage('ليس لديك هذه الخلفية'); return; }
   showFullLoadingOverlay();
   try {
-    const res = await oaCallFunction('useBackground', 'europe-west1', { bgId: id });
+    const res = await oaCallFunction('useBackground', 'europe-west1', { bgId: id, ...(instanceId ? { instanceId } : {}) });
     hideFullLoadingOverlay();
     STATE.bgInventory[id] = (res && typeof res.newQty === 'number')
-      ? res.newQty : Math.max(0, (STATE.bgInventory[id] || 0) - 1);
+      ? res.newQty : Math.max(0, (STATE.bgInventory[id] || 0) - (instanceId ? 0 : 1));
+    if (res?.state?.usedBackgrounds) STATE.usedBackgrounds = res.state.usedBackgrounds;
+    if (res?.state?.activeBgInstanceId) STATE.activeBgInstanceId = res.state.activeBgInstanceId;
     // Night background over an active war background: spent, but nothing changes
-    // (not set underneath either). Every other background lasts 3 days.
+    // (not set underneath either). Each used copy keeps its own server expiry.
     const nightBlocked = !!(res && res.warKept);
     if (!nightBlocked) {
       STATE.activeBg = id;
-      STATE.activeBgExpiry = (res && res.activeBgExpiryMs) ? res.activeBgExpiryMs : (Date.now() + WAR_BG_DURATION_MS);
+      STATE.activeBgExpiry = res?.activeBgExpiryMs || STATE.activeBgExpiry;
     }
     // Any background except the night one ends a war background on our lake
     // (the server decides and tells us; night is consumed but the war stays).
@@ -7774,7 +7778,7 @@ function showCrewAssignMenu(boatId) {
   hideAllMenus();
   const body = document.getElementById('crewAssignBody');
   body.style.background = '#F2E9D8';
-  const boat = findBoatForContext(boatId).boat;
+  const { boat, isOwn } = findBoatForContext(boatId);
   const owned = Object.keys(CREW_ASSIGN_DEFS).filter(key => (STATE.crew[key] || 0) > 0 || isCrewActiveOnBoat(boat, key));
   const CREW_HOURS = { murshid: 24, sailor: 24, lucky: 24, police: 20, thief: 20 };
   const rowsHTML = owned.map(key => {
@@ -7785,7 +7789,7 @@ function showCrewAssignMenu(boatId) {
         <div class="pk-info">
           <div class="pk-name">${c.name}</div>
           <div class="pk-meta">المدة <b>${CREW_HOURS[key] || 24} ساعة</b></div>
-          ${active ? temporaryRemainingHTML(boat[CREW_UNTIL_MAP[key]], 'pk-meta') : ''}
+          ${active && isOwn && !STATE._visiting ? temporaryRemainingHTML(boat[CREW_UNTIL_MAP[key]], 'pk-meta') : ''}
           <span class="pk-qty">المتوفر: ${STATE.crew[key]}</span>
         </div>
         ${active ? '<span class="pk-act done">مفعّل</span>' : '<span class="pk-act">تعيين</span>'}
@@ -8699,11 +8703,16 @@ function openBgDetail(id) {
   if(tabsBar) tabsBar.style.display = 'none';
 
   let useHTML = '';
-  if(isActive) {
+  const copies = !STATE._visiting && Array.isArray(STATE.usedBackgrounds) ? STATE.usedBackgrounds.filter(copy => copy.bgId === id && copy.expiresAt > Date.now()) : [];
+  if(isActive && !STATE._visiting) {
     useHTML = `<button class="mkd-action-btn active" disabled>✅ نشط الآن</button>${temporaryRemainingHTML(STATE.activeBgExpiry)}`;
   } else if(count > 0) {
     useHTML = `<button onclick="applyBgFromInventory('${id}','detail')" class="mkd-action-btn">استخدام</button>`;
   }
+  if (copies.length) {
+    useHTML += copies.map((copy, i) => `<div class="mkd-info"><div class="mkd-desc">نسخة مستخدمة ${i + 1}</div>${temporaryRemainingHTML(copy.expiresAt)}${copy.id === STATE.activeBgInstanceId && isActive ? '<div class="mkd-desc">نشطة الآن</div>' : `<button class="mkd-action-btn" onclick="applyBgFromInventory('${id}','detail','${String(copy.id).replace(/[^a-zA-Z0-9:_-]/g, '')}')">استخدام النسخة المتبقية</button>`}</div>`).join('');
+  }
+  if (isActive && count > 0 && !STATE._visiting) useHTML += `<button onclick="applyBgFromInventory('${id}','detail')" class="mkd-action-btn">استخدام نسخة جديدة — ٧ أيام</button>`;
 
   let rowsHTML = '';
   if(def.balanceOnly) {
@@ -11669,7 +11678,7 @@ function openMissileMessageView() {
   nm.onclick = openSignSenderMenu;
   const ms = document.createElement('div'); ms.className = 'mvp-msg'; ms.textContent = message;
   body.appendChild(nm); body.appendChild(ms);
-  const expiry = STATE._visiting ? STATE._visitSignExpiry : STATE._ownSignExpiry;
+  const expiry = !STATE._visiting ? STATE._ownSignExpiry : null;
   if (expiry) {
     const duration = document.createElement('div');
     duration.className = 'mvp-name';

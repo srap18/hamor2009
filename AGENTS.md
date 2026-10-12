@@ -30,3 +30,4 @@
 - Enforce chat mute, duplicate normalization and send limits in a row-locked service-only transaction and insert trigger across global, tribe and private channels; authorize audited mute actions with sanctions permission.
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
 - Temporary duration labels read existing expiry timestamps only in usage/detail surfaces; never add ocean overlays or change authoritative item lifetime/economy logic.
+- Track consumed background copies with server-issued instance IDs and immutable expiry timestamps inside the row-locked transaction; switching to a valid used copy must neither consume stock nor restart its timer.
