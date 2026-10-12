@@ -107,7 +107,7 @@ export function OriginalFishGame() {
     };
     const fallback = setTimeout(() => setFrameReady(true), 20000);
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => { clearTimeout(fallback); window.removeEventListener('message', onMessage); };
   }, [operation, competitions, navigate, queryClient]);
   return <div className="original-game-viewport bg-background">
     {!frameReady&&<div className="game-loading-screen"><img src={loadingArt} alt="هامور شابك 361" width={1024} height={1536}/><div className="auth-loading"><strong>جارٍ تجهيز المحيط…</strong><div className="auth-progress"><span className="game-loading-progress"/></div></div></div>}
