@@ -53,13 +53,22 @@ window.oaCallFunction = async (name, region, payload = {}) => {
   return result;
 };
 window.saveOriginalProgress = () => {};
-['oaSyncBoats', 'oaSyncRealEconomy', 'oaSyncBg', 'oaSyncDisplayName', 'oaSyncTribeMemberProfile', 'oaEnsureUserDoc'].forEach(name => { window[name] = async () => {}; });
+['oaSyncBoats', 'oaSyncRealEconomy', 'oaSyncBg', 'oaSyncTribeMemberProfile', 'oaEnsureUserDoc'].forEach(name => { window[name] = async () => {}; });
 window.oaSyncProfilePic = async () => {
   const profilePic = window.STATE && typeof STATE.profilePic === 'string' ? STATE.profilePic : '';
   if (!profilePic) return;
-  await window.onlineRequest('saveProfilePic', { profilePic });
+  try { await window.onlineRequest('saveProfilePic', { profilePic }); }
+  catch (e) { if (typeof showSbcMessage === 'function') showSbcMessage(e.message || 'تعذر حفظ الصورة'); }
 };
-['oaFetchLeaderboard', 'oaFetchTribeLeaderboard', 'oaFetchTribeInvites'].forEach(name => { window[name] = async () => []; });
+['oaFetchLeaderboard', 'oaFetchTribeInvites'].forEach(name => { window[name] = async () => []; });
+window.oaSyncDisplayName = async () => {
+  const name = window.STATE && typeof STATE.username === 'string' ? STATE.username : '';
+  if (!name) return;
+  try { const r = await window.onlineRequest('saveDisplayName', { name: name.slice(0, 40) }); STATE.username = r.name; }
+  catch (e) { if (typeof showSbcMessage === 'function') showSbcMessage(e.message); window.onlineRequest('load').then(r => window.applyOnlineState?.(r.state, 'reconcile')).catch(() => {}); }
+  if (typeof updateUsernamePlateText === 'function') updateUsernamePlateText();
+};
+window.oaFetchTribeLeaderboard = async () => { try { return await window.onlineRequest('getTribeLeaderboard'); } catch (e) { return []; } };
 window.oaFetchProfilePics = async (ids = []) => {
   const list = (ids || []).filter(id => /^[0-9a-f-]{36}$/i.test(String(id))).slice(0, 30);
   if (!list.length) return {};

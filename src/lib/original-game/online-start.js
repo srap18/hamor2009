@@ -81,7 +81,8 @@ setInterval(async () => {
 window.onlineRequest('load').then(result => {
   if (result.uid) window.oaAuth.uid = result.uid;
   window.applyOnlineState(result.state, 'load');
-  updateHudProfilePic(); showScreen('mainScreen');
+  updateHudProfilePic(); if (typeof updateUsernamePlateText === 'function') updateUsernamePlateText(); showScreen('mainScreen');
+  if (window.oaFetchTribe) window.oaFetchTribe().catch(() => {});
   GameMusic.allow();
   parent.postMessage({ type: 'hamour:ready' }, '*');
 }).catch(error => showSbcMessage(error.message));
