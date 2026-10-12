@@ -7,7 +7,8 @@ const operationSchema = z.object({ action: z.string().max(60), payload: z.record
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
   load: z.object({}).strict(),
-  saveProfilePic: z.object({ profilePic: z.string().max(500000).regex(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/) }).strict(),
+  saveProfilePic: z.object({ profilePic: z.string().max(500000).regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/) }).strict(),
+  getProfilePics: z.object({ ids: z.array(z.string().uuid()).max(30) }).strict(),
   getNotifications: z.object({}).strict(),
   redeemCode: z.object({ code: z.string().trim().min(3).max(32) }).strict(),
   markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
@@ -158,11 +159,19 @@ export const gameOperation = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     if (data.action === 'saveProfilePic') {
       const profilePic = String(payload.profilePic);
-      const encoded = profilePic.slice('data:image/png;base64,'.length);
+      const encoded = profilePic.slice(profilePic.indexOf(',') + 1);
       if (encoded.length > 480000 || encoded.length % 4 !== 0) throw new Error('حجم الصورة كبير؛ اختر صورة أخرى');
       const { error: avatarError } = await supabaseAdmin.from('profiles').update({ avatar_url: profilePic }).eq('id', context.userId);
       if (avatarError) throw new Error('تعذر حفظ الصورة');
       return { ok: true, profilePic, serverNow: Date.now() };
+    }
+    if (data.action === 'getProfilePics') {
+      const ids = [...new Set((payload.ids as string[]) ?? [])];
+      if (!ids.length) return {};
+      const { data: pics, error: picError } = await supabaseAdmin.from('profiles').select('id,avatar_url').in('id', ids);
+      if (picError) throw new Error('تعذر تحميل الصور');
+      const safe = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
+      return Object.fromEntries(ids.map(id => { const u = pics?.find(p => p.id === id)?.avatar_url ?? ''; return [id, typeof u === 'string' && u.length < 500000 && safe.test(u) ? u : '']; }));
     }
     if (data.action === 'getNotifications' || data.action === 'markNotificationsSeen') {
       const {data:profile,error:profileError}=await context.supabase.from('profiles').select('preferences').eq('id',context.userId).single();

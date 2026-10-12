@@ -89,7 +89,8 @@ export function OriginalFishGame() {
       const { id, action, payload } = event.data;
       if (typeof id !== 'string' || typeof action !== 'string') return;
       const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
-      chain = chain.then(async () => {
+      const readOnly = ['getIncomingSteals','getPlayers','getIsland','getNotifications','getProfilePics','getTribe','competitions'].includes(action);
+      const run = async () => {
         try {
           if (action === 'logout') { await logout(); return; }
           if (action === 'competitions') { const r = await competitions(); respond({ result: r.competitions.filter(c => !c.settled_at || Date.now() - new Date(c.ends_at).getTime() < 7 * 86400000).map(c => ({ title: c.title, description: c.description, metric: c.metric, fishKey: c.fish_key, winners: c.winners, reward: c.reward, startsAt: c.starts_at, endsAt: c.ends_at, settled: Boolean(c.settled_at), mine: c.mine, myScore: c.myScore, board: c.board.slice(0, 20).map(b => ({ name: b.display_name, score: b.score })) })) }); return; }

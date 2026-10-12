@@ -60,7 +60,11 @@ window.oaSyncProfilePic = async () => {
   await window.onlineRequest('saveProfilePic', { profilePic });
 };
 ['oaFetchLeaderboard', 'oaFetchTribeLeaderboard', 'oaFetchTribeInvites'].forEach(name => { window[name] = async () => []; });
-window.oaFetchProfilePics = async () => ({});
+window.oaFetchProfilePics = async (ids = []) => {
+  const list = (ids || []).filter(id => /^[0-9a-f-]{36}$/i.test(String(id))).slice(0, 30);
+  if (!list.length) return {};
+  try { return await window.onlineRequest('getProfilePics', { ids: list }); } catch (e) { return null; }
+};
 window.oaFetchFishInventory = async () => false;
 window.oaFetchPlayerIsland = async () => null;
 window.oaDockTruth = async () => null;
