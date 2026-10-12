@@ -7181,6 +7181,7 @@ function fmtTlpBalance(v) {
   return (Math.round(v * 100) / 100).toString();
 }
 function openTribeLogoPicker(context) {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   window._logoPickerContext = context || window._logoPickerContext || 'create';
   window._tribeName = document.getElementById('tribeNameInput')?.value || window._tribeName || '';
   const body = document.getElementById('tribeLogoPickerBody');
@@ -13376,7 +13377,7 @@ setTimeout(oaCheckNewNotifications, 8000);
 // Ships that can also be bought with balance (رصيد). Price is whole balance
 // units; the server (buyBoat / buyTribeShip with currency:'balance') holds the
 // same table and is the one that actually charges.
-const SHIP_BALANCE_PRICES = { xship: 2, advancedVessel: 3, navalExpo: 4, submarine: 30, hurricane: 30, fireship: 30, lightning: 30 };
+const SHIP_BALANCE_PRICES = {}; // ships are sold for gold only
 const SHIP_SELL_FRACTION = 0.25;
 function shipSellPrice(type) { const d = BOAT_TYPES[type]; return d ? Math.floor(d.cost * SHIP_SELL_FRACTION) : 0; }
 function _goldIconSrc() { const i = document.querySelectorAll('#hudRow2 img.hud-counter-icon'); return i[0] ? i[0].src : ''; }

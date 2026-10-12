@@ -51,7 +51,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
   purchaseItem: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   spendCoins: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
-  buyBoat: z.object({ boatType: z.string().min(1).max(50), currency: z.enum(['coins', 'balance']).optional() }).strict(),
+  buyBoat: z.object({ boatType: z.string().min(1).max(50), currency: z.enum(['coins']).optional() }).strict(),
   sellBoat: z.object({ boatId }).strict(), startTrip: z.object({ boatId }).strict(), finishTrip: z.object({ boatId }).strict(), upgradeBoat: z.object({ boatId }).strict(), upgradeTribeShip: z.object({ boatId }).strict(),
   useCrew: z.object({ boatId: boatId.optional(), key: z.enum(['murshid', 'sailor', 'lucky', 'police', 'thief', 'fishTrader']) }).strict(),
   useCrewOnFriend: z.object({ targetUid: z.string().uuid(), boatId, key: z.enum(['murshid', 'sailor', 'lucky', 'police', 'thief']) }).strict(),
@@ -112,7 +112,7 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
   const tribeOf = async () => (await supabaseAdmin.from('game_tribe_members').select('tribe_id').eq('player_id', userId).maybeSingle()).data?.tribe_id ?? null;
   if (action === 'buyTribeShip') {
     if (!(await tribeOf())) throw new Error('يجب أن تكون في قبيلة لشراء السفن الخاصة');
-    const { data, error } = await supabaseAdmin.rpc('game_transaction', { p_actor: userId, p_player: userId, p_action: 'buyBoat', p_payload: { boatType: String(payload.shipType), currency: String(payload.currency ?? 'coins') }, p_request: requestId });
+    const { data, error } = await supabaseAdmin.rpc('game_transaction', { p_actor: userId, p_player: userId, p_action: 'buyBoat', p_payload: { boatType: String(payload.shipType), currency: 'coins' }, p_request: requestId });
     if (error) fail(error.message);
     return data;
   }
