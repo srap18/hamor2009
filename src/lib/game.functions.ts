@@ -419,7 +419,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const {error:activityError}=await supabaseAdmin.from('player_games').update({last_active_at:new Date().toISOString()}).eq('user_id',context.userId).or(`last_active_at.is.null,last_active_at.lt.${new Date(Date.now()-300000).toISOString()}`);
       if(activityError) throw new Error('تعذر تحديث نشاط اللاعب');
       const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
-      const { data: profile } = await supabaseAdmin.from('profiles').select('avatar_url').eq('id', context.userId).single();
+      const { data: profile } = await supabaseAdmin.from('profiles').select('avatar_url,display_name').eq('id', context.userId).single();
       const { data: stealPenalty } = await supabaseAdmin
         .from('game_steal_penalties')
         .select('boat_id,penalty_until')
@@ -427,7 +427,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         .maybeSingle();
       const penaltyUntil = stealPenalty ? new Date(stealPenalty.penalty_until).getTime() : 0;
       const state = result.state && typeof result.state === 'object' && !Array.isArray(result.state)
-        ? { ...result.state, profilePic: profile?.avatar_url || null, stealPenalty: penaltyUntil > Date.now() ? { boatId: stealPenalty?.boat_id, until: penaltyUntil } : null }
+        ? { ...result.state, profilePic: profile?.avatar_url || null, username: profile?.display_name || 'اللاعب', stealPenalty: penaltyUntil > Date.now() ? { boatId: stealPenalty?.boat_id, until: penaltyUntil } : null }
         : result.state;
       return { ...result, state, uid: context.userId, admin: Boolean(result.admin || staff), serverNow: Date.now() };
     }

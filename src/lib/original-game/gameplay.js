@@ -8394,7 +8394,7 @@ async function confirmUpgrade(id, cost, currentLevel, successRate) {
 }
 
 // ══ TRIBE SHIP UPGRADE (الإعصار لأول مرة — الأسعة الأخرى لاحقاً) ══
-function showTribeShipUpgrade(boatId) {
+async function showTribeShipUpgrade(boatId) {
   hideAllMenus();
   const boat = STATE.boats.find(b => b.id === boatId);
   if(!boat) return;
@@ -8411,6 +8411,8 @@ function showTribeShipUpgrade(boatId) {
     return;
   }
 
+  // Refresh membership/level/donations from the server; the cache may be empty after startup.
+  if (window.oaFetchTribe) { try { await oaWithTimeout(window.oaFetchTribe(), 8000); } catch (e) {} }
   const td = window._tribeData;
   const inTribe = !!td;
   const tribeLevelHave = inTribe ? (td.level || 1) : 0;
