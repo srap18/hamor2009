@@ -176,7 +176,9 @@ export const gameOperation = createServerFn({ method: 'POST' })
           const m: Record<string, string> = { 'Not in a tribe': 'انضم إلى قبيلة أولاً لمواجهة وحش القبيلة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'No weapon': 'لا تملك هذا السلاح', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'No gift': 'لا توجد هدية متاحة', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'Account suspended': 'الحساب موقوف', 'Ship not on record': 'السفينة غير موجودة' };
           throw new Error(Object.entries(m).find(([k]) => sharedError.message.includes(k))?.[1] ?? 'تعذر تنفيذ العملية');
         }
-        return { ...(shared as Record<string, unknown>), schedule: monsterOpen, serverNow: Date.now() };
+        let others: unknown[] = [];
+        if (act === 'get') others = await sharedMonsterParticipants(supabaseAdmin, scope, context.userId).catch(() => []);
+        return { ...(shared as Record<string, unknown>), others, schedule: monsterOpen, serverNow: Date.now() };
       }
     }
     if (data.action === 'getCombatEvents') {
