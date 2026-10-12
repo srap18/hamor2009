@@ -100,8 +100,12 @@ export function OriginalFishGame() {
           if(action==='load'&&result&&typeof result==='object'&&!Array.isArray(result)&&'admin' in result)setAdmin(Boolean(result.admin));
           respond({ result });
         } catch (error) { respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' }); }
-      });
+      };
+      // A stuck server call must never freeze the queue; reads run beside it.
+      const guarded = () => Promise.race([run(), new Promise<void>(resolve => setTimeout(() => { respond({ error: 'انتهت مهلة الاتصال' }); resolve(); }, 25000))]);
+      if (readOnly) void guarded(); else chain = chain.then(guarded);
     };
+    const fallback = setTimeout(() => setFrameReady(true), 20000);
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [operation, competitions, navigate, queryClient]);
