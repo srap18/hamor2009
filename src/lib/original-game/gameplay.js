@@ -6104,7 +6104,7 @@ async function attackWithMissile(boatId, weaponKey, message) {
           // real message text (and Firestore persistence so the victim's
           // own lake and other visitors see it too) is written once the
           // player actually confirms their message below.
-          STATE._visitSignExpiry = Date.now() + WAR_BG_DURATION_MS;
+          STATE._visitSignExpiry = Date.now() + 2 * 24 * 60 * 60 * 1000;
           refreshSignDisplay();
         } else {
           triggerAttackSign(attackedBotId);
@@ -11705,7 +11705,7 @@ function applyBg(id) {
     STATE.bgInventory[id]--;
   }
   STATE.activeBg = id;
-  STATE.activeBgExpiry = id === 'day' ? null : Date.now() + WAR_BG_DURATION_MS;
+  STATE.activeBgExpiry = id === 'day' ? null : Date.now() + 7 * 24 * 60 * 60 * 1000;
   // Free default background: the server saves it (activeBg is server-only).
   STATE._bgSyncTs = Date.now(); // don't let a sync in flight flip it back
   oaCallFunction('resetBackground', 'europe-west1', {}).catch(err => console.error('resetBackground failed:', err));

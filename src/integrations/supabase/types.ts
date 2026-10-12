@@ -652,6 +652,7 @@ export type Database = {
         Args: { p_actor: string; p_damage: number; p_monster: boolean }
         Returns: Json
       }
+      game_auto_cleanup: { Args: never; Returns: undefined }
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
       game_task_completed: {
