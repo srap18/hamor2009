@@ -25,7 +25,7 @@
     const weapon = WEAPON_DEFS[event.weaponKey];
     const canvas = document.getElementById('canvas_' + event.boatId);
     const main = document.getElementById('mainScreen');
-    if (!weapon || !main?.classList.contains('active') || !canvas) return;
+    if (!weapon || !main?.classList.contains('visible') || !canvas) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
@@ -33,7 +33,7 @@
     missile.animate?.([{ left: '20px', top: '20px' }, { left: x + 'px', top: y + 'px' }], { duration: 1100, easing: 'ease-in', fill: 'forwards' });
     setTimeout(() => {
       remove(missile);
-      if (syncOcean() !== target || generation !== version || !main.classList.contains('active')) return;
+      if (syncOcean() !== target || generation !== version || !main.classList.contains('visible')) return;
       try { SFX.play(event.weaponKey); } catch (_) { /* Audio can remain locked until a tap. */ }
       const atomic = ['bomb_atomic', 'missile_explosion'].includes(event.weaponKey);
       if (atomic) {
