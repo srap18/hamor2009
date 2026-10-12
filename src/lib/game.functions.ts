@@ -364,6 +364,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         : result.state;
       return { ...result, state, uid: context.userId, admin: Boolean(result.admin || staff), serverNow: Date.now() };
     }
+    if (monsterOpen && result && typeof result === 'object' && !Array.isArray(result)) return { ...result, schedule: monsterOpen, serverNow: Date.now() };
     // Server clock lets countdowns ignore changes to the player's device time.
     if (result && typeof result === 'object' && !Array.isArray(result) && !('serverNow' in result)) return { ...result, serverNow: Date.now() };
     return result;
