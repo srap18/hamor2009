@@ -231,17 +231,16 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (readError) throw new Error('تعذر تحميل اللاعبين');
       const ids = (games ?? []).map(g => g.user_id);
       if (!ids.length) return data.action === 'getIsland' ? null : [];
-      const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name,avatar_url').in('id', ids);
+      const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids);
       if (profileError) throw new Error('تعذر تحميل اللاعبين');
       const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
       const project = (game: typeof games[number]) => {
         const state = game.state as Record<string, Json | undefined>;
         const name = escape(profiles?.find(p => p.id === game.user_id)?.display_name ?? 'اللاعب');
-        const profilePic = profiles?.find(p => p.id === game.user_id)?.avatar_url || null;
-        if (data.action === 'getPlayers') return { id: game.user_id, name, coins: Number(state.totalEarned ?? 0), profilePic };
+        if (data.action === 'getPlayers') return { id: game.user_id, name, coins: Number(state.totalEarned ?? 0), profilePic: null };
         const fields = ['id', 'type', 'fishing', 'fishCount', 'upgradeLevel', 'customName', '_health', '_healthTs', 'hasMurshid', 'hasSailor', 'hasLucky', 'hasPolice', 'hasThief', 'murshidUntil', 'sailorUntil', 'luckyUntil', 'policeUntil', 'thiefUntil'];
         const boats = Array.isArray(state.boats) ? state.boats.filter((b): b is Record<string, Json | undefined> => Boolean(b) && typeof b === 'object' && !Array.isArray(b)).map(boat => Object.fromEntries(fields.filter(k => boat[k] !== undefined).map(k => [k, k === 'customName' ? escape(String(boat[k])) : boat[k]]))) : [];
-        return { uid: game.user_id, name, profilePic, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
+        return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
     }
