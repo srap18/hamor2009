@@ -30,6 +30,8 @@ window.applyOnlineState = function (snapshot, action) {
       showSbcMessage('أوقف صاحب السفينة السرقة، لم تحصل على شيء!');
     }
   });
+  // Catch fishing meters up to real time immediately, before any re-render.
+  STATE.boats.forEach(b => { if (b.fishing && !b._stealing) refreshBoatFishProgress(b); });
   STATE.activeBgExpiry = snapshot.activeBgExpiryMs;
   STATE._serverLoaded = true;
   STATE._coins = snapshot.coins;
@@ -114,3 +116,9 @@ window.openRedeemCode = () => {
   o.style.display = 'flex';
   setTimeout(() => o.querySelector('#redeemCodeInput').focus(), 50);
 };
+
+// Server-loaded trips have no per-ship timer; keep every fishing meter and net live.
+setInterval(() => {
+  if (!STATE._serverLoaded) return;
+  STATE.boats.forEach(b => { if (b.fishing && !b._stealing && !b.interval) refreshBoatFishProgress(b); });
+}, 1000);
