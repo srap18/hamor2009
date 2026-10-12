@@ -267,6 +267,13 @@
       "when": 1791798767305,
       "tag": "0037_trusted_weapon_damage",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1791811086454,
+      "tag": "0038_tribe_levels_and_sub_upgrade_odds",
+      "breakpoints": true
     }
   ]
 }
