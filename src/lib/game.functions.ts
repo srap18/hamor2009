@@ -205,6 +205,15 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (!out?.ok) throw new Error(String(out?.error ?? 'الكود غير صحيح'));
       return out;
     }
+    if (data.action === 'stopSteal') {
+      const { data: stopped, error: stopError } = await supabaseAdmin.rpc('stop_game_steal', {
+        p_actor: context.userId,
+        p_thief: String(payload.thiefUid),
+        p_request: data.requestId,
+      });
+      if (stopError) throw new Error(stopError.message.includes('No active steal') ? 'No active steal' : 'تعذر إيقاف السرقة');
+      return stopped;
+    }
     if (data.action === 'getIncomingSteals') {
       const { data: games, error: stealError } = await supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false).limit(500);
       if (stealError) throw new Error('تعذر تحميل السرقات');
@@ -272,6 +281,19 @@ export const gameOperation = createServerFn({ method: 'POST' })
       }
       return tribeResult;
     }
+    if (data.action === 'startSteal') {
+      const { data: penalty } = await supabaseAdmin
+        .from('game_steal_penalties')
+        .select('boat_id,penalty_until')
+        .eq('player_id', context.userId)
+        .maybeSingle();
+      if (penalty && penalty.boat_id === String(payload.myBoatId)) {
+        const penaltyUntil = new Date(penalty.penalty_until).getTime();
+        if (penaltyUntil > Date.now()) {
+          throw new Error(`Steal cooldown:${penaltyUntil}`);
+        }
+      }
+    }
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,
       p_payload: payload, p_request: data.requestId,
@@ -287,8 +309,14 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if(activityError) throw new Error('تعذر تحديث نشاط اللاعب');
       const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
       const { data: profile } = await supabaseAdmin.from('profiles').select('avatar_url').eq('id', context.userId).single();
+      const { data: stealPenalty } = await supabaseAdmin
+        .from('game_steal_penalties')
+        .select('boat_id,penalty_until')
+        .eq('player_id', context.userId)
+        .maybeSingle();
+      const penaltyUntil = stealPenalty ? new Date(stealPenalty.penalty_until).getTime() : 0;
       const state = result.state && typeof result.state === 'object' && !Array.isArray(result.state)
-        ? { ...result.state, profilePic: profile?.avatar_url || null }
+        ? { ...result.state, profilePic: profile?.avatar_url || null, stealPenalty: penaltyUntil > Date.now() ? { boatId: stealPenalty?.boat_id, until: penaltyUntil } : null }
         : result.state;
       return { ...result, state, uid: context.userId, admin: Boolean(result.admin || staff), serverNow: Date.now() };
     }
