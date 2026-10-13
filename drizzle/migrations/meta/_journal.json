@@ -309,6 +309,13 @@
       "when": 1791933765919,
       "tag": "0043_steal_by_ship_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1791934892141,
+      "tag": "0044_block_trip_during_steal",
+      "breakpoints": true
     }
   ]
 }
