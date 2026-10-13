@@ -3027,7 +3027,8 @@ async function dockBoat(id, opts) {
   // Fish: the server computes the catch from its own trip record (real
   // elapsed time, 5% minimum, lucky crew x2, robbed / low-health = lost)
   // and credits it itself. A gem trip brings no fish (server closed it).
-  if (!gotGems && canPredict && typeof oaCallFunction === 'function') {
+  if (gotGems && gemCatch && !silent && typeof showSbcMessage === 'function') showSbcMessage(`لقد حصلت على ${gemCatch.amount} ${(GEM_INFO[gemCatch.key] || { name: gemCatch.key }).name}`);
+  if (canPredict && typeof oaCallFunction === 'function') {
     // v192: check the server first (max 1.5 s) so a ship that lost its trip to
     // an attack or a robbery never shows a catch it won't get.
     // v199: use the answer fetched when the menu opened (waits at most 0.3 s,
@@ -3103,7 +3104,7 @@ async function dockBoat(id, opts) {
   let newlyDiscovered = null;
   let serverCatch = null;
   let catchFailed = false;
-  if (!gotGems && typeof oaCallFunction === 'function') {
+  if (typeof oaCallFunction === 'function') {
     STATE._fishLocalUntil = Date.now() + 15000;
     for (let attempt = 0; attempt < 2 && !serverCatch; attempt++) {
       try {
@@ -3128,7 +3129,7 @@ async function dockBoat(id, opts) {
     STATE.discovered.add(catchType);
   }
   STATE._fishLocalUntil = Date.now() + 1500;
-  showDockCatchResult(boat, def, gotGems, gemCatch, finalCaught, caught, luckyBonus, catchType, newlyDiscovered, catchFailed, silent);
+  showDockCatchResult(boat, def, false, null, finalCaught, caught, luckyBonus, catchType, newlyDiscovered, catchFailed, silent);
 }
 
 function dockCatchMessage(def, gotGems, gemCatch, lastCatch, caught, luckyBonus) {
@@ -10875,8 +10876,8 @@ const GEM_INFO = {
 // Only rolled when the ship comes back FULL (fishCount reached capacity);
 // 70% normal fish catch / 30% gems. Cannot be predicted by مرشد سمك.
 const SHIP_GEM_TABLE = {
-  hurricane: { key: 'topaz', min: 14, max: 22 },
-  fireship: { key: 'emerald', min: 14, max: 22 },
+  hurricane: { key: 'emerald', min: 14, max: 22 },
+  fireship: { key: 'topaz', min: 14, max: 22 },
   lightning: { key: 'ruby', min: 14, max: 22 }
 };
 const SHIP_GEM_CHANCE = 0.30;

@@ -34,4 +34,4 @@
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
 - Temporary duration labels read existing expiry timestamps only in usage/detail surfaces; never add ocean overlays or change authoritative item lifetime/economy logic.
 - Each used background type keeps one server-issued timer that runs while switched away; another copy of that type adds seven days; countdowns use server time.
-- Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, so clients cannot reroll or claim gems.
+- Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, marked once per trip and credited on top of fish, so clients cannot reroll, double-claim, or lose fish.

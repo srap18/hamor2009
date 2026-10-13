@@ -295,6 +295,13 @@
       "when": 1791928786917,
       "tag": "0041_royal_ship_gem_trips",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1791929577095,
+      "tag": "0042_gems_alongside_fish",
+      "breakpoints": true
     }
   ]
 }
