@@ -2989,7 +2989,7 @@ async function dockBoat(id, opts) {
   const applyGemResult = (tripResult) => {
     if (!(tripResult && tripResult.gotGems)) return false;
     STATE.gems = STATE.gems || { topaz: 0, ruby: 0, emerald: 0 };
-    STATE.gems[tripResult.gemKey] = (STATE.gems[tripResult.gemKey] || 0) + tripResult.amount;
+    STATE.gems[tripResult.gemKey] = tripResult.newGemAmount != null ? tripResult.newGemAmount : (STATE.gems[tripResult.gemKey] || 0) + tripResult.amount;
     return true;
   };
   if (gemDef && typeof oaCallFunction === 'function') {
@@ -3070,6 +3070,11 @@ async function dockBoat(id, opts) {
         updateCoinHud();
         showSbcMessage('تعذر الاتصال بالخادم، لم يتم استلام الصيد');
         return;
+      }
+      if (sc.gotGems) {
+        STATE.gems = STATE.gems || { topaz: 0, ruby: 0, emerald: 0 };
+        STATE.gems[sc.gemKey] = sc.newGemAmount;
+        if (!silent) showSbcMessage(`لقد حصلت على ${sc.amount} ${(GEM_INFO[sc.gemKey] || { name: sc.gemKey }).name}`);
       }
       const sFinal = sc.caught || 0;
       const sBase = sc.baseCaught || sFinal;
