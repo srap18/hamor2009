@@ -5305,7 +5305,7 @@ function startStealing(myBoatId, targetBoatId) {
   // The stealing ship itself is capped at a flat 500 fish per raid,
   // regardless of its own fishing capacity — matches the server-side cap
   // used for real-player raids (startSteal Cloud Function).
-  const STEAL_SHIP_CAP = 500;
+  const STEAL_SHIP_CAP = Infinity; // server caps by the thief ship capacity
   const maxStealable = Math.max(0, Math.min(myCap, targetCap, STEAL_SHIP_CAP));
 
   // Steal whatever fish the target is currently fishing.
