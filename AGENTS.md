@@ -11,8 +11,7 @@
 
 - Keep the imported original fishing interface isolated in a sandboxed compatibility document rendered by the TanStack home route; preserve its layouts without exposing the former game's authentication, payments, or network services.
 - Store imported original artwork as Lovable asset pointers and build the compatibility document from the checked-in sanitized source and asset manifest.
-- Keep the game iframe opaque with scripts only; communicate through source-checked messages without exposing session tokens, because imported compatibility scripts are not an authentication boundary.
-- Allow media playback only for the hosted original music asset in the iframe CSP; keep network calls blocked so sound does not reopen former services.
+- Keep the game iframe opaque with scripts only, talking via source-checked messages without session tokens; its CSP allows media only for the hosted music asset and blocks network calls, since imported scripts are not an auth boundary.
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Public home and auth pages lead to a named protected play route, preserving a single home route and client-side session hydration.
