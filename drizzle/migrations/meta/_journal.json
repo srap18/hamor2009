@@ -288,6 +288,13 @@
       "when": 1791814228188,
       "tag": "0040_royal_ship_max_tribe_levels_monster_gifts",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1791928786917,
+      "tag": "0041_royal_ship_gem_trips",
+      "breakpoints": true
     }
   ]
 }

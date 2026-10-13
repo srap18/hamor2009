@@ -11,8 +11,7 @@
 
 - Keep the imported original fishing interface isolated in a sandboxed compatibility document rendered by the TanStack home route; preserve its layouts without exposing the former game's authentication, payments, or network services.
 - Store imported original artwork as Lovable asset pointers and build the compatibility document from the checked-in sanitized source and asset manifest.
-- Keep the game iframe opaque with scripts only; communicate through source-checked messages without exposing session tokens, because imported compatibility scripts are not an authentication boundary.
-- Allow media playback only for the hosted original music asset in the iframe CSP; keep network calls blocked so sound does not reopen former services.
+- Keep the game iframe opaque with scripts only, talking via source-checked messages without session tokens; its CSP allows media only for the hosted music asset and blocks network calls, since imported scripts are not an auth boundary.
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Public home and auth pages lead to a named protected play route, preserving a single home route and client-side session hydration.
@@ -21,7 +20,7 @@
 - Visitor attacker notices resolve names through the existing authenticated public island projection and use sequence-guarded replacement, so late profile responses cannot overwrite a newer attacker.
 - Stopped-theft penalties live in a service-only table and are enforced by authenticated server functions using server time, so reloads and device-clock changes cannot bypass them.
 - Task rewards and tier eligibility are defined and checked in the row-locked transaction, never accepted from client flags; rewards reconcile from the returned snapshot to avoid duplicate visual credit.
-- Reuse the bundled game cover on sign-in screens; keep the play view free of an outer header to preserve the user's requested game area.
+- Reuse the game cover on sign-in screens; the play view has no outer header.
 - Pin play to vertical gestures; preserve capped ocean sizing and scroll on short landscape screens. Constrain logo-grid tracks and artwork to stable square tiles so intrinsic image sizes cannot enlarge the picker.
 - Project incoming notifications from the authenticated player's audit records and persist read timestamps in profile preferences; never reconnect the former notification network.
 - Validate weapon package quantities and prices in the authoritative purchase transaction; displayed package prices are never trusted as payment inputs.
@@ -34,4 +33,5 @@
 - Enforce chat mute, duplicate normalization and send limits in a row-locked service-only transaction and insert trigger across global, tribe and private channels; authorize audited mute actions with sanctions permission.
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
 - Temporary duration labels read existing expiry timestamps only in usage/detail surfaces; never add ocean overlays or change authoritative item lifetime/economy logic.
-- Each used background type keeps one server-issued timer that keeps running when switched away; using another copy of the same type adds seven days to it, and countdowns use server time because device clocks are untrusted.
+- Each used background type keeps one server-issued timer that runs while switched away; another copy of that type adds seven days; countdowns use server time.
+- Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, so clients cannot reroll or claim gems.
