@@ -87,6 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: "هامور شابك 361" },
       { name: "description", content: "هامور شابك 361 — لعبة الصيد والسفن" },
+      { name: "google-site-verification", content: "L9U1IzZ1dCMnCvy0JPY0b3tJfn-dyjDcAQ3uuu9BLiY" },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "هامور شابك 361" },
       { property: "og:description", content: "هامور شابك 361 — لعبة الصيد والسفن" },
