@@ -31,9 +31,8 @@
 - Keep home-screen icons derived from the approved game cover as Lovable asset pointers, linked through shared Apple metadata and a public web manifest so all entry pages support saved shortcuts.
 - Enforce chat mute, duplicate normalization and send limits in a row-locked service-only transaction and insert trigger across global, tribe and private channels; authorize audited mute actions with sanctions permission.
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
-- Temporary duration labels read existing expiry timestamps only in usage/detail surfaces, never ocean overlays.
-- Each used background type keeps one server-issued timer that runs while switched away; another copy of that type adds seven days; countdowns use server time.
-- Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, marked once per trip and credited on top of fish, so clients cannot reroll, double-claim, or lose fish.
-- Keep SEO in public leaf heads with truthful schema; never add hidden keyword content or other-game brand aliases.
-- Bans live in service-only ban tables checked on every game load and sign-in preflight; per-player in-memory flood limits guard server functions, because the database is the shared bottleneck.
-- Live wake-ups use database-sent pings on per-player unguessable public topics carrying no game data; the game re-fetches through authenticated calls and keeps slower polling as fallback, so reconnects can't duplicate or lose events.
+- Duration labels read server expiry timestamps in usage/detail views only; each background type has one server timer that keeps running when switched, extra copies add seven days.
+- Royal-ship gem trips are decided once per trip by a keyed hash in the finish transaction and credited on top of fish, preventing rerolls and double claims.
+- Keep SEO in public leaf heads with truthful schema; no hidden keywords or other-game brand aliases.
+- Bans live in service-only tables checked on load and sign-in; per-instance flood limits guard server functions.
+- Live wake-ups are data-free DB pings on unguessable per-player topics; the game re-fetches via authenticated calls with slower polling fallback, so reconnects can't duplicate or lose events.
