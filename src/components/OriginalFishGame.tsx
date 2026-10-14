@@ -56,6 +56,9 @@ function restrictGameInteractions() {
 }
 
 function createOriginalDocument() {
+  // An opaque sandbox cannot access storage; restore only this device preference.
+  let musicOn = true;
+  try { musicOn = window.localStorage.getItem('oaMusicOn') !== '0'; } catch { /* Storage may be unavailable. */ }
   const replaceAssets = (source: string) => source.replace(
     /(?:https:\/\/oceanage2-b0350\.web\.app\/assets\/|\.\.\/oceanage2-b0350\.web\.app\/assets\/)([a-zA-Z0-9_.-]+)/g,
     (url, name: string) => assets[name as keyof typeof assets] || url,
@@ -68,7 +71,7 @@ function createOriginalDocument() {
     .replaceAll('HAMOUR_MONSTER_ICON', monsterIcon)
     .replace('<head>', `<head>${policy}`)
     .replace('</head>', '<style>html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}input,textarea,select{font-size:16px!important}</style></head>')
-    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(`window.HAMOUR_ROBBER_IMG=${JSON.stringify(new URL(robberIcon, window.location.origin).href)};window.HAMOUR_SPY_IMG=${JSON.stringify(new URL(spyIcon, window.location.origin).href)};`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}${script(combatObserver)}</body>`);
+    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(`window.HAMOUR_MUSIC_ON=${JSON.stringify(musicOn)};window.HAMOUR_ROBBER_IMG=${JSON.stringify(new URL(robberIcon, window.location.origin).href)};window.HAMOUR_SPY_IMG=${JSON.stringify(new URL(spyIcon, window.location.origin).href)};`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}${script(combatObserver)}</body>`);
 }
 
 export function OriginalFishGame() {
@@ -90,6 +93,11 @@ export function OriginalFishGame() {
     let chain = Promise.resolve();
     const onMessage = (event: MessageEvent) => {
       if (event.source !== iframe.current?.contentWindow || event.origin !== 'null') return;
+      if (event.data?.type === 'hamour:music-preference') {
+        if (typeof event.data.on !== 'boolean') return;
+        try { window.localStorage.setItem('oaMusicOn', event.data.on ? '1' : '0'); } catch { /* Keep the current in-memory choice. */ }
+        return;
+      }
       if (event.data?.type === 'hamour:ready') { setFrameReady(true); return; }
       if (event.data?.type !== 'hamour:request') return;
       const { id, action, payload } = event.data;

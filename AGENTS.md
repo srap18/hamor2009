@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Isolate imported game layouts in a sandboxed compatibility document built from sanitized checked-in source and asset pointers; never expose former auth, payment or network services.
-- Keep the game iframe opaque with scripts only, talking via source-checked messages without session tokens; its CSP allows media only for the hosted music asset and blocks network calls, since imported scripts are not an auth boundary.
+- Keep the scripts-only iframe opaque with source-checked, token-free messages; CSP blocks network and limits media to hosted music. Parent storage persists only the music preference because opaque frames cannot access storage.
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Home/auth lead to protected play with client session hydration; public privacy renders independently for store review.
