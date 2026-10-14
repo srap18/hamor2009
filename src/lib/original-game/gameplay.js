@@ -2102,11 +2102,13 @@ function removeFishingNet(boatId) {
 // just one of several. Owning zero ships also blocks attacking (nothing to
 // commit to the attack).
 function allMyBoatsFishing() {
-  return STATE.boats.length > 0 && STATE.boats.every(b => b.fishing);
+  if (!(STATE.boats.length > 0 && STATE.boats.every(b => b.fishing))) return false;
+  // Server-enforced too: at least 3 eligible ships (market level 6+ or tribe ships) out fishing.
+  return STATE.boats.filter(b => b.fishing && (['lightning','fireship','hurricane'].includes(b.type) || (b.upgradeLevel || 1) >= 6)).length >= 3;
 }
 
 function showAttackBlockedMessage() {
-  document.getElementById('sbcTitle').textContent = 'يجب أن تكون جميع سفنك في رحلة صيد لتتمكن من الهجوم';
+  document.getElementById('sbcTitle').textContent = 'للهجوم يجب أن تكون جميع سفنك في رحلة صيد، وأن تملك 3 سفن مؤهلة على الأقل (غواصة المستوى 6 أو سفن القبيلة)';
   document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
   document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
 }
