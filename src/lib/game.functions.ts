@@ -257,12 +257,10 @@ export const gameOperation = createServerFn({ method: 'POST' })
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     if (data.action === 'load') {
-      console.log('[load] access start', Date.now());
       const { requestIp, requestUa } = await import('@/lib/request-ip.server'); const ua = requestUa();
       const { data: access, error: accessError } = await supabaseAdmin.rpc('game_access_check' as never, { p_player: context.userId, p_device: data.device ?? null, p_ip: requestIp(), p_ua: ua, p_email: String((context.claims as { email?: string }).email ?? '') } as never);
       if (accessError) throw new Error('تعذر التحقق من حالة الحساب؛ حاول مجددًا');
       const a = access as unknown as { blocked: boolean; kind?: string; until?: string | null };
-      console.log('[load] access done', Date.now());
       if (a?.blocked) throw new Error(banMessage(a));
     }
     let monsterOpen: ReturnType<typeof monsterWindow> | null = null;
@@ -486,7 +484,6 @@ export const gameOperation = createServerFn({ method: 'POST' })
         }
       }
     }
-    if (data.action === 'load') console.log('[load] tx start', Date.now());
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,
       p_payload: payload, p_request: data.requestId,
