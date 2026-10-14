@@ -1,0 +1,74 @@
+name: Android APK + AAB (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["android-v*"]
+
+env:
+  APP_ID: com.hamorshabak.game
+  APP_NAME: "هامور شابك 361"
+  APP_URL: https://www.hamorshabak.com/play
+  ICON_URL: https://www.hamorshabak.com/__l5e/assets-v1/b696c333-950f-43cf-8f26-fd90332ea88e/hamour-icon-512.png
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Create isolated native wrapper
+        run: |
+          mkdir -p /tmp/app/www /tmp/app/assets
+          cd /tmp/app
+          npm init -y >/dev/null
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets @capgo/native-purchases@7
+          cat > www/index.html <<EOF
+          <!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${APP_URL}"><title>${APP_NAME}</title>
+          EOF
+          cat > capacitor.config.json <<EOF
+          {
+            "appId": "${APP_ID}",
+            "appName": "${APP_NAME}",
+            "webDir": "www",
+            "server": { "url": "${APP_URL}", "androidScheme": "https", "allowNavigation": ["hamorshabak.com", "*.hamorshabak.com"] },
+            "android": { "backgroundColor": "#0b1a2b" }
+          }
+          EOF
+          curl -fsSL "$ICON_URL" -o assets/icon.png
+          cp assets/icon.png assets/icon-only.png
+          cp assets/icon.png assets/icon-foreground.png
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0b1a2b'
+
+      - name: Enable Google Play Billing
+        working-directory: /tmp/app/android
+        run: |
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.android.vending.BILLING" />#' app/src/main/AndroidManifest.xml
+          grep -q "com.android.vending.BILLING" app/src/main/AndroidManifest.xml
+          sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">${APP_NAME}</string>#; s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">${APP_NAME}</string>#" app/src/main/res/values/strings.xml
+          cd .. && npx cap sync android
+
+      - name: Build unsigned APK and AAB
+        working-directory: /tmp/app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hamour-android-unsigned
+          path: |
+            /tmp/app/android/app/build/outputs/apk/release/*.apk
+            /tmp/app/android/app/build/outputs/bundle/release/*.aab

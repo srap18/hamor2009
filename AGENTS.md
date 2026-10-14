@@ -36,3 +36,5 @@
 - Keep SEO in public leaf heads with truthful schema; no hidden keywords or other-game brand aliases.
 - Bans live in service-only tables checked on load and sign-in; per-instance flood limits guard server functions.
 - Live wake-ups are data-free DB pings on unguessable per-player topics; the game re-fetches via authenticated calls with slower polling fallback, so reconnects can't duplicate or lose events.
+
+- The Android app is built only in CI (.github/workflows/android-build.yml) as an isolated Capacitor wrapper of the published site, so native deps never enter the web bundle.
