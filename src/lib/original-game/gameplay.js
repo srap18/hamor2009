@@ -9717,8 +9717,9 @@ function initPriceEngine() {
   setInterval(updateFishPrices, 60 * 1000);
 }
 
+function getPriceHour() { return (new Date().getUTCHours() + 3) % 24; }  // Riyadh time, same as the server
 function updateFishPrices() {
-  const hour = new Date().getHours();
+  const hour = getPriceHour();
   if (STATE._lastPriceHour !== hour) {
     FISH_PRICE_KEYS.forEach(key => {
       STATE[key + 'Price'] = getFixedFishPrice(key, hour);
