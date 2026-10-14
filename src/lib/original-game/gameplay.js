@@ -3792,14 +3792,45 @@ async function runRankNameSearch(q) {
   if (seq !== _rankNameSeq || !box) return;
   if (!list) { box.innerHTML = '<div style="color:#f99;font-size:13px;">تعذر البحث، حاول مجدداً</div>'; return; }
   if (!list.length) { box.innerHTML = '<div style="color:#9bb;font-size:13px;">لا يوجد لاعب بهذا الاسم أو ID</div>'; return; }
-  box.innerHTML = list.map(p => `
-    <div class="rk-row" ${p.self ? '' : `onclick="openIsland('${p.id}')"`} style="cursor:pointer;margin-bottom:8px;">
+  renderRankSearchResults(list, seq);
+}
+
+// Renders search hits with the same card look as the ranking list
+// (avatar, name, ID chip, tribe badge, coins).
+function renderRankSearchResults(list, seq) {
+  const box = document.getElementById('rankSearchResults');
+  if (!box || seq !== _rankNameSeq) return;
+  _badgeTribes = [];
+  const items = list.map(p => ({
+    ...p,
+    profilePic: (p.self && STATE.profilePic) || _rankPicCache[p.id] || null,
+    tribe: p.tribe || (p.self && window._tribeData ? { name: window._tribeData.name || 'قبيلتي', logo: window._tribeData.logo || '🏴', mine: true } : null),
+  }));
+  const missingPics = items.filter(p => p.id && !p.profilePic && !(p.id in _rankPicCache)).map(p => p.id);
+  if (missingPics.length) {
+    loadRankPics(missingPics).then(changed => { if (changed) renderRankSearchResults(list, seq); });
+  }
+  box.innerHTML = items.map(p => {
+    const avatarHTML = p.profilePic
+      ? `<div class="rk-avatar-frame" style="background-image:url('${p.profilePic}');background-size:cover;background-position:center;"></div>`
+      : p.avatar
+      ? `<div class="rk-avatar-frame">${p.avatar}</div>`
+      : `<div class="rk-avatar-frame unknown">${DEFAULT_AVATAR_SVG}</div>`;
+    return `
+    <div class="rk-card ${p.self ? 'me' : ''}" ${p.self ? '' : `onclick="openIsland('${p.id}')"`} style="cursor:pointer;">
+      ${avatarHTML}
       <div class="rk-info">
         <div class="rk-name">${p.name}${p.self ? ' (أنت)' : ''}</div>
-        ${playerIdChipHTML(p.num)}
+        ${p.num ? playerIdChipHTML(p.num) : ''}
+        ${tribeBadgeHTML(p.tribe)}
+      </div>
+      <div class="rk-points">
+        <span class="rk-points-value">${(p.coins || 0).toLocaleString('en-US')}</span>
+        <img alt="" src="${INCOME_ICON_IMG}" style="width:18px;height:auto;">
       </div>
       ${p.self ? '' : '<span class="rk-chevron">&#10095;</span>'}
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 function openTribeSearch() {
