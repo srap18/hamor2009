@@ -70,7 +70,7 @@ window.confirmRenameShip = async () => {
 // Pull incoming damage without trusting any local snapshot or former service.
 let refreshingOnline = false;
 setInterval(async () => {
-  if (!STATE._serverLoaded || refreshingOnline || pendingOnline.size || window._onlineAttackBusy || document.getElementById('monsterScreen').classList.contains('visible')) return;
+  if (document.hidden || !STATE._serverLoaded || refreshingOnline || pendingOnline.size || window._onlineAttackBusy || document.getElementById('monsterScreen').classList.contains('visible')) return;
   refreshingOnline = true;
   try {
     const r = await window.onlineRequest('load'); applyOnlineState(r.state, 'refresh');
