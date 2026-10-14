@@ -156,11 +156,13 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     if (error) throw new Error('تعذر حفظ الاسم');
     return { ok: true, name: saved.display_name };
   }
-  if (action === 'sendJoinRequest' || action === 'getJoinRequests' || action === 'acceptJoinRequest' || action === 'declineJoinRequest') {
-    const { data, error } = await supabaseAdmin.rpc('tribe_join_transaction', { p_actor: userId, p_action: action, p_payload: payload as Json, p_request: requestId });
+  if (action === 'sendJoinRequest' || action === 'getJoinRequests' || action === 'acceptJoinRequest' || action === 'declineJoinRequest'
+    || action === 'promoteModerator' || action === 'demoteModerator' || action === 'promoteToLeader' || action === 'kickMember') {
+    const rpcPayload = payload.targetUid ? { uid: payload.targetUid } : payload;
+    const { data, error } = await supabaseAdmin.rpc('tribe_join_transaction', { p_actor: userId, p_action: action, p_payload: rpcPayload as Json, p_request: requestId });
     if (error) {
       const m = error.message;
-      const map: [string, string][] = [['Already in tribe', 'لديك قبيلة بالفعل'], ['Request already sent', 'أرسلت طلب انضمام لهذه القبيلة بالفعل'], ['Too many pending', 'لديك طلبات انضمام كثيرة معلقة'], ['Tribe full', 'القبيلة ممتلئة'], ['Tribe not found', 'القبيلة غير موجودة'], ['Request not found', 'الطلب غير موجود'], ['Player already in tribe', 'اللاعب انضم لقبيلة أخرى'], ['Leader only', 'هذه العملية لشيخ القبيلة فقط'], ['Account suspended', 'الحساب موقوف']];
+      const map: [string, string][] = [['Already in tribe', 'لديك قبيلة بالفعل'], ['Request already sent', 'أرسلت طلب انضمام لهذه القبيلة بالفعل'], ['Too many pending', 'لديك طلبات انضمام كثيرة معلقة'], ['Tribe full', 'القبيلة ممتلئة'], ['Tribe not found', 'القبيلة غير موجودة'], ['Request not found', 'الطلب غير موجود'], ['Player already in tribe', 'اللاعب انضم لقبيلة أخرى'], ['Leader only', 'هذه العملية لشيخ القبيلة فقط'], ['Account suspended', 'الحساب موقوف'], ['Member not found', 'العضو غير موجود في القبيلة'], ['Cannot kick leader', 'لا يمكن طرد شيخ القبيلة']];
       throw new Error(map.find(([k]) => m.includes(k))?.[1] ?? 'تعذر تنفيذ العملية');
     }
     if (action === 'getJoinRequests') return ((data as { uid: string; name: string; coins: number }[] | null) ?? []).map(r => ({ ...r, name: cleanText(r.name ?? 'لاعب'), profilePic: null }));
