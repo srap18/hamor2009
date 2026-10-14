@@ -413,7 +413,8 @@ export const gameOperation = createServerFn({ method: 'POST' })
         const boats = Array.isArray(state.boats) ? state.boats.filter((b): b is Record<string, Json | undefined> => Boolean(b) && typeof b === 'object' && !Array.isArray(b)).map(boat => Object.fromEntries(fields.filter(k => boat[k] !== undefined).map(k => [k, k === 'customName' ? escape(String(boat[k])) : boat[k]]))) : [];
         return { uid: game.user_id, num, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
-      return data.action === 'getIsland' ? project(games[0]) : games.map(project);
+      const visible = (games ?? []).filter(g => ids.includes(g.user_id));
+      return data.action === 'getIsland' ? project(visible[0]) : visible.map(project);
     }
     if (data.action === 'giftBackgroundToFriend') {
       const { data: gift, error: giftError } = await supabaseAdmin.rpc('gift_background', { p_actor: context.userId, p_target: String(payload.targetUid), p_bg: String(payload.bgId), p_request: data.requestId });
