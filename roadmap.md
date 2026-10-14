@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Complete player ranking
+- [x] Remove the fixed 100-player server cap using stable bounded ranking-only batches; preserve staff exclusions and appearance.
+- [ ] Verify authenticated navigation past rank 100 to the last player, without player-data changes or publishing.
+
 ## Search indexing
 - [x] Compared Pirate Kings vocabulary; corrected public description, search terms, truthful VideoGame/WebSite schema and auth canonical while preserving the approved title and visible UI. No gameplay or account changes.
 - [x] Google Search Console confirms homepage indexed, mobile crawl successful, matching canonical and sitemap with zero errors/warnings. Preview HTML, JSON-LD and required terms validated; browser shows unchanged entry text. Keyword metadata is ignored by Google and cannot guarantee rankings. Changes remain unpublished.
