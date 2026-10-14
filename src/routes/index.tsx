@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AuthForm } from "@/components/AuthForm";
 
-const SITE_URL = "https://hamor2009.lovable.app";
+const SITE_URL = "https://www.hamorshabak.com";
 const DESCRIPTION =
   "هامور شابك 361 — لعبة صيد وسفن عربية أونلاين: اصطد الأسماك، طوّر أسطولك، انضم للقبائل، نافس اللاعبين، وتاجر في المتجر. العب مجانًا من المتصفح.";
 
