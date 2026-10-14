@@ -60,6 +60,13 @@ jobs:
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.android.vending.BILLING" />#' app/src/main/AndroidManifest.xml
           grep -q "com.android.vending.BILLING" app/src/main/AndroidManifest.xml
           sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">${APP_NAME}</string>#; s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">${APP_NAME}</string>#" app/src/main/res/values/strings.xml
+          
+          # تحديث واجهة البرمجة المستهدفة (Target SDK) إلى 34 لتلبية الحد الأدنى المطلوب
+          if [ -f variables.gradle ]; then
+            sed -i 's/targetSdkVersion = .*/targetSdkVersion = 34/' variables.gradle
+            sed -i 's/compileSdkVersion = .*/compileSdkVersion = 34/' variables.gradle
+          fi
+
           cd .. && npx cap sync android
 
       - name: Build unsigned APK and AAB
