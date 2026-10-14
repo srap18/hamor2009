@@ -1,5 +1,8 @@
 # Original fishing game import
 
+## Profile save regression
+- [x] Fixed lexical STATE profile saves, propagated failures and protected identity from stale economy/code snapshots. Real ccx13zx UI name change and gallery upload/crop matched server/database readback; reload, fresh browser, periodic refresh and invalid-name rejection passed with no runtime errors. Gold/balance unchanged. Test name «فحص الحفظ» and test avatar remain; no data restoration or publish. Build OK.
+
 ## Observer combat effects
 - [x] Add a transparent visitor attacker notice; authenticated browser with isolated visual events verified ten-second dismissal, immediate replacement, stale-name response protection, safe text and ocean-switch cleanup with no runtime errors. No live attack or player-data changes; build OK, preview only.
 - [x] Show audit-projected accepted missiles and impacts to owners and visitors with independent two-second polling, event deduplication and ocean-switch cancellation. Authenticated browser read flow and isolated owner/visitor visual simulation passed with no runtime errors; no live multi-account attack was performed or player combat/economy changed. Build OK; preview only.

@@ -54,19 +54,19 @@ window.oaCallFunction = async (name, region, payload = {}) => {
 };
 window.saveOriginalProgress = () => {};
 ['oaSyncBoats', 'oaSyncRealEconomy', 'oaSyncBg', 'oaSyncTribeMemberProfile', 'oaEnsureUserDoc'].forEach(name => { window[name] = async () => {}; });
-window.oaSyncProfilePic = async () => {
-  const profilePic = window.STATE && typeof STATE.profilePic === 'string' ? STATE.profilePic : '';
+window.oaSyncProfilePic = async (profilePic = STATE.profilePic) => {
   if (!profilePic) return;
-  try { await window.onlineRequest('saveProfilePic', { profilePic }); }
-  catch (e) { if (typeof showSbcMessage === 'function') showSbcMessage(e.message || 'تعذر حفظ الصورة'); }
+  const result = await window.onlineRequest('saveProfilePic', { profilePic });
+  STATE.profilePic = result.profilePic;
+  return result;
 };
 ['oaFetchLeaderboard', 'oaFetchTribeInvites'].forEach(name => { window[name] = async () => []; });
-window.oaSyncDisplayName = async () => {
-  const name = window.STATE && typeof STATE.username === 'string' ? STATE.username : '';
-  if (!name) return;
-  try { const r = await window.onlineRequest('saveDisplayName', { name: name.slice(0, 40) }); STATE.username = r.name; }
-  catch (e) { if (typeof showSbcMessage === 'function') showSbcMessage(e.message); window.onlineRequest('load').then(r => window.applyOnlineState?.(r.state, 'reconcile')).catch(() => {}); }
+window.oaSyncDisplayName = async (name = STATE.username) => {
+  if (!name) throw new Error('اكتب اسم اللاعب');
+  const r = await window.onlineRequest('saveDisplayName', { name });
+  STATE.username = r.name;
   if (typeof updateUsernamePlateText === 'function') updateUsernamePlateText();
+  return r;
 };
 window.oaFetchTribeLeaderboard = async () => { try { return await window.onlineRequest('getTribeLeaderboard'); } catch (e) { return []; } };
 window.oaFetchProfilePics = async (ids = []) => {

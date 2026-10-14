@@ -5,7 +5,14 @@ updateCoinHud();
 window.applyOnlineState = function (snapshot, action) {
   const previousBoats = STATE.boats || [];
   // Always restore authoritative amounts after the original UI's optimistic updates.
-  Object.assign(STATE, snapshot);
+  // Only profile-enriched loads may replace identity, not legacy economy snapshots.
+  const { username, profilePic, ...gameState } = snapshot;
+  Object.assign(STATE, gameState);
+  if (['load', 'refresh', 'reconcile'].includes(action)) {
+    if (typeof username === 'string') STATE.username = username;
+    if (profilePic !== undefined) STATE.profilePic = profilePic;
+    if (!STATE._visiting) updateHudProfilePic();
+  }
   STATE.discovered = new Set(snapshot.discovered || []);
   STATE.boats = (snapshot.boats || []).map(b => {
     const previous = previousBoats.find(p => String(p.id) === String(b.id));
@@ -109,7 +116,7 @@ window.openRedeemCode = () => {
       btn.disabled = true; msg.style.color = '#fff'; msg.textContent = 'جارٍ التحقق...';
       try {
         const r = await oaCallFunction('redeemCode', '', { code });
-        if (r && r.state) applyOnlineState(r.state, 'refresh');
+        if (r && r.state) applyOnlineState(r.state, 'redeemCode');
         msg.style.color = '#86efac'; msg.textContent = 'تم تفعيل الكود واستلام الجوائز 🎉'; input.value = '';
         if (typeof refreshMarketCurrencyBar === 'function') refreshMarketCurrencyBar();
       } catch (e) { msg.style.color = '#fca5a5'; msg.textContent = e.message || 'الكود غير صحيح'; }
