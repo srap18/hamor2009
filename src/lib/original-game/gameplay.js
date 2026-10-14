@@ -7384,10 +7384,6 @@ function createTribe() {
     document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
     return;
   }
-  if (STATE.coins < TRIBE_CREATE_COST) {
-    alert('رصيد غير كافٍ لإنشاء قبيلة');
-    return;
-  }
   window._selectedTribeLogo = window._selectedTribeLogo || getDefaultTribeLogoKey();
   const body = document.getElementById('createTribeBody');
   body.innerHTML = buildCreateTribeHTML();
@@ -7408,6 +7404,10 @@ function buildCreateTribeHTML() {
         </div>
       </div>
 
+      <div style="max-width:340px;margin:0 auto 14px;padding:12px;border:1px solid #c8920a;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;font-size:15px;line-height:1.8;">
+        المطلوب: <b style="color:#ffd34d">${TRIBE_CREATE_COST.toLocaleString('en-US')} ذهب</b><br>
+        رصيدك: <b style="color:${(STATE.coins||0)>=TRIBE_CREATE_COST?'#7dff7d':'#ff7d7d'}">${Math.floor(STATE.coins||0).toLocaleString('en-US')} ذهب</b>
+      </div>
       <button onclick="confirmCreateTribe()" style="width:100%;max-width:340px;padding:18px;border:2px solid #2fa8e0;border-radius:8px;background:linear-gradient(180deg,#b8e030,#8ec020);color:#fff;font-size:20px;font-weight:bold;text-shadow:1px 1px 2px #000;cursor:pointer;">إنشاء</button>
     </div>
     <div style="padding:16px;text-align:center;">
@@ -7434,8 +7434,8 @@ function selectTribeLogo(key) {
 
 async function confirmCreateTribe() {
   const name = document.getElementById('tribeNameInput')?.value.trim();
-  if (!name) { alert('اكتب اسم القبيلة أولاً'); return; }
-  if (STATE.coins < TRIBE_CREATE_COST) { alert('رصيد غير كافٍ لإنشاء قبيلة'); return; }
+  if (!name) { showSbcMessage('اكتب اسم القبيلة أولاً'); return; }
+  if ((STATE.coins || 0) < TRIBE_CREATE_COST) { showSbcMessage(`رصيد غير كافٍ — تحتاج ${TRIBE_CREATE_COST.toLocaleString('en-US')} ذهب، ولديك ${Math.floor(STATE.coins || 0).toLocaleString('en-US')}`); return; }
   const logo = window._selectedTribeLogo || getDefaultTribeLogoKey();
   showFullLoadingOverlay();
   try {
