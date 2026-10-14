@@ -2108,7 +2108,7 @@ function allMyBoatsFishing() {
 }
 
 function showAttackBlockedMessage() {
-  document.getElementById('sbcTitle').textContent = 'للهجوم يجب أن تكون جميع سفنك في رحلة صيد، وأن تملك 3 سفن مؤهلة على الأقل (غواصة المستوى 6 أو سفن القبيلة)';
+  document.getElementById('sbcTitle').textContent = 'لا يمكنك الهجوم! يجب أن تكون لديك 3 سفن مؤهلة على الأقل في رحلات الصيد. تُحتسب سفن سوق السفن من المرتبة السادسة فما بعدها، بالإضافة إلى سفن القبيلة (البرق والنار والإعصار) بجميع مستوياتها. ويجب أن تكون جميع سفنك في رحلات صيد وفق شروط النظام.';
   document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
   document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
 }
