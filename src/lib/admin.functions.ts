@@ -7,7 +7,7 @@ const permissionKeys = ['players','rewards','sanctions','events','logs'] as cons
 const currency = z.enum(['coins','balance','topaz','ruby','emerald']);
 const reward = z.object({ type: z.enum(['currency','bg']), key: z.string().min(1).max(50), amount: z.number().int().min(1).max(1000000) }).strict();
 const reason = z.string().trim().min(3).max(200);
-const request = z.object({ action:z.enum(['grant','sanction','chat:mute','chat:unmute','staff:save','staff:remove','event:create','event:toggle']), playerId:z.string().uuid().optional(), email:z.string().trim().email().max(254).optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
+const request = z.object({ action:z.enum(['grant','sanction','chat:mute','chat:unmute','staff:save','staff:remove','event:create','event:toggle','ban:apply','ban:lift','device:ban','device:unban','ip:unban']), playerId:z.string().uuid().optional(), email:z.string().trim().email().max(254).optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
 const schemas: Record<string,z.ZodTypeAny> = {
   grant:z.object({type:z.enum(['currency','crew','weapon','toolbox','bg']),key:z.string().min(1).max(50),amount:z.number().int().min(0).max(1000000000),mode:z.enum(['add','set']),reason}).strict().refine(v => v.type!=='currency'||currency.safeParse(v.key).success),
   sanction:z.object({kind:z.enum(['warning','ban','unban']),reason}).strict(),
@@ -17,6 +17,11 @@ const schemas: Record<string,z.ZodTypeAny> = {
   'staff:remove':z.object({reason}).strict(),
   'event:create':z.object({title:z.string().trim().min(2).max(80),description:z.string().max(500),reward,startsAt:z.string().datetime(),endsAt:z.string().datetime(),reason}).strict(),
   'event:toggle':z.object({eventId:z.string().uuid(),active:z.boolean(),reason}).strict(),
+  'ban:apply':z.object({kind:z.enum(['temporary','permanent','hard']),hours:z.number().int().min(1).max(8760).optional(),reason}).strict(),
+  'ban:lift':z.object({reason}).strict(),
+  'device:ban':z.object({device:z.string().min(32).max(128),reason}).strict(),
+  'device:unban':z.object({device:z.string().min(32).max(128),reason}).strict(),
+  'ip:unban':z.object({ip:z.string().min(1).max(64),reason}).strict(),
 };
 export const panelOverview = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
   const [owner,staff] = await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'}),context.supabase.from('admin_staff').select('role,permissions').eq('user_id',context.userId).maybeSingle()]);
@@ -48,7 +53,7 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
 export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
   const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
   const parsed=schema.safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الحقول والسبب والقيم المطلوبة');
-  if(['grant','sanction','chat:mute','chat:unmute'].includes(data.action)&&!data.playerId) throw new Error('اختر اللاعب أولًا');
+  if((['grant','sanction','chat:mute','chat:unmute'].includes(data.action)||/^(ban|device|ip):/.test(data.action))&&!data.playerId) throw new Error('اختر اللاعب أولًا');
   if(data.action.startsWith('staff:')&&!data.email) throw new Error('أدخل البريد الإلكتروني أولًا');
   const permission=data.action.startsWith('staff:')?'staff':data.action.startsWith('event:')?'events':data.action==='grant'?'rewards':'sanctions';
   const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:permission});
@@ -58,6 +63,22 @@ export const panelAction = createServerFn({method:'POST'}).middleware([requireSu
   if(data.action.startsWith('chat:')) {
     const {data:result,error}=await supabaseAdmin.rpc('moderate_game_chat',{p_actor:context.userId,p_player:target,p_mute:data.action==='chat:mute',p_hours:Number(parsed.data.hours),p_reason:String(parsed.data.reason),p_request:data.requestId});
     if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ إجراء الشات');
+    return result;
+  }
+  if(/^(ban|device|ip):/.test(data.action)) {
+    const payload={...(parsed.data as Record<string,unknown>)};
+    const isBan=data.action==='ban:apply';
+    if(isBan&&payload.kind==='temporary'&&!payload.hours) throw new Error('حدد مدة الحظر المؤقت');
+    const {data:u}=await supabaseAdmin.auth.admin.getUserById(target);
+    if(isBan&&payload.kind==='hard') payload.email=u.user?.email??'';
+    const {data:result,error}=await supabaseAdmin.rpc('game_ban_admin' as never,{p_actor:context.userId,p_player:target,p_action:data.action,p_payload:payload as Json,p_request:data.requestId} as never);
+    if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ الحظر');
+    // Sign-in block at the account level too, matching the game ban.
+    if(isBan||data.action==='ban:lift'){
+      const ban_duration=data.action==='ban:lift'?'none':payload.kind==='temporary'?`${payload.hours}h`:'876000h';
+      const {error:authError}=await supabaseAdmin.auth.admin.updateUserById(target,{ban_duration} as never);
+      if(authError) throw new Error('حُفظ الحظر في اللعبة لكن تعذر تحديث تسجيل الدخول؛ أعد المحاولة');
+    }
     return result;
   }
   if(data.action.startsWith('staff:')) {
@@ -165,4 +186,41 @@ export const saveMonsterSchedule = createServerFn({method:'POST'}).middleware([r
   }
   await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'panel:monster:schedule',request_id:data.requestId,details:{scope:data.scope,...schedule,reset:!!data.resetMonster,reason:data.reason} as unknown as Json});
   return {ok:true};
+});
+
+export const playerDevices = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({playerId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
+  const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'sanctions'});
+  if(!allowed) throw new Error('ليس لديك صلاحية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const db=supabaseAdmin as unknown as {from:(t:string)=>any};
+  const [{data:devices},{data:ban},{data:bannedDevices},{data:bannedIps},{data:bannedEmails}]=await Promise.all([
+    db.from('game_devices').select('*').eq('player_id',data.playerId).order('last_seen',{ascending:false}).limit(50),
+    db.from('game_bans').select('*').eq('player_id',data.playerId).maybeSingle(),
+    db.from('game_banned_devices').select('*').order('created_at',{ascending:false}).limit(200),
+    db.from('game_banned_ips').select('*').order('created_at',{ascending:false}).limit(200),
+    db.from('game_banned_emails').select('email,player_id,created_at').order('created_at',{ascending:false}).limit(200),
+  ]);
+  const list=(devices??[]) as {device_hash:string;ip:string;user_agent:string;first_seen:string;last_seen:string}[];
+  const hashes=list.map(d=>d.device_hash); const ips=[...new Set(list.map(d=>d.ip).filter(Boolean))];
+  const [{data:sameDevice},{data:sameIp}]=await Promise.all([
+    hashes.length?db.from('game_devices').select('device_hash,player_id').in('device_hash',hashes).neq('player_id',data.playerId):Promise.resolve({data:[]}),
+    ips.length?db.from('game_devices').select('ip,player_id').in('ip',ips).neq('player_id',data.playerId):Promise.resolve({data:[]}),
+  ]);
+  const others=[...new Set([...(sameDevice??[]),...(sameIp??[])].map((r:{player_id:string})=>r.player_id))];
+  const {data:names}=others.length?await supabaseAdmin.from('profiles').select('id,display_name,player_number').in('id',others):{data:[]};
+  const name=(id:string)=>names?.find(n=>n.id===id)?.display_name??'لاعب';
+  const banned=new Set((bannedDevices??[]).map((d:{device_hash:string})=>d.device_hash));
+  return JSON.parse(JSON.stringify({
+    ban,
+    devices:list.map(d=>({...d,banned:banned.has(d.device_hash),linked:(sameDevice??[]).filter((x:{device_hash:string})=>x.device_hash===d.device_hash).map((x:{player_id:string})=>({id:x.player_id,name:name(x.player_id)}))})),
+    sameIp:[...new Map<string,{id:string;name:string;ip:string}>((sameIp??[]).map((x:{player_id:string;ip:string})=>[x.player_id,{id:x.player_id,name:name(x.player_id),ip:x.ip}])).values()],
+    bannedDevices:bannedDevices??[],bannedIps:bannedIps??[],bannedEmails:bannedEmails??[],
+  })) as {ban:{kind:string;banned_until:string|null;reason:string}|null;devices:{device_hash:string;ip:string;user_agent:string;first_seen:string;last_seen:string;banned:boolean;linked:{id:string;name:string}[]}[];sameIp:{id:string;name:string;ip:string}[];bannedDevices:{device_hash:string;player_id:string|null}[];bannedIps:{ip:string;player_id:string|null}[];bannedEmails:{email:string;player_id:string|null}[]};
+});
+export const authPreflight = createServerFn({method:'POST'}).inputValidator((input:unknown)=>z.object({email:z.string().trim().max(254),device:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict().parse(input)).handler(async ({data})=>{
+  const {requestIp}=await import('@/lib/game.functions');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:blocked,error}=await supabaseAdmin.rpc('game_signup_blocked' as never,{p_email:data.email,p_device:data.device??'',p_ip:await requestIp()} as never);
+  if(error) return {blocked:false};
+  return {blocked:Boolean(blocked)};
 });

@@ -114,6 +114,113 @@ export type Database = {
         }
         Relationships: []
       }
+      game_banned_devices: {
+        Row: {
+          actor_id: string
+          created_at: string
+          device_hash: string
+          player_id: string | null
+          reason: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          device_hash: string
+          player_id?: string | null
+          reason: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          device_hash?: string
+          player_id?: string | null
+          reason?: string
+        }
+        Relationships: []
+      }
+      game_banned_emails: {
+        Row: {
+          actor_id: string
+          created_at: string
+          email: string
+          player_id: string | null
+          reason: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          email: string
+          player_id?: string | null
+          reason: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          email?: string
+          player_id?: string | null
+          reason?: string
+        }
+        Relationships: []
+      }
+      game_banned_ips: {
+        Row: {
+          actor_id: string
+          created_at: string
+          ip: string
+          player_id: string | null
+          reason: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          ip: string
+          player_id?: string | null
+          reason: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          ip?: string
+          player_id?: string | null
+          reason?: string
+        }
+        Relationships: []
+      }
+      game_bans: {
+        Row: {
+          actor_id: string
+          banned_until: string | null
+          created_at: string
+          kind: string
+          player_id: string
+          reason: string
+        }
+        Insert: {
+          actor_id: string
+          banned_until?: string | null
+          created_at?: string
+          kind: string
+          player_id: string
+          reason: string
+        }
+        Update: {
+          actor_id?: string
+          banned_until?: string | null
+          created_at?: string
+          kind?: string
+          player_id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_bans_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_catalog: {
         Row: {
           data: Json
@@ -322,6 +429,41 @@ export type Database = {
           winners?: number
         }
         Relationships: []
+      }
+      game_devices: {
+        Row: {
+          device_hash: string
+          first_seen: string
+          ip: string
+          last_seen: string
+          player_id: string
+          user_agent: string
+        }
+        Insert: {
+          device_hash: string
+          first_seen?: string
+          ip?: string
+          last_seen?: string
+          player_id: string
+          user_agent?: string
+        }
+        Update: {
+          device_hash?: string
+          first_seen?: string
+          ip?: string
+          last_seen?: string
+          player_id?: string
+          user_agent?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_devices_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       game_event_claims: {
         Row: {
@@ -808,9 +950,29 @@ export type Database = {
         Args: { p_actor: string; p_damage: number; p_monster: boolean }
         Returns: Json
       }
+      game_access_check: {
+        Args: {
+          p_device: string
+          p_email: string
+          p_ip: string
+          p_player: string
+          p_ua: string
+        }
+        Returns: Json
+      }
       game_auto_cleanup: { Args: never; Returns: undefined }
       game_background_transition: {
         Args: { at_ms: number; p: Json; request_id: string; s: Json }
+        Returns: Json
+      }
+      game_ban_admin: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_player: string
+          p_request: string
+        }
         Returns: Json
       }
       game_fish_augment: { Args: { p_player: string; r: Json }; Returns: Json }
@@ -831,6 +993,10 @@ export type Database = {
       game_seeded01: { Args: { p_seed: string }; Returns: number }
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
+      game_signup_blocked: {
+        Args: { p_device: string; p_email: string; p_ip: string }
+        Returns: boolean
+      }
       game_task_completed: {
         Args: { c: Json; k: string; s: Json }
         Returns: boolean

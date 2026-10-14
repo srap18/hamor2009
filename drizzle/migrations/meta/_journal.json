@@ -407,6 +407,13 @@
       "when": 1791972049835,
       "tag": "0057_hourly_fish_prices_match_forecast",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1791998239182,
+      "tag": "0058_account_device_bans",
+      "breakpoints": true
     }
   ]
 }

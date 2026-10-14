@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
+import { useServerFn } from '@tanstack/react-start';
+import { authPreflight } from '@/lib/admin.functions';
+import { getDeviceId } from '@/lib/device-fingerprint';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronDown, Download, Mail, Share, X } from 'lucide-react';
@@ -14,6 +17,7 @@ type InstallPromptEvent = Event & {
 
 export function AuthForm() {
   const navigate = useNavigate();
+  const preflight = useServerFn(authPreflight);
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,6 +56,8 @@ export function AuthForm() {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw error;
         setMessage('إذا كان البريد مسجلًا، ستصلك رسالة لتعيين كلمة مرور جديدة.');
+      } else if ((await preflight({ data: { email, ...(await getDeviceId().then(device => device ? { device } : {})) } })).blocked) {
+        setMessage('هذا الحساب أو الجهاز محظور من اللعبة.'); return;
       } else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin, data: { display_name: name } } });
         if (error) throw error;
@@ -59,6 +65,7 @@ export function AuthForm() {
         else setMessage('راجع بريدك لتأكيد الحساب، ثم سجّل الدخول.');
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error && /banned/i.test(error.message)) { setMessage('حسابك محظور من اللعبة.'); return; }
         if (error) throw error;
         await navigate({ to: '/play', replace: true });
       }

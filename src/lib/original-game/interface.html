@@ -3084,6 +3084,12 @@ html.oa-arrive #qsBar{ animation:oaInSide .8s cubic-bezier(.2,.7,.2,1) .35s both
 <div class="sp-menubtns">
 <button class="sp-menubtn" id="spMenuAdd" onclick="spMenuAdd()" role="menuitem" type="button">اضافة صديق</button>
 <button class="sp-menubtn" id="spMenuView" onclick="spMenuView()" role="menuitem" type="button">عرض الصفحة</button>
+<div id="spMenuMod" style="display:none;border-top:1px solid #444;">
+<button class="sp-menubtn" onclick="spMenuMute(1)" role="menuitem" type="button">🔇 كتم ساعة</button>
+<button class="sp-menubtn" onclick="spMenuMute(24)" role="menuitem" type="button">🔇 كتم يوم</button>
+<button class="sp-menubtn" onclick="spMenuMute(168)" role="menuitem" type="button">🔇 كتم أسبوع</button>
+<button class="sp-menubtn" onclick="spMenuMute(0)" role="menuitem" type="button">🔊 إلغاء الكتم</button>
+</div>
 </div>
 </div>
 </div>

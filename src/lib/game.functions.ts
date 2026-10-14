@@ -4,7 +4,17 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Json } from '@/integrations/supabase/types';
 import { monsterScheduleSchema, monsterWindow, defaultMonsterSchedules, monsterScheduleId, type MonsterScope } from '@/lib/monster-schedule';
 
-const operationSchema = z.object({ action: z.string().max(60), payload: z.record(z.unknown()).default({}), requestId: z.string().uuid(), playerId: z.string().uuid().optional() });
+const operationSchema = z.object({ action: z.string().max(60), payload: z.record(z.unknown()).default({}), requestId: z.string().uuid(), playerId: z.string().uuid().optional(), device: z.string().regex(/^[a-f0-9]{64}$/).optional() });
+export async function requestIp() {
+  const { getRequestHeader } = await import('@tanstack/react-start/server');
+  const raw = getRequestHeader('cf-connecting-ip') || getRequestHeader('x-real-ip') || getRequestHeader('x-forwarded-for') || '';
+  return raw.split(',')[0].trim().slice(0, 64);
+}
+export function banMessage(r: { kind?: string; until?: string | null }) {
+  if (r.kind === 'temporary' && r.until) return `حسابك محظور مؤقتًا حتى ${new Date(r.until).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh' })}`;
+  if (r.kind === 'permanent' || r.kind === 'hard') return 'حسابك محظور نهائيًا من اللعبة';
+  return 'هذا الجهاز أو الشبكة محظور من اللعبة';
+}
 const boatId = z.union([z.string().min(1).max(64), z.number().int().nonnegative()]).transform(String);
 
 // Visual-only projection of today's other shared-monster attackers: ship look, name and recent accepted hits.
@@ -112,6 +122,8 @@ const extraSchemas: Record<string, z.ZodTypeAny> = {
   sendDirectChat: z.object({ friendUid: z.string().uuid(), text: chatText }).strict(),
   fetchDirectChat: z.object({ friendUid: z.string().uuid(), limit: z.number().int().min(1).max(100).optional() }).strict(),
   fetchTribeChat: z.object({ after: z.string().max(20).optional(), limit: z.number().int().min(1).max(100).optional() }).strict(),
+  staffInfo: z.object({}).strict(),
+  staffMute: z.object({ targetUid: z.string().uuid(), hours: z.number().int().min(0).max(8760), reason: z.string().trim().min(3).max(200) }).strict(),
 };
 const extraErrors: Record<string, string> = { Insufficient: 'رصيد غير كافٍ', 'Daily limit': 'لقد وصلت للحد الأقصى اليوم', 'Not in a tribe': 'يجب أن تكون في قبيلة', 'Leader only': 'هذه العملية لشيخ القبيلة فقط', 'Logo not owned': 'اشترِ الشعار أولاً', 'Already owned': 'تملك هذا الشعار بالفعل', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'fleet full': 'الأسطول ممتلئ', 'Account suspended': 'الحساب موقوف' };
 const cleanText = (v: string) => v.replace(/[<>]/g, '');
@@ -133,6 +145,18 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     if (error) throw new Error(/[\u0600-\u06ff]/.test(error.message) ? error.message : 'تعذر إرسال الرسالة');
     return data;
   };
+  if (action === 'staffInfo') {
+    const { data } = await supabaseAdmin.rpc('admin_allowed', { p_actor: userId, p_permission: 'sanctions' });
+    return { canMute: Boolean(data) };
+  }
+  if (action === 'staffMute') {
+    const { data: allowed } = await supabaseAdmin.rpc('admin_allowed', { p_actor: userId, p_permission: 'sanctions' });
+    if (!allowed) throw new Error('ليس لديك صلاحية كتم اللاعبين');
+    const hours = Number(payload.hours);
+    const { data, error } = await supabaseAdmin.rpc('moderate_game_chat', { p_actor: userId, p_player: String(payload.targetUid), p_mute: hours > 0, p_hours: hours > 0 ? hours : 1, p_reason: String(payload.reason), p_request: requestId });
+    if (error) throw new Error(/[\u0600-\u06ff]/.test(error.message) ? error.message : 'تعذر تنفيذ الكتم');
+    return data;
+  }
   if (action === 'sendFriendRequest') {
     const t = String(payload.targetUid); if (t === userId) throw new Error('لا يمكنك إضافة نفسك');
     const { data: prof } = await supabaseAdmin.from('profiles').select('id').eq('id', t).maybeSingle(); if (!prof) throw new Error('اللاعب غير موجود');
@@ -237,6 +261,13 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (error || !admin) throw new Error('غير مصرح لك بهذه العملية');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    if (data.action === 'load') {
+      const ua = (await import('@tanstack/react-start/server')).getRequestHeader('user-agent') ?? '';
+      const { data: access, error: accessError } = await supabaseAdmin.rpc('game_access_check' as never, { p_player: context.userId, p_device: data.device ?? null, p_ip: await requestIp(), p_ua: ua, p_email: String((context.claims as { email?: string }).email ?? '') } as never);
+      if (accessError) throw new Error('تعذر التحقق من حالة الحساب؛ حاول مجددًا');
+      const a = access as unknown as { blocked: boolean; kind?: string; until?: string | null };
+      if (a?.blocked) throw new Error(banMessage(a));
+    }
     let monsterOpen: ReturnType<typeof monsterWindow> | null = null;
     if (data.action === 'attackMonster' || data.action === 'getTribeMonster' || data.action === 'claimMonsterGift') {
       const scope = ((payload as { scope?: MonsterScope }).scope ?? 'solo') as MonsterScope;
