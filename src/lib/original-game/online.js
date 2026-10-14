@@ -113,6 +113,9 @@ window.oaFetchTribe = async () => {
   if (window.STATE) window.STATE.tribeId = tribe.id;
   return window._tribeData;
 };
+let oaStaffCache = null;
+window.oaStaffInfo = () => { if (!oaStaffCache) oaStaffCache = window.onlineRequest('staffInfo', {}).catch(() => { oaStaffCache = null; return { canMute: false }; }); return oaStaffCache; };
+window.oaStaffMute = (uid, hours) => window.onlineRequest('staffMute', { targetUid: String(uid), hours: Number(hours) || 0, reason: hours > 0 ? 'كتم مباشر من الشات' : 'إلغاء كتم من الشات' });
 window.oaSendGlobalChatMessage = text => window.onlineRequest('sendGlobalChat', { text: String(text || '').slice(0, 300) });
 window.oaFetchGlobalChat = async after => { try { return await window.onlineRequest('fetchGlobalChat', after ? { after: String(after) } : {}); } catch (e) { return null; } };
 window.oaSendTribeChatMessage = text => window.onlineRequest('sendTribeChat', { text: String(text || '').slice(0, 300) });

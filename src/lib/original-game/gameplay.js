@@ -4738,7 +4738,20 @@ function spOpenPlayerMenu(m) {
   spEl('spMenuName').textContent = SP.menu.name;
   var isFriend = FRIENDS_LIST.some(function (f) { return f.id === m.uid; });
   spEl('spMenuAdd').style.display = isFriend ? 'none' : 'block'; // already a friend: only "view page"
+  var mod = spEl('spMenuMod'); if (mod) mod.style.display = 'none';
   spEl('spMenu').classList.add('show');
+  if (window.oaStaffInfo) window.oaStaffInfo().then(function (r) { if (mod && SP.menu && r && r.canMute) mod.style.display = 'block'; });
+}
+async function spMenuMute(hours) {
+  var t = SP.menu; if (!t) return;
+  spCloseMenu();
+  showFullLoadingOverlay();
+  try {
+    await window.oaStaffMute(t.uid, hours);
+    spToast(hours > 0 ? ('تم كتم ' + t.name + ' ' + (hours === 1 ? 'ساعة' : hours === 24 ? 'يوم' : 'أسبوع')) : ('تم إلغاء كتم ' + t.name));
+  } catch (err) {
+    spToast((err && err.message) || 'تعذر تنفيذ الكتم');
+  } finally { hideFullLoadingOverlay(); }
 }
 function spCloseMenu() {
   var el = spEl('spMenu'); if (el) el.classList.remove('show');
