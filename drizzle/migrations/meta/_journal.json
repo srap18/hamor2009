@@ -330,6 +330,13 @@
       "when": 1791939135076,
       "tag": "0046_steal_rate_and_target_threshold",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1791939712764,
+      "tag": "0047_steal_rate_cap_40_total",
+      "breakpoints": true
     }
   ]
 }
