@@ -9,8 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Isolate imported game layouts in a sandboxed compatibility document; never expose former auth, payment or network services.
-- Build the compatibility document from sanitized checked-in source and artwork asset pointers.
+- Isolate imported game layouts in a sandboxed compatibility document built from sanitized checked-in source and asset pointers; never expose former auth, payment or network services.
 - Keep the game iframe opaque with scripts only, talking via source-checked messages without session tokens; its CSP allows media only for the hosted music asset and blocks network calls, since imported scripts are not an auth boundary.
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
@@ -32,9 +31,8 @@
 - Keep home-screen icons derived from the approved game cover as Lovable asset pointers, linked through shared Apple metadata and a public web manifest so all entry pages support saved shortcuts.
 - Enforce chat mute, duplicate normalization and send limits in a row-locked service-only transaction and insert trigger across global, tribe and private channels; authorize audited mute actions with sanctions permission.
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
-- Temporary duration labels read existing expiry timestamps only in usage/detail surfaces; never add ocean overlays or change authoritative item lifetime/economy logic.
+- Temporary duration labels read existing expiry timestamps only in usage/detail surfaces, never ocean overlays.
 - Each used background type keeps one server-issued timer that runs while switched away; another copy of that type adds seven days; countdowns use server time.
 - Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, marked once per trip and credited on top of fish, so clients cannot reroll, double-claim, or lose fish.
-
 - Keep SEO in public leaf heads with truthful schema; never add hidden keyword content or other-game brand aliases.
 - Bans live in service-only ban tables checked on every game load and sign-in preflight; per-player in-memory flood limits guard server functions, because the database is the shared bottleneck.
