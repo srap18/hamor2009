@@ -86,9 +86,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "google-site-verification", content: "L9U1IzZ1dCMnCvy0JPY0b3tJfn-dyjDcAQ3uuu9BLiY" },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "هامور شابك 361" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {

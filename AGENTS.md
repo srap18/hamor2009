@@ -9,8 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep the imported original fishing interface isolated in a sandboxed compatibility document rendered by the TanStack home route; preserve its layouts without exposing the former game's authentication, payments, or network services.
-- Store imported original artwork as Lovable asset pointers and build the compatibility document from the checked-in sanitized source and asset manifest.
+- Isolate imported game layouts in a sandboxed compatibility document; never expose former auth, payment or network services.
+- Build the compatibility document from sanitized checked-in source and artwork asset pointers.
 - Keep the game iframe opaque with scripts only, talking via source-checked messages without session tokens; its CSP allows media only for the hosted music asset and blocks network calls, since imported scripts are not an auth boundary.
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
@@ -35,3 +35,5 @@
 - Temporary duration labels read existing expiry timestamps only in usage/detail surfaces; never add ocean overlays or change authoritative item lifetime/economy logic.
 - Each used background type keeps one server-issued timer that runs while switched away; another copy of that type adds seven days; countdowns use server time.
 - Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, marked once per trip and credited on top of fish, so clients cannot reroll, double-claim, or lose fish.
+
+- Keep SEO in public leaf heads with truthful schema; never add hidden keyword content or other-game brand aliases.
