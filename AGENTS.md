@@ -13,7 +13,7 @@
 - Keep the game iframe opaque with scripts only, talking via source-checked messages without session tokens; its CSP allows media only for the hosted music asset and blocks network calls, since imported scripts are not an auth boundary.
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
-- Public home and auth pages lead to a named protected play route, preserving a single home route and client-side session hydration.
+- Home/auth lead to protected play with client session hydration; public privacy renders independently for store review.
 - Cross-player ship actions lock both player rows in stable order and expose only projected island data; combat animations run only after server acceptance, preventing false attacks and double spending.
 - Owner and visitor combat effects consume a bounded authenticated projection of committed attack audits, deduplicate by event ID, and cancel on ocean changes; visual playback never submits attacks or changes inventory.
 - Visitor attacker notices resolve names through the existing authenticated public island projection and use sequence-guarded replacement, so late profile responses cannot overwrite a newer attacker.
@@ -33,7 +33,7 @@
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
 - Duration labels read server expiry timestamps in usage/detail views only; each background type has one server timer that keeps running when switched, extra copies add seven days.
 - Royal-ship gem trips are decided once per trip by a keyed hash in the finish transaction and credited on top of fish, preventing rerolls and double claims.
-- Keep SEO in public leaf heads with truthful schema; no hidden keywords or other-game brand aliases.
+- Public leaf heads use truthful SEO; no hidden keywords or other-game aliases.
 - Bans live in service-only tables checked on load and sign-in; per-instance flood limits guard server functions.
 - Live wake-ups are data-free DB pings on unguessable per-player topics; the game re-fetches via authenticated calls with slower polling fallback, so reconnects can't duplicate or lose events.
 - Android app builds only in CI as an isolated Capacitor wrapper of the published site, keeping native deps out of the web bundle.
