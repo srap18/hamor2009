@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { ShieldCheck } from 'lucide-react';
 import loadingArt from '@/assets/hamour-loading-portrait.jpg';
 import monsterIcon from '@/assets/monster-icon.png';
+import robberIcon from '@/assets/crew-robber.png';
+import spyIcon from '@/assets/crew-spy.png';
 
 function restrictGameInteractions() {
   const stop = (event: Event) => event.preventDefault();
@@ -65,7 +67,7 @@ function createOriginalDocument() {
     .replaceAll('HAMOUR_MONSTER_ICON', monsterIcon)
     .replace('<head>', `<head>${policy}`)
     .replace('</head>', '<style>html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}input,textarea,select{font-size:16px!important}</style></head>')
-    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}${script(combatObserver)}</body>`);
+    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(`window.HAMOUR_ROBBER_IMG=${JSON.stringify(new URL(robberIcon, window.location.origin).href)};window.HAMOUR_SPY_IMG=${JSON.stringify(new URL(spyIcon, window.location.origin).href)};`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}${script(combatObserver)}</body>`);
 }
 
 export function OriginalFishGame() {
