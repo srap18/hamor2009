@@ -48,6 +48,7 @@ window.addEventListener('message', event => {
   const has = (...names) => all || names.some(n => k.includes(n));
   try {
     if (has('startSteal', 'finishSteal', 'stopSteal', 'stealPenalty') && typeof window.oaOnStealAlert === 'function') window.oaOnStealAlert();
+    if (has('applyAttack', 'triggerAttackSign') && typeof window.oaCombatWake === 'function') window.oaCombatWake();
     if (has('friend', 'dm') && typeof window.spLiveWake === 'function') window.spLiveWake(has('dm'));
     if (typeof window.oaLiveRefresh === 'function') window.oaLiveRefresh();
   } catch (e) { console.warn('live signal', e); }

@@ -78,7 +78,7 @@
   async function poll() {
     const target = syncOcean();
     if (!target || busy || document.hidden) return;
-    busy = true;
+    busy = true; lastPoll = Date.now();
     const version = generation, baseline = cursor === null;
     try {
       const response = await window.onlineRequest('getCombatEvents', { targetUid: target, ...(baseline ? {} : { since: Math.max(0, cursor - 2000) }) });
@@ -112,7 +112,15 @@
     } catch (_) { /* Retry independently; never block purchases or attacks. */ }
     finally { busy = false; }
   }
-  setInterval(poll, 2000);
+  // Own ocean with a live connection: attacks wake this instantly, so the
+  // fallback check runs every 10s (events stay playable for 15s). Visiting keeps 2s.
+  let lastPoll = 0;
+  window.oaCombatWake = () => { void poll(); };
+  setInterval(() => {
+    const own = syncOcean() === window.oaAuth?.uid;
+    if (own && window.HAMOUR_LIVE && Date.now() - lastPoll < 10000) return;
+    void poll();
+  }, 2000);
   setInterval(() => {
     syncOcean();
     if (notice && !document.getElementById('mainScreen')?.classList.contains('visible')) clearNotice();
