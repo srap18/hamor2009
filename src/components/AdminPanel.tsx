@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useSuspenseQuery, queryOptions } from '@tanstack/react-query';
+import { useSuspenseQuery, useQuery, queryOptions } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Users, ShieldCheck, Gift, CalendarDays, ScrollText, Crown, Search, ArrowRight, RefreshCw, Coins, CheckCircle2, Anchor, LayoutDashboard, ChevronLeft, Ticket } from 'lucide-react';
-import { panelOverview, panelAction } from '@/lib/admin.functions';
+import { panelOverview, panelAction, panelSearch } from '@/lib/admin.functions';
 import { currencies, permissions, itemTypes, actions, itemName, itemImage, number, date } from '@/lib/admin-labels';
 import { AdminCompetitions } from '@/components/AdminCompetitions';
 import { AdminCodes } from '@/components/AdminCodes';
@@ -34,12 +34,16 @@ export function AdminPanel(){
  const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');const [failure,setFailure]=useState(false);const [logSearch,setLogSearch]=useState('');
  const [pending,setPending]=useState<{action:string;payload:Record<string,unknown>;title:string;playerId?:string;email?:string}>();
  const can=(p:string)=>data.permissions.includes(p); const catalog=(data.catalog??{}) as Record<string,Record<string,Record<string,unknown>>>;
- const selected=data.profiles.find(p=>p.id===player); const game=data.games.find(g=>g.user_id===player); const state=(game?.state??{}) as Record<string,unknown>;
+ const searchTerm=search.trim();
+ const {data:searchData}=useQuery({queryKey:['admin-player-search',searchTerm],queryFn:()=>panelSearch({data:{q:searchTerm}}),enabled:searchTerm.length>0,staleTime:10000});
+ const allProfiles=searchTerm?(searchData?.players??[]):data.profiles;
+ const selected=allProfiles.find(p=>p.id===player)??data.profiles.find(p=>p.id===player); const game=data.games.find(g=>g.user_id===player); const state=(game?.state??{}) as Record<string,unknown>;
  const chatMute=data.mutes.find(m=>m.player_id===player); const isMuted=Boolean(chatMute&&new Date(chatMute.muted_until).getTime()>Date.now());
  const playerName=(id:string)=>data.profiles.find(p=>p.id===id)?.display_name??'لاعب';
  const itemOptions=(t:string)=>t==='currency'?currencies:Object.fromEntries(Object.entries(catalog[t]??{}).map(([k,d])=>[k,itemName(k,d)]));
  const balance=(s:Record<string,unknown>,k:string)=>['topaz','ruby','emerald'].includes(k)?(s.gems as Record<string,unknown>|undefined)?.[k]:s[k];
- const filtered=data.profiles.filter(p=>p.display_name.includes(search.trim())&&(status==='all'||(status==='banned'?data.games.some(g=>g.user_id===p.id&&g.banned):data.games.some(g=>g.user_id===p.id&&g.last_active_at&&new Date(g.last_active_at).getTime()>Date.now()-86400000))));
+ const sanctioned=(id:string)=>data.games.some(g=>g.user_id===id&&g.banned)||data.mutes.some(m=>m.player_id===id&&new Date(m.muted_until).getTime()>Date.now());
+ const filtered=allProfiles.filter(p=>(section==='sanctions'&&!searchTerm?sanctioned(p.id):true)&&(status==='all'||searchTerm||(status==='banned'?data.games.some(g=>g.user_id===p.id&&g.banned):data.games.some(g=>g.user_id===p.id&&g.last_active_at&&new Date(g.last_active_at).getTime()>Date.now()-86400000))));
  function pick(id:string){setPlayer(id);setMessage('');const member=data.staff.find(s=>s.user_id===id);setRole(member?.role??'moderator');setGrants(member?.permissions??['players']);}
  function request(action:string,payload:Record<string,unknown>,heading:string,requiresPlayer=true){if(requiresPlayer&&!selected){setFailure(true);setMessage('اختر اللاعب أولًا');return;} if(reason.trim().length<3){setFailure(true);setMessage('اكتب سبب العملية أولًا');return;}setPending({action,payload:{...payload,reason},title:heading,playerId:requiresPlayer?player:undefined});}
  async function confirm(){if(!pending)return;setBusy(true);setMessage('');try{await execute({data:{action:pending.action as 'grant',payload:pending.payload,playerId:pending.playerId,email:pending.email,requestId:crypto.randomUUID()}});await refetch();await queryClient.invalidateQueries({queryKey:['admin-devices']});setFailure(false);setMessage('تم حفظ العملية بنجاح وتسجيلها في السجلات.');setPending(undefined);}catch(e){setFailure(true);setMessage(e instanceof Error?e.message:'تعذر حفظ العملية');setPending(undefined);}finally{setBusy(false);}}
