@@ -4,4 +4,4 @@ Disallow: /play
 Disallow: /admin
 Disallow: /account
 
-Sitemap: https://hamor2009.lovable.app/sitemap.xml
+Sitemap: https://www.hamorshabak.com/sitemap.xml
