@@ -53,7 +53,26 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
   const staffEmails = can('staff') ? await Promise.all((team.data??[]).map(async member=>{const {data,error}=await supabaseAdmin.auth.admin.getUserById(member.user_id);if(error)throw new Error('تعذر تحميل بريد فريق الإدارة');return {userId:member.user_id,email:data.user?.email??''};})) : [];
   const mutes=can('sanctions') ? await supabaseAdmin.from('game_chat_mutes').select('*') : {data:[],error:null};
   if(mutes.error) throw new Error('تعذر تحميل حالات كتم الشات');
-  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],staffEmails,sanctions:sanctions.data??[],mutes:mutes.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,active:activeCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
+  // Always include every currently sanctioned player, even outside the newest-500 window.
+  let allProfiles=profiles.data??[]; let allGames=games.data??[];
+  if(can('players')||can('rewards')||can('sanctions')){
+    const nowIso=new Date().toISOString();
+    const [bannedGames,activeBans]=await Promise.all([
+      supabaseAdmin.from('player_games').select('user_id').eq('banned',true),
+      supabaseAdmin.from('game_bans').select('player_id').or(`banned_until.is.null,banned_until.gt.${nowIso}`),
+    ]);
+    if(bannedGames.error||activeBans.error) throw new Error('تعذر تحميل الحسابات المعاقبة');
+    const ids=new Set<string>([...(bannedGames.data??[]).map(r=>r.user_id),...(activeBans.data??[]).map(r=>r.player_id),...(mutes.data??[]).filter(m=>new Date(m.muted_until).getTime()>Date.now()).map(m=>m.player_id)]);
+    const haveP=new Set(allProfiles.map(p=>p.id)); const haveG=new Set(allGames.map(g=>g.user_id));
+    const missP=[...ids].filter(id=>!haveP.has(id)); const missG=[...ids].filter(id=>!haveG.has(id));
+    const [xp,xg]=await Promise.all([
+      missP.length?supabaseAdmin.from('profiles').select('id,display_name,avatar_url,created_at').in('id',missP):Promise.resolve({data:[],error:null}),
+      missG.length?supabaseAdmin.from('player_games').select('*').in('user_id',missG):Promise.resolve({data:[],error:null}),
+    ]);
+    if(xp.error||xg.error) throw new Error('تعذر تحميل الحسابات المعاقبة');
+    allProfiles=[...allProfiles,...(xp.data??[])]; allGames=[...allGames,...(xg.data??[])];
+  }
+  return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:allProfiles,games:allGames,audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],staffEmails,sanctions:sanctions.data??[],mutes:mutes.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,active:activeCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
 });
 export const panelSearch = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({q:z.string().trim().min(1).max(40)}).parse(input)).handler(async ({data,context})=>{
   const [owner,staff]=await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'}),context.supabase.from('admin_staff').select('permissions').eq('user_id',context.userId).maybeSingle()]);
