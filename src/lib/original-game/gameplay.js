@@ -207,7 +207,7 @@ var MON_SHIP_SPOT = { x: 82.5, y: 68, size: 30, flip: false };   // waterline ce
       var click = isStealing ? '' : "monPickShip('" + b.id + "')";
       var rowStyle = isStealing ? 'opacity:0.5;cursor:not-allowed;' : 'cursor:pointer;';
       return '<div class="shm-sell-row" style="' + rowStyle + '" onclick="' + click + '">' +
-               '<img style="' + mktThumbStyle(b.type, 60, 40) + '" src="' + (img ? img.src : '') + '">' +
+               '<img alt="" style="' + mktThumbStyle(b.type, 60, 40) + '" src="' + (img ? img.src : '') + '">' +
                '<div class="shm-sell-info">' +
                  '<span class="shm-status-pill ' + statusClass + '">' + statusLabel + '</span>' +
                  '<span class="shm-sell-name">' + (def.name || '') + '</span>' +
@@ -2287,7 +2287,7 @@ function renderBoats() {
         </div>
       </div>
       <canvas class="boat-canvas" id="canvas_${boat.id}" data-boat-type="${boat.type}"></canvas>
-      ${showNet ? `<img class="fishing-net" id="net_${boat.id}" src="${NET_FRAME_1}">` : ''}`;
+      ${showNet ? `<img alt="" class="fishing-net" id="net_${boat.id}" src="${NET_FRAME_1}">` : ''}`;
 
     document.getElementById('boatsContainer').appendChild(wrapper);
     wrapper.classList.toggle('ship-on-fire', healthPct < (window.SHIP_FIRE_PCT || 20));   // v182
@@ -2465,7 +2465,7 @@ function showShipDetail(boatId) {
         <span style="width:44px;"></span>
       </div>
       <div class="shm-detail-img-wrap">
-        <img src="${imgSrc}" style="width:140px;height:auto;object-fit:contain;">
+        <img alt="" src="${imgSrc}" style="width:140px;height:auto;object-fit:contain;">
       </div>
       <div class="shm-detail-card">
         <div style="direction:rtl;">
@@ -3141,7 +3141,7 @@ function dockCatchMessage(def, gotGems, gemCatch, lastCatch, caught, luckyBonus)
     const gi = GEM_INFO[gemCatch.key] || { name: gemCatch.key };
     return `<div style="display:flex;align-items:center;justify-content:center;gap:8px;direction:rtl;">
       <span>لقد حصلت على ${gemCatch.amount} ${gi.name}</span>
-      <img src="${gi.icon}" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;">
+      <img alt="" src="${gi.icon}" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;">
     </div>`;
   }
   if (def.fishTypes && lastCatch) {
@@ -3287,7 +3287,7 @@ function openInventory() {
     return `
       <div class="iv-item" onclick="confirmHireCrewFromInventory('${key}')">
         <div class="iv-item-frame">
-          <img src="${d.img}" style="width:26px;height:26px;object-fit:contain;">
+          <img alt="" src="${d.img}" style="width:26px;height:26px;object-fit:contain;">
         </div>
         <div class="iv-item-count">${d.inv}</div>
       </div>`;
@@ -3301,7 +3301,7 @@ function openInventory() {
     return `
       <div class="iv-item" onclick="confirmApplyBgFromInventory('${id}')">
         <div class="iv-item-frame">
-          <img src="${def.thumb}" style="width:38px;height:38px;object-fit:cover;border-radius:6px;">
+          <img alt="" src="${def.thumb}" style="width:38px;height:38px;object-fit:cover;border-radius:6px;">
         </div>
         <div class="iv-item-count">${STATE.bgInventory[id]}</div>
       </div>`;
@@ -3316,7 +3316,7 @@ function openInventory() {
     return `
       <div class="iv-item">
         <div class="iv-item-frame">
-          <img src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
+          <img alt="" src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
         </div>
         <div class="iv-item-count">${STATE.weapons[key]}</div>
       </div>`;
@@ -3328,7 +3328,7 @@ function openInventory() {
     return `
       <div class="iv-item">
         <div class="iv-item-frame">
-          <img src="${r.img}" style="width:44px;height:44px;object-fit:contain;">
+          <img alt="" src="${r.img}" style="width:44px;height:44px;object-fit:contain;">
         </div>
         <div class="iv-item-count">${STATE.repairItems[key]}</div>
       </div>`;
@@ -3704,7 +3704,7 @@ function buildRankingListHTML(otherPlayers) {
       </div>
       <div class="rk-points">
         <span class="rk-points-value">${p.coins.toLocaleString('en-US')}</span>
-        <img src="${INCOME_ICON_IMG}" style="width:18px;height:auto;">
+        <img alt="" src="${INCOME_ICON_IMG}" style="width:18px;height:auto;">
       </div>
       ${p.id ? `<span class="rk-chevron">&#10095;</span>` : ''}
     </div>`;
@@ -3878,7 +3878,7 @@ function buildTribeRankingListHTML() {
       </div>
       <div class="rk-points">
         <span class="rk-points-value">${(t.donation || 0).toLocaleString('en-US')}</span>
-        <img src="${TRIBE_MEDAL_IMG}" style="width:18px;height:auto;">
+        <img alt="" src="${TRIBE_MEDAL_IMG}" style="width:18px;height:auto;">
       </div>
       <span class="rk-chevron">&#10095;</span>
     </div>`;
@@ -3972,7 +3972,7 @@ function renderTribeRankView() {
         <div style="color:#f0c060;font-size:18px;margin-bottom:8px;">تصريح القبيلة:</div>
       </div>
       <div style="padding:14px 24px;box-sizing:border-box;width:100%;min-height:110px;border:2px solid #c8920a;border-left:none;border-right:none;background:#1a1005;color:#f0c060;font-size:16px;text-align:right;white-space:pre-wrap;">${t.statement || ''}</div>
-      <img src="${TRIBE_STATEMENT_DIVIDER_IMG}" style="display:block;width:100%;height:auto;">` + backBtn;
+      <img alt="" src="${TRIBE_STATEMENT_DIVIDER_IMG}" style="display:block;width:100%;height:auto;">` + backBtn;
   } else {
     const members = t.mockMembers || [];
     loadMissingTribePics(members, () => _tribeRankViewTab === 'members' && _tribeRankViewTribe === t, () => renderTribeRankView());
@@ -3980,12 +3980,12 @@ function renderTribeRankView() {
       ? members.map(m => `
         <div style="display:flex;flex-direction:row-reverse;align-items:center;gap:12px;padding:16px;border-bottom:2px solid #7a2020;">
           <span style="color:#ccc;font-size:22px;flex-shrink:0;">&#10095;</span>
-          <img src="${TRIBE_MEDAL_IMG}" style="width:40px;height:auto;flex-shrink:0;">
+          <img alt="" src="${TRIBE_MEDAL_IMG}" style="width:40px;height:auto;flex-shrink:0;">
           <div style="text-align:right;flex:1;">
             <div style="color:#fff;font-size:17px;font-weight:bold;">${oaEsc(m.name)}</div>
             <div style="color:#f0c060;font-size:15px;margin-top:4px;">${m.donations || 0}</div>
           </div>
-          ${m.isSheikh ? `<img src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : ''}
+          ${m.isSheikh ? `<img alt="" src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : ''}
           ${tribeAvatarHTML(m)}
         </div>`).join('')
       : `<div style="padding:60px 20px;text-align:center;color:#f0c060;font-size:15px;">لا يوجد أعضاء</div>`) + backBtn;
@@ -4984,7 +4984,7 @@ function renderVisitBoats() {
         </div>
       </div>
       <canvas class="boat-canvas" id="canvas_${boat.id}" data-boat-type="${boat.type}"></canvas>
-      ${(boat.fishing && fishPct < 100) ? `<img class="fishing-net" id="net_${boat.id}" src="${NET_FRAME_1}">` : ''}`;
+      ${(boat.fishing && fishPct < 100) ? `<img alt="" class="fishing-net" id="net_${boat.id}" src="${NET_FRAME_1}">` : ''}`;
     boatsContainer.appendChild(wrapper);
     wrapper.classList.toggle('ship-on-fire', healthPct < (window.SHIP_FIRE_PCT || 20));   // v182
     const canvas = document.getElementById('canvas_' + boat.id);
@@ -5091,7 +5091,7 @@ function openStealShipMenu(targetBoatId) {
     const clickAction = isStealing ? '' : `confirmStealWithShip('${b.id}','${targetBoatId}')`;
     const rowStyle = isStealing ? 'opacity:0.5;cursor:not-allowed;' : 'cursor:pointer;';
     return `<div class="shm-sell-row" style="${rowStyle}" onclick="${clickAction}">
-      <img style="${mktThumbStyle(b.type, 60, 40)}" src="${img?img.src:''}">
+      <img alt="" style="${mktThumbStyle(b.type, 60, 40)}" src="${img?img.src:''}">
       <div class="shm-sell-info">
         <span class="shm-status-pill ${statusClass}">${statusLabel}</span>
         <span class="shm-sell-name">${def.name}</span>
@@ -5169,7 +5169,7 @@ function placeStealingBoatNextToTarget(myBoat, targetBoat) {
         <div class="bar-fill bar-steal" id="stealBar_${myBoat.id}" style="width:0%"></div>
       </div>
     </div>
-    <img id="stealBoatImg_${myBoat.id}" src="${STEAL_SHIP_IMG}" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:90%;max-height:90%;width:auto;height:auto;display:block;">`;
+    <img alt="" id="stealBoatImg_${myBoat.id}" src="${STEAL_SHIP_IMG}" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:90%;max-height:90%;width:auto;height:auto;display:block;">`;
   boatsContainer.appendChild(wrapper);
 }
 
@@ -5678,7 +5678,7 @@ function renderIncomingStealOverlay(myBoat) {
         <div class="bar-fill bar-steal" id="incomingStealBar_${myBoat.id}" style="width:0%"></div>
       </div>
     </div>
-    <img src="${STEAL_SHIP_IMG}" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:90%;max-height:90%;width:auto;height:auto;display:block;">`;
+    <img alt="" src="${STEAL_SHIP_IMG}" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:90%;max-height:90%;width:auto;height:auto;display:block;">`;
   boatsContainer.appendChild(wrapper);
 
   updateIncomingStealBar(myBoat);
@@ -5754,7 +5754,7 @@ function openChangeFriendBgMenu(boatId) {
     if(!def) return '';
     return `
       <div class="shm-detail-card" onclick="confirmGiftBgToFriend('${id}')" style="cursor:pointer;display:flex;align-items:center;gap:14px;">
-        <img src="${def.thumb}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;border:2px solid #c8920a;flex-shrink:0;">
+        <img alt="" src="${def.thumb}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;border:2px solid #c8920a;flex-shrink:0;">
         <div style="flex:1;text-align:right;">
           <div style="color:#234A33;font-size:15px;font-weight:bold;">${def.name}</div>
           <div style="color:#234A33;font-size:12px;opacity:0.75;">المتوفر: ${STATE.bgInventory[id]}</div>
@@ -6418,7 +6418,7 @@ async function openTribe() {
     <div class="fwh-fish-row" style="position:relative;" onclick="showEnemyAttack('${e.id}')">
       ${e._isNew ? oaCardStarHTML() : ''}
       <div class="fwh-fish-emoji oa-round">
-        ${e.img ? `<img src="${e.img}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : `<span style="color:#234A33;font-size:26px;font-weight:bold;">${DEFAULT_AVATAR_SVG}</span>`}
+        ${e.img ? `<img alt="" src="${e.img}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : `<span style="color:#234A33;font-size:26px;font-weight:bold;">${DEFAULT_AVATAR_SVG}</span>`}
       </div>
       <div class="fwh-fish-info">
         <div class="fwh-fish-name">${e.name}</div>
@@ -6797,7 +6797,7 @@ function taskRewardIcon(reward) {
 function taskRewardIconHTML(reward) {
   if (reward.type === 'crewPack' && typeof crewPackImgHTML === 'function') return crewPackImgHTML(40);
   const icon = taskRewardIcon(reward);
-  if(icon) return `<img src="${icon}" style="width:24px;height:24px;object-fit:contain;flex-shrink:0;">`;
+  if(icon) return `<img alt="" src="${icon}" style="width:24px;height:24px;object-fit:contain;flex-shrink:0;">`;
   const fallbackEmoji = reward.type === 'balance' ? '💎' : '🪙';
   return `<div style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">${fallbackEmoji}</div>`;
 }
@@ -7176,7 +7176,7 @@ function tribeLogoIconHTML(logo) {
   if (!item) return logo || '';
   if (item.img && item.open) return `<div class="tlogo-open"><img src="${item.img}" alt=""></div>`;
   return item.img
-    ? `<img src="${item.img}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">`
+    ? `<img alt="" src="${item.img}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">`
     : `<span style="color:#c8920a;font-weight:bold;">${item.label}</span>`;
 }
 // Used only for the plain white preview box on the create-tribe screen —
@@ -7188,7 +7188,7 @@ function tribeLogoPreviewBoxContent(logo) {
   if (!item || !item.img) return '';
   return item.open
     ? `<div class="tlogo-open"><img src="${item.img}" alt=""></div>`
-    : `<img src="${item.img}" style="width:100%;height:100%;object-fit:cover;">`;
+    : `<img alt="" src="${item.img}" style="width:100%;height:100%;object-fit:cover;">`;
 }
 // v143 — redesigned logo picker (tlp- classes): current logo on top, then
 // "شعاراتك" (free/owned) and "متجر الشعارات" (locked, 10 balance each).
@@ -7441,8 +7441,8 @@ function openTribeTab(tab) {
         </div>
         <div ${td.isLeader ? `onclick="startEditTribeStatement()"` : ''} style="display:block;width:100%;box-sizing:border-box;flex:0 0 auto;height:200px;overflow-y:auto;padding:10px 20px;border:2px solid #c8920a;border-left:none;border-right:none;background:#1a1005;color:#f0c060;font-size:16px;text-align:right;white-space:pre-wrap;word-break:break-word;${td.isLeader ? 'cursor:pointer;' : ''}">${td.statement ? oaEsc(td.statement) : (td.isLeader ? '<span style="color:#8a7050;">اضغط هنا لكتابة تصريح القبيلة</span>' : '')}</div>
         <div style="flex-shrink:0;">
-          <img src="${TRIBE_STATEMENT_DIVIDER_IMG}" style="display:block;width:100%;height:auto;margin-top:-16px;">
-          <img src="${TRIBE_STATEMENT_DIVIDER_IMG_2}" style="display:block;width:100%;height:auto;">
+          <img alt="" src="${TRIBE_STATEMENT_DIVIDER_IMG}" style="display:block;width:100%;height:auto;margin-top:-16px;">
+          <img alt="" src="${TRIBE_STATEMENT_DIVIDER_IMG_2}" style="display:block;width:100%;height:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 20px 0;">
             <button onclick="leaveTribe()" style="padding:4px 10px;border:1px solid #c0392b;border-radius:5px;background:transparent;color:#e05a4a;font-size:11px;font-weight:bold;cursor:pointer;">مغادرة من القبيلة</button>
             <div style="color:#f0c060;font-size:18px;">تبرعاتي: <span style="color:#4fa8ff;">${td.myDonations || 0}</span></div>
@@ -7458,12 +7458,12 @@ function openTribeTab(tab) {
     body.innerHTML = members.map(m => `
       <div onclick="openMemberActionMenu('${m.uid}', ${!!m.isMe})" style="display:flex;flex-direction:row-reverse;align-items:center;gap:12px;padding:16px;border-bottom:2px solid #7a2020;cursor:pointer;">
         <span style="color:#ccc;font-size:22px;flex-shrink:0;">&#10095;</span>
-        <img src="${TRIBE_MEDAL_IMG}" style="width:40px;height:auto;flex-shrink:0;">
+        <img alt="" src="${TRIBE_MEDAL_IMG}" style="width:40px;height:auto;flex-shrink:0;">
         <div style="text-align:right;flex:1;">
           <div style="color:#fff;font-size:17px;font-weight:bold;">${oaEsc(m.name)}</div>
           <div style="color:#f0c060;font-size:15px;margin-top:4px;">${m.donations || 0}</div>
         </div>
-        ${m.isSheikh ? `<img src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : ''}
+        ${m.isSheikh ? `<img alt="" src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : ''}
         ${tribeAvatarHTML(m)}
       </div>`).join('') || `<div style="padding:60px 20px;text-align:center;color:#f0c060;font-size:15px;">لا يوجد أعضاء</div>`;
     loadMissingTribePics(members, () => window._tribeCurrentTab === 'members', () => openTribeTab('members'));
@@ -7495,7 +7495,7 @@ function openTribeTab(tab) {
       const t = TRIBE_SHIP_DEFS[key];
       return `
         <div class="shm-ship-card" onclick="openTribeShipDetail('${key}')">
-          <img style="${mktThumbStyle(key, 50, 36)}" src="${t.img}">
+          <img alt="" style="${mktThumbStyle(key, 50, 36)}" src="${t.img}">
           <div class="shm-ship-info">
             <div class="shm-ship-name">${t.name}</div>
             <div class="shm-ship-price">${shipPriceLineHTML(key)}</div>
@@ -7639,7 +7639,7 @@ function openTribeShipDetail(key) {
         <span style="width:44px;"></span>
       </div>
       <div class="shm-detail-img-wrap">
-        <img src="${t.img}" style="width:140px;height:auto;object-fit:contain;">
+        <img alt="" src="${t.img}" style="width:140px;height:auto;object-fit:contain;">
       </div>
       <div class="shm-detail-card">
         <div style="direction:rtl;">
@@ -8288,19 +8288,19 @@ function openDonatePage() {
   if (attackEntry) attackEntry.count = attackDonationsToday();
   const body = document.getElementById('donateBody');
   const myDonations = (window._tribeData && window._tribeData.myDonations) || 0;
-  const medalImg = `<img src="${TRIBE_MEDAL_IMG}" style="width:24px;height:auto;vertical-align:middle;">`;
+  const medalImg = `<img alt="" src="${TRIBE_MEDAL_IMG}" style="width:24px;height:auto;vertical-align:middle;">`;
 
   const actionRows = TRIBE_DONATE_ACTIONS.map(a => donateRowHTML(
     a.key === 'monster'
-      ? `<img src="${MONSTER_ATTACK_IMG}" style="width:100%;height:100%;object-fit:cover;">`
-      : `<img src="${TRIBE_ATTACK_ICON_IMG}" style="width:100%;height:100%;object-fit:cover;">`,
+      ? `<img alt="" src="${MONSTER_ATTACK_IMG}" style="width:100%;height:100%;object-fit:cover;">`
+      : `<img alt="" src="${TRIBE_ATTACK_ICON_IMG}" style="width:100%;height:100%;object-fit:cover;">`,
     a.name,
     `<span style="color:#fff;font-size:20px;">${a.count}</span>${medalImg}`,
     a.key === 'monster' ? 'showMonsterDonationInfo()' : 'showPvpDonationInfo()'
   )).join('');
 
   const goldRow = donateRowHTML(
-    `<img src="${TRIBE_GOLD_ICON_IMG}" style="width:100%;height:100%;object-fit:cover;">`,
+    `<img alt="" src="${TRIBE_GOLD_ICON_IMG}" style="width:100%;height:100%;object-fit:cover;">`,
     `ذهب &nbsp; ${TRIBE_DONATE_GOLD.current}/${TRIBE_DONATE_GOLD.goal}`,
     `<span style="color:#fff;font-size:20px;">${TRIBE_DONATE_GOLD.medals}</span>${medalImg}<span style="color:#fff;font-size:20px;">${TRIBE_DONATE_GOLD.amount.toLocaleString('en-US')}</span>`,
     'openGoldDonateConfirm()'
@@ -8632,7 +8632,7 @@ function buildEffectsRow(boat) {
       const isLucky = def.key === 'lucky';
       const slotStyle = isLucky ? ' style="width:22px;height:22px;"' : '';
       const imgStyle = isLucky ? ' style="width:20px;height:20px;"' : '';
-      html += `<div class="effect-slot" title="${def.name}"${slotStyle}><img src="${def.icon}"${imgStyle}></div>`;
+      html += `<div class="effect-slot" title="${def.name}"${slotStyle}><img alt="" src="${def.icon}"${imgStyle}></div>`;
     } else {
       html += `<div class="effect-slot empty"></div>`;
     }
@@ -8650,7 +8650,7 @@ function buildActiveEffectsOnly(boat) {
     const isLucky = def.key === 'lucky';
     const slotStyle = isLucky ? ' style="width:22px;height:22px;"' : '';
     const imgStyle = isLucky ? ' style="width:20px;height:20px;"' : '';
-    return `<div class="effect-slot" title="${def.name}"${slotStyle}><img src="${def.icon}"${imgStyle}></div>`;
+    return `<div class="effect-slot" title="${def.name}"${slotStyle}><img alt="" src="${def.icon}"${imgStyle}></div>`;
   }).join('');
 }
 
@@ -8765,7 +8765,7 @@ function showShipPicker(key, img, name, filterFn) {
       ? `<div class="effects-row" style="flex-direction:column;align-items:center;justify-content:center;margin-inline-start:6px;">${buildActiveEffectsOnly(b)}</div>`
       : '';
     return `<div class="shm-sell-row" onclick="confirmAssignCrew('${key}', ${b.id}, '${name}')">
-      <img style="${mktThumbStyle(b.type, 60, 40)}" src="${bImg?bImg.src:''}">
+      <img alt="" style="${mktThumbStyle(b.type, 60, 40)}" src="${bImg?bImg.src:''}">
       ${effectsHtml}
       <div class="shm-sell-info">
         <span class="shm-sell-name">${boatDisplayName(b)}</span>
@@ -8855,7 +8855,7 @@ function bgsSection() {
   const grid = bgs.map(b => `
     <div class="bgshop-grid-item" onclick="openBgDetail('${b.id}')">
       <div class="bgshop-grid-icon">
-        <img src="${b.thumb}" style="width:80px;height:80px;object-fit:cover;border-radius:12px;">
+        <img alt="" src="${b.thumb}" style="width:80px;height:80px;object-fit:cover;border-radius:12px;">
       </div>
       <div class="bgshop-grid-name">${b.name}</div>
     </div>`).join('');
@@ -8901,14 +8901,14 @@ function openBgDetail(id) {
       <div class="mkd-rows">
         <div onclick="confirmBuyBgBalance('${id}')" class="mkd-row">
           <div class="mkd-row-left">
-            <img src="${def.thumb}" style="width:30px;height:30px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+            <img alt="" src="${def.thumb}" style="width:30px;height:30px;object-fit:cover;border-radius:6px;flex-shrink:0;">
             <div style="text-align:right;">
               <div class="mkd-row-qty">×1</div>
               <div class="mkd-row-sub">بالرصيد</div>
             </div>
           </div>
           <div class="mkd-row-right">
-            <img src="${BALANCE_ICON_IMG}" style="height:22px;width:auto;object-fit:contain;flex-shrink:0;">
+            <img alt="" src="${BALANCE_ICON_IMG}" style="height:22px;width:auto;object-fit:contain;flex-shrink:0;">
             <span class="mkd-row-price">${def.balancePrice}</span>
           </div>
         </div>
@@ -8920,14 +8920,14 @@ function openBgDetail(id) {
       <div class="mkd-rows">
         <div onclick="confirmBuyBg('${id}')" class="mkd-row">
           <div class="mkd-row-left">
-            <img src="${def.thumb}" style="width:30px;height:30px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+            <img alt="" src="${def.thumb}" style="width:30px;height:30px;object-fit:cover;border-radius:6px;flex-shrink:0;">
             <div style="text-align:right;">
               <div class="mkd-row-qty">×1</div>
               <div class="mkd-row-sub">بالذهب</div>
             </div>
           </div>
           <div class="mkd-row-right">
-            <img src="${goldIconSrc}" style="height:22px;width:auto;object-fit:contain;flex-shrink:0;">
+            <img alt="" src="${goldIconSrc}" style="height:22px;width:auto;object-fit:contain;flex-shrink:0;">
             <span class="mkd-row-price">${def.price.toLocaleString('en-US')}</span>
           </div>
         </div>
@@ -8938,7 +8938,7 @@ function openBgDetail(id) {
     <div class="mkd-page">
       <div class="mk-topbar"><span class="mk-title">${def.name}</span></div>
       <div class="mkd-info">
-        <img src="${def.thumb}" style="width:180px;height:180px;object-fit:cover;border-radius:16px;">
+        <img alt="" src="${def.thumb}" style="width:180px;height:180px;object-fit:cover;border-radius:16px;">
         ${id !== 'day' ? '<div class="mkd-desc">خلفية — ٧ أيام من الاستخدام</div>' : ''}
         ${count > 0 ? `<div class="mkd-inv">في المخزون: <span class="heal">${count}</span></div>` : ''}
       </div>
@@ -9053,7 +9053,7 @@ function shipMarketHTML() {
         <div class="shm-level-title">المستوى <span class="shm-level-num">${lvl}</span></div>
         <div class="shm-level-desc">${isMax ? '' : 'ترقية للحصول على المزيد من السفن'}</div>
         ${!isMax ? `<button class="shm-level-btn" onclick="confirmUpgradeMarket()" ${canUpgrade?'':'disabled'}>
-          ${upgradeCost.toLocaleString('en-US')} <img src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;">
+          ${upgradeCost.toLocaleString('en-US')} <img alt="" src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;">
         </button>` : ''}
       </div>
     </div>`;
@@ -9068,7 +9068,7 @@ function shipMarketHTML() {
       const imgSrc = img ? img.src : '';
       shipsHTML += `
         <div class="shm-ship-card" onclick="openShipDetail('${type}')">
-          <img style="${mktThumbStyle(type, 50, 36)}" src="${imgSrc}">
+          <img alt="" style="${mktThumbStyle(type, 50, 36)}" src="${imgSrc}">
           <div class="shm-ship-info">
             <div class="shm-ship-name">${def.name}</div>
             <div class="shm-ship-price">${shipPriceLineHTML(type)}</div>
@@ -9153,7 +9153,7 @@ function openShipDetail(type) {
         <span style="width:44px;"></span>
       </div>
       <div class="shm-detail-img-wrap">
-        <img src="${imgSrc}" style="width:140px;height:auto;object-fit:contain;">
+        <img alt="" src="${imgSrc}" style="width:140px;height:auto;object-fit:contain;">
       </div>
       <div class="shm-detail-card">
         <div style="direction:rtl;">
@@ -9251,8 +9251,8 @@ function rentTripText(type) {
   return h ? (h + ' ساعة' + (m ? ' و ' + m + ' دقيقة' : '')) : (m + ' دقيقة');
 }
 function rentPriceLineHTML(o) {
-  const gold = o.gold ? `<span style="display:inline-flex;align-items:center;gap:4px;">${o.gold.toLocaleString('en-US')} <img src="${_goldIconSrc()}" style="width:15px;height:15px;object-fit:contain;"></span>` : '';
-  const bal = o.balance ? `<span style="display:inline-flex;align-items:center;gap:4px;">${o.balance} <img src="${BALANCE_ICON_IMG}" style="height:17px;width:auto;object-fit:contain;"></span>` : '';
+  const gold = o.gold ? `<span style="display:inline-flex;align-items:center;gap:4px;">${o.gold.toLocaleString('en-US')} <img alt="" src="${_goldIconSrc()}" style="width:15px;height:15px;object-fit:contain;"></span>` : '';
+  const bal = o.balance ? `<span style="display:inline-flex;align-items:center;gap:4px;">${o.balance} <img alt="" src="${BALANCE_ICON_IMG}" style="height:17px;width:auto;object-fit:contain;"></span>` : '';
   return `<span style="display:inline-flex;align-items:center;gap:10px;direction:rtl;">${gold}${gold && bal ? '<span style="opacity:.5;">|</span>' : ''}${bal}</span>`;
 }
 // Rentals of this type the player has right now, soonest ending first.
@@ -9322,14 +9322,14 @@ function openRentShipDetail(type) {
   const def = BOAT_TYPES[type];
   if (!o || !def) return;
   const img = boatImages[type];
-  const goldIcon = `<img src="${_goldIconSrc()}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;">`;
+  const goldIcon = `<img alt="" src="${_goldIconSrc()}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;">`;
   const mine = activeRentalsOf(type);
   const haveNote = mine.length
     ? `<div class="shm-detail-note" style="text-align:center;">لديك ${mine.length} مستأجرة — أقرب انتهاء بعد <b style="direction:ltr;unicode-bidi:isolate;">${rentLeftText(mine[0])}</b></div>`
     : '';
   const buttons = haveNote +
     (o.gold ? `<button class="shm-buy-btn" onclick="startRentShip('${type}','gold')">استئجار بالذهب ${o.gold.toLocaleString('en-US')} ${goldIcon}</button>` : '') +
-    (o.balance ? `<button style="${SHIP_BAL_BTN_STYLE}" onclick="startRentShip('${type}','balance')">استئجار بالرصيد <img src="${BALANCE_ICON_IMG}" style="height:22px;width:auto;object-fit:contain;"> ${o.balance}</button>` : '');
+    (o.balance ? `<button style="${SHIP_BAL_BTN_STYLE}" onclick="startRentShip('${type}','balance')">استئجار بالرصيد <img alt="" src="${BALANCE_ICON_IMG}" style="height:22px;width:auto;object-fit:contain;"> ${o.balance}</button>` : '');
   document.getElementById('mktBody').innerHTML = `
     <div style="background:#F2E9D8;min-height:100%;">
       <div class="shm-page-header">
@@ -9373,8 +9373,8 @@ function startRentShip(type, currency) {
   if (currency === 'balance') { if ((STATE.balance || 0) < price) { showInsufficientBalancePopup(); return; } }
   else if ((STATE.coins || 0) < price) { _sbcOk('رصيد غير كافٍ'); return; }
   const icon = currency === 'balance'
-    ? `<img src="${BALANCE_ICON_IMG}" style="height:18px;width:auto;vertical-align:middle;">`
-    : `<img src="${_goldIconSrc()}" style="width:15px;height:15px;object-fit:contain;vertical-align:middle;">`;
+    ? `<img alt="" src="${BALANCE_ICON_IMG}" style="height:18px;width:auto;vertical-align:middle;">`
+    : `<img alt="" src="${_goldIconSrc()}" style="width:15px;height:15px;object-fit:contain;vertical-align:middle;">`;
   document.getElementById('sbcTitle').innerHTML = `هل تريد استئجار ${def.name} لمدة 24 ساعة مقابل <span style="color:#c8920a;font-weight:bold;">${price.toLocaleString('en-US')}</span> ${icon}؟`;
   document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">
     ${sbcRow(`doRentShip('${type}','${currency}')`, 'موافق')}
@@ -9513,7 +9513,7 @@ function openSellShipMenu(fromTribe) {
       ? `<div class="effects-row" style="flex-direction:column;align-items:center;justify-content:center;margin-inline-start:6px;">${buildActiveEffectsOnly(b)}</div>`
       : '';
     return `<div class="shm-sell-row" onclick="confirmSellShip('${b.id}')">
-      <img style="${mktThumbStyle(b.type, 60, 40)}" src="${img?img.src:''}">
+      <img alt="" style="${mktThumbStyle(b.type, 60, 40)}" src="${img?img.src:''}">
       ${effectsHtml}
       <div class="shm-sell-info">
         ${b.rentUntil ? `<span class="shm-status-pill idle">مستأجرة</span>` : ''}
@@ -9551,7 +9551,7 @@ function confirmSellShip(id) {
     return;
   }
   // v202: a rented ship can be sold, but it pays nothing
-  document.getElementById('sbcTitle').innerHTML = `هل تريد بيع ${BOAT_TYPES[boat.type].name} مقابل <span style="color:#c8920a;font-weight:bold;">${(boat.rentUntil ? 0 : shipSellPrice(boat.type)).toLocaleString('en-US')}</span> <img src="${_goldIconSrc()}" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;">؟`;
+  document.getElementById('sbcTitle').innerHTML = `هل تريد بيع ${BOAT_TYPES[boat.type].name} مقابل <span style="color:#c8920a;font-weight:bold;">${(boat.rentUntil ? 0 : shipSellPrice(boat.type)).toLocaleString('en-US')}</span> <img alt="" src="${_goldIconSrc()}" style="width:18px;height:18px;object-fit:contain;vertical-align:middle;">؟`;
   document.getElementById('sbcBtns').innerHTML = `
     <div style="margin:0 10px 10px;">
       <div onclick="doSellShipServer('${id}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">موافق</div>
@@ -9911,7 +9911,7 @@ function updateHudSlots() {
     } else {
       dot = '<div class="hud-dot hidden"></div>';
     }
-    slot.innerHTML = '<div class="hud-slot-box"><img src="' + SHIP_SLOT_IMG + '" style="width:90%;height:90%;object-fit:contain;"></div>' + dot;
+    slot.innerHTML = '<div class="hud-slot-box"><img alt="" src="' + SHIP_SLOT_IMG + '" style="width:90%;height:90%;object-fit:contain;"></div>' + dot;
     if (boat._stealing) {
       slot.style.cursor = 'pointer';
       slot.onclick = () => goToStealingShip(boat.id);
@@ -10197,7 +10197,7 @@ function renderAcsAvatar() {
   const el = document.getElementById('acsAvatarPreview');
   if (!el) return;
   if (STATE.profilePic) {
-    el.innerHTML = `<img src="${STATE.profilePic}" style="width:100%;height:100%;object-fit:cover;">`;
+    el.innerHTML = `<img alt="" src="${STATE.profilePic}" style="width:100%;height:100%;object-fit:cover;">`;
   } else {
     el.innerHTML = `<svg width="60" height="60" viewBox="0 0 24 24" fill="none"><path d="M12 12c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12z" fill="#fff" fill-opacity="0.85"/><path d="M4 20.5c0-4 3.5-7 8-7s8 3 8 7" fill="#fff" fill-opacity="0.85"/></svg>`;
   }
@@ -10813,7 +10813,7 @@ function showLoadingToast(msg) {
     t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(15,25,35,0.95);color:#FFE9A8;border:1px solid #D4AF37;padding:11px 20px;border-radius:30px;font-size:14px;font-weight:bold;z-index:1000;box-shadow:0 6px 16px rgba(0,0,0,0.4);opacity:0;transition:opacity 0.25s;text-align:center;max-width:82%;';
     document.body.appendChild(t);
   }
-  t.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><img src="' + OA_SPINNER_IMG + '" style="width:18px;height:18px;animation:oaSpin 1.8s linear infinite;"><span>' + msg + '</span></div>';
+  t.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;gap:8px;"><img alt="" src="' + OA_SPINNER_IMG + '" style="width:18px;height:18px;animation:oaSpin 1.8s linear infinite;"><span>' + msg + '</span></div>';
   t.style.opacity = '1';
   clearTimeout(t._hideTimer);
 }
@@ -10827,7 +10827,7 @@ function showFullLoadingOverlay() {
     o = document.createElement('div');
     o.id = 'oaFullLoadingOverlay';
     o.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.45);z-index:1500;display:flex;align-items:center;justify-content:center;';
-    o.innerHTML = '<img src="' + OA_SPINNER_IMG + '" style="width:56px;height:56px;animation:oaSpin 1.8s linear infinite;">';
+    o.innerHTML = '<img alt="" src="' + OA_SPINNER_IMG + '" style="width:56px;height:56px;animation:oaSpin 1.8s linear infinite;">';
     document.body.appendChild(o);
   }
   o.style.display = 'flex';
@@ -10843,13 +10843,13 @@ const FISH_PRICES = { sardines: 1, shrimp: 5, sturgeon: 3, oyster: 2 };
 const FISH_CAPACITY = { sardines: 500, shrimp: 1000, sturgeon: 1000, oyster: 1800, salmon: 2400, hamour: 2400, deepmonster: 35000, seahorse: 35000, chinesewhale: 35000, cod: 43000, sawfish: 40000, wildfish: 42000, longnose: 41000, predatoreel: 44000, seaSnake: 70000, carp: 10800, shark: 27000, squid: 27000, tuna: 10800, silver: 5500, shour: 5500, lobster: 3800, crab: 3800, japaneseSpiderCrab: 3800, piranha: 2400, flowerhorn: 3600, mosesSole: 2000, marlin: 4500, killerWhale: 6000, dolphin: 3600, abalone: 1800, seahorseRare: 2000, octopus: 2400, seaUrchin: 1800, humpbackWhale: 7000, dugong: 3600, dragonFish: 1800, mackerel: 1000, mexicanFish: 800, arowana: 2400, krill: 450, starfish: 1800, jellyfish: 1500, flatfish: 2000, seaDevil: 4500, kingfish: 2400, giantMackerel: 1200 };
 function fishIconHTML(info, size) {
   if(info.icon && /^(data:image|https?:\/\/|\/__l5e\/)/.test(info.icon)) {
-    return `<img src="${info.icon}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:6px;vertical-align:middle;">`;
+    return `<img alt="" src="${info.icon}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:6px;vertical-align:middle;">`;
   }
   return info.icon;
 }
 function fishIconFillHTML(info) {
   if(info.icon && /^(data:image|https?:\/\/|\/__l5e\/)/.test(info.icon)) {
-    return `<img src="${info.icon}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;">`;
+    return `<img alt="" src="${info.icon}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;">`;
   }
   return info.icon;
 }
@@ -11015,7 +11015,7 @@ function renderWarehouse() {
     const info = FISH_INFO[key];
     const curPrice = STATE[key + 'Price'];
     const prevPrice = STATE[key + 'PriceHistory'] ? STATE[key + 'PriceHistory'][prevHour] : curPrice;
-    const trend = curPrice > prevPrice ? `<img src="${ARROW_UP_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : curPrice < prevPrice ? `<img src="${ARROW_DOWN_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : '';
+    const trend = curPrice > prevPrice ? `<img alt="" src="${ARROW_UP_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : curPrice < prevPrice ? `<img alt="" src="${ARROW_DOWN_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : '';
     rowsHTML += `
       <div class="fwh-fish-row" onclick="openFishDetail('${key}')">
         <div class="fwh-fish-emoji">${fishIconFillHTML(info)}</div>
@@ -11061,7 +11061,7 @@ function openGemsWarehouse() {
     const info = GEM_INFO[key];
     rowsHTML += `
       <div class="gwh-gem-row">
-        <div class="gwh-gem-icon"><img src="${info.icon}" style="width:28px;height:28px;object-fit:contain;"></div>
+        <div class="gwh-gem-icon"><img alt="" src="${info.icon}" style="width:28px;height:28px;object-fit:contain;"></div>
         <div class="gwh-gem-info">
           <div class="gwh-gem-name">${info.name}</div>
           <div class="gwh-gem-qty">الكمية: ${amt.toLocaleString('en-US')}</div>
@@ -11082,23 +11082,23 @@ function openGemsWarehouse() {
       <div class="gwh-exchange-card" onclick="confirmGemExchange('bomb_atomic')" style="cursor:pointer;">
         <div class="gwh-exchange-label">استبدال بقنبلة ذرية</div>
         <div style="display:flex;align-items:center;justify-content:space-between;">
-          <img src="${BOMB_ATOMIC_IMG}" style="width:40px;height:40px;object-fit:contain;">
+          <img alt="" src="${BOMB_ATOMIC_IMG}" style="width:40px;height:40px;object-fit:contain;">
           <div style="display:flex;align-items:center;gap:6px;">
-            <img src="${EXCHANGE_ICON_IMG}" style="width:22px;height:22px;object-fit:contain;">
-            <span class="gwh-exchange-value">30</span><img src="${GEM_TOPAZ_IMG}" style="width:22px;height:22px;object-fit:contain;">
-            <span class="gwh-exchange-value">20</span><img src="${GEM_RUBY_IMG}" style="width:22px;height:22px;object-fit:contain;">
-            <span class="gwh-exchange-value">20</span><img src="${GEM_EMERALD_IMG}" style="width:22px;height:22px;object-fit:contain;">
+            <img alt="" src="${EXCHANGE_ICON_IMG}" style="width:22px;height:22px;object-fit:contain;">
+            <span class="gwh-exchange-value">30</span><img alt="" src="${GEM_TOPAZ_IMG}" style="width:22px;height:22px;object-fit:contain;">
+            <span class="gwh-exchange-value">20</span><img alt="" src="${GEM_RUBY_IMG}" style="width:22px;height:22px;object-fit:contain;">
+            <span class="gwh-exchange-value">20</span><img alt="" src="${GEM_EMERALD_IMG}" style="width:22px;height:22px;object-fit:contain;">
           </div>
         </div>
       </div>
       <div class="gwh-exchange-card" onclick="confirmGemExchange('lucky')" style="cursor:pointer;">
         <div class="gwh-exchange-label">استبدال بطاقم الحظ</div>
         <div style="display:flex;align-items:center;justify-content:space-between;">
-          <img src="${LUCKY_IMG}" style="width:40px;height:40px;object-fit:contain;">
+          <img alt="" src="${LUCKY_IMG}" style="width:40px;height:40px;object-fit:contain;">
           <div style="display:flex;align-items:center;gap:6px;">
-            <img src="${EXCHANGE_ICON_IMG}" style="width:22px;height:22px;object-fit:contain;">
-            <span class="gwh-exchange-value">20</span><img src="${GEM_TOPAZ_IMG}" style="width:22px;height:22px;object-fit:contain;">
-            <span class="gwh-exchange-value">25</span><img src="${GEM_RUBY_IMG}" style="width:22px;height:22px;object-fit:contain;">
+            <img alt="" src="${EXCHANGE_ICON_IMG}" style="width:22px;height:22px;object-fit:contain;">
+            <span class="gwh-exchange-value">20</span><img alt="" src="${GEM_TOPAZ_IMG}" style="width:22px;height:22px;object-fit:contain;">
+            <span class="gwh-exchange-value">25</span><img alt="" src="${GEM_RUBY_IMG}" style="width:22px;height:22px;object-fit:contain;">
           </div>
         </div>
       </div>
@@ -11178,7 +11178,7 @@ function openFishMarket() {
     const info = FISH_INFO[key];
     const curPrice = STATE[key + 'Price'];
     const prevPrice = STATE[key + 'PriceHistory'] ? STATE[key + 'PriceHistory'][prevHour] : curPrice;
-    const trend = curPrice > prevPrice ? `<img src="${ARROW_UP_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : curPrice < prevPrice ? `<img src="${ARROW_DOWN_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : '';
+    const trend = curPrice > prevPrice ? `<img alt="" src="${ARROW_UP_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : curPrice < prevPrice ? `<img alt="" src="${ARROW_DOWN_IMG}" style="width:11px;height:auto;vertical-align:middle;position:relative;top:-3px;">` : '';
     const unlocked = STATE.discovered && STATE.discovered.has(key);
     const fade = unlocked ? '' : 'opacity:0.35;filter:grayscale(100%);';
     return `
@@ -11241,8 +11241,8 @@ function renderFishDetail(key) {
   const nowHour = new Date().getHours();
   const prevHour = (nowHour - 1 + 24) % 24;
   const trend = (hasDynamicPricing && history)
-    ? (history[nowHour] > history[prevHour] ? `<img src="${ARROW_UP_IMG}" style="width:14px;height:auto;vertical-align:middle;position:relative;top:-2px;">`
-      : history[nowHour] < history[prevHour] ? `<img src="${ARROW_DOWN_IMG}" style="width:14px;height:auto;vertical-align:middle;position:relative;top:-2px;">`
+    ? (history[nowHour] > history[prevHour] ? `<img alt="" src="${ARROW_UP_IMG}" style="width:14px;height:auto;vertical-align:middle;position:relative;top:-2px;">`
+      : history[nowHour] < history[prevHour] ? `<img alt="" src="${ARROW_DOWN_IMG}" style="width:14px;height:auto;vertical-align:middle;position:relative;top:-2px;">`
       : '')
     : '';
 
@@ -11258,7 +11258,7 @@ function renderFishDetail(key) {
       </div>
       ${hasDynamicPricing ? `
       <div style="background:#F2E9D8;padding:0 16px 10px;">
-        <div style="text-align:right;font-size:16px;color:#000;margin-bottom:8px;">${isFishTraderActive() ? `توقعات تاجر السمك: <img src="${TRADER_IMG}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;position:relative;top:-2px;">` : 'آخر سعر:'}</div>
+        <div style="text-align:right;font-size:16px;color:#000;margin-bottom:8px;">${isFishTraderActive() ? `توقعات تاجر السمك: <img alt="" src="${TRADER_IMG}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;position:relative;top:-2px;">` : 'آخر سعر:'}</div>
         ${buildPriceChart(history, minP, maxP)}
       </div>
       <div style="background:#F2E9D8;padding:6px 16px 16px;">
@@ -11543,7 +11543,7 @@ function marketCard(type, isPremium) {
         <div class="market-info">
           <div class="market-name${isPremium?' premium':''}">${def.name}</div>
           <div class="market-price">🐟 Capacity: ${def.capacity}</div>
-          <div class="market-price"><img src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"> Price: ${def.cost} coins</div>
+          <div class="market-price"><img alt="" src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"> Price: ${def.cost} coins</div>
           <div class="market-owned">Fleet: ${STATE.boats.length} / 3</div>
         </div>
       </div>
@@ -11652,9 +11652,9 @@ function showBgConfirm(id) {
   const def = BG_DEFS[id];
   const body = document.getElementById('mktBody');
   body.innerHTML = `
-    <div class="coin-bar"><img src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"> Coins: ${STATE.coins}</div>
+    <div class="coin-bar"><img alt="" src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"> Coins: ${STATE.coins}</div>
     <div style="text-align:center;padding:30px 20px;">
-      <img src="${def.thumb}" style="width:160px;border-radius:12px;border:2px solid #c8852a;margin-bottom:16px;">
+      <img alt="" src="${def.thumb}" style="width:160px;border-radius:12px;border:2px solid #c8852a;margin-bottom:16px;">
       <div style="color:#ffd700;font-size:18px;font-family:'Cinzel',Georgia,serif;margin-bottom:8px;">${def.name}</div>
       <div style="color:#c8a060;font-size:13px;margin-bottom:24px;">Set as your background now or save for later?</div>
       <div style="display:flex;gap:12px;">
@@ -11994,7 +11994,7 @@ function crewCard() {
       <span style="color:#2f6fd0;font-size:16px;">تفاصيل</span>
       <div style="display:flex;align-items:center;gap:12px;">
         <span style="font-size:20px;color:#111;">${it.name}</span>
-        <img src="${it.img}" style="width:44px;height:44px;object-fit:contain;">
+        <img alt="" src="${it.img}" style="width:44px;height:44px;object-fit:contain;">
       </div>
     </div>`).join('') + `
     <div style="padding:16px;">
@@ -12059,7 +12059,7 @@ function weaponsSection() {
       <span style="color:#2f6fd0;font-size:16px;">تفاصيل</span>
       <div style="display:flex;align-items:center;gap:12px;">
         <span style="font-size:20px;color:#111;">${w.name}</span>
-        <img src="${w.img}" style="width:50px;height:auto;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
+        <img alt="" src="${w.img}" style="width:50px;height:auto;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
       </div>
     </div>`;
   }).join('') + `</div>`;
@@ -12085,7 +12085,7 @@ function openWeaponDetail(key) {
       <div class="mkd-page">
         <div class="mk-topbar"><span class="mk-title">${w.name}</span></div>
         <div class="mkd-info">
-          <img src="${w.img}" style="width:72px;height:72px;object-fit:contain;">
+          <img alt="" src="${w.img}" style="width:72px;height:72px;object-fit:contain;">
           <div class="mkd-desc">تسبب خسائر تقدر بحوالي <b>${w.damage.toLocaleString('en-US')}</b> نقطة لجميع سفن اللاعب الذي يتم الهجوم عليه</div>
           ${inv > 0 ? `<div class="mkd-inv">في المخزون: ${inv}</div>` : ''}
         </div>
@@ -12094,14 +12094,14 @@ function openWeaponDetail(key) {
             <div onclick="confirmBuyWeaponBalance('${key}',${p.qty},'${p.price}')" class="mkd-row${p.best ? ' best' : ''}">
               ${p.best ? `<div class="mkd-badge-best">الأكثر توفيراً</div>` : ''}
               <div class="mkd-row-left">
-                <img src="${w.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;">
+                <img alt="" src="${w.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;">
                 <div style="text-align:right;">
                   <div class="mkd-row-qty">×${p.qty}</div>
                   <div class="mkd-row-sub">${w.name}</div>
                 </div>
               </div>
               <div class="mkd-row-right">
-                <img src="${BALANCE_ICON_IMG}" style="height:30px;width:auto;object-fit:contain;flex-shrink:0;">
+                <img alt="" src="${BALANCE_ICON_IMG}" style="height:30px;width:auto;object-fit:contain;flex-shrink:0;">
                 <span class="mkd-row-price">${p.price}</span>
               </div>
             </div>`).join('')}
@@ -12127,7 +12127,7 @@ function openWeaponDetail(key) {
       <div class="mkd-page">
         <div class="mk-topbar"><span class="mk-title">${w.name}</span></div>
         <div class="mkd-info">
-          <img src="${w.img}" style="width:72px;height:72px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
+          <img alt="" src="${w.img}" style="width:72px;height:72px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
           <div class="mkd-desc">${w.aoe ? 'تسبب' : 'يسبب'} خسائر تقدر بحوالي <b>${w.damage.toLocaleString('en-US')}</b> نقطة ${w.aoe ? 'لجميع سفن' : 'للسفينة الخاصة ب'}اللاعب الذي يتم الهجوم عليه</div>
           ${inv > 0 ? `<div class="mkd-inv">في المخزون: ${inv}</div>` : ''}
         </div>
@@ -12135,14 +12135,14 @@ function openWeaponDetail(key) {
           ${rows.map(r => `
             <div onclick="${r.mode === 'gold' ? `confirmBuyWeapon('${key}',${r.qty})` : `confirmBuyWeaponBalance('${key}',${r.qty},'${r.label}')`}" class="mkd-row">
               <div class="mkd-row-left">
-                <img src="${w.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;transform:rotate(${weaponIconRotDeg(key)}deg);">
+                <img alt="" src="${w.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;transform:rotate(${weaponIconRotDeg(key)}deg);">
                 <div style="text-align:right;">
                   <div class="mkd-row-qty">×${r.qty}</div>
                   <div class="mkd-row-sub">${r.mode === 'gold' ? 'بالذهب' : 'بالرصيد'}</div>
                 </div>
               </div>
               <div class="mkd-row-right">
-                <img src="${r.icon}" style="height:${r.mode === 'gold' ? 22 : 30}px;width:auto;object-fit:contain;flex-shrink:0;">
+                <img alt="" src="${r.icon}" style="height:${r.mode === 'gold' ? 22 : 30}px;width:auto;object-fit:contain;flex-shrink:0;">
                 <span class="mkd-row-price">${r.label}</span>
               </div>
             </div>`).join('')}
@@ -12166,7 +12166,7 @@ function openWeaponDetail(key) {
     <div class="mkd-page">
       <div class="mk-topbar"><span class="mk-title">${w.name}</span></div>
       <div class="mkd-info">
-        <img src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
+        <img alt="" src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
         <div class="mkd-desc">${w.aoe ? 'تسبب' : 'يسبب'} خسائر تقدر بحوالي ${w.damage.toLocaleString('en-US')} نقطة ${w.aoe ? 'لجميع سفن' : 'للسفينة الخاصة ب'}اللاعب الذي يتم الهجوم عليه</div>
         ${inv > 0 ? `<div class="mkd-inv">في المخزون: ${inv}</div>` : ''}
       </div>
@@ -12174,7 +12174,7 @@ function openWeaponDetail(key) {
         ${rowsPlain.map(r => `
           <div onclick="confirmBuyWeapon('${key}',${r.qty})" class="mkd-row">
             <div class="mkd-row-left">
-              <img src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;flex-shrink:0;transform:rotate(${weaponIconRotDeg(key)}deg);">
+              <img alt="" src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;flex-shrink:0;transform:rotate(${weaponIconRotDeg(key)}deg);">
               <div style="text-align:right;">
                 <div class="mkd-row-qty">${r.label}</div>
               </div>
@@ -12286,7 +12286,7 @@ function openRepairDetail(key) {
     <div class="mkd-page">
       <div class="mk-topbar"><span class="mk-title">${r.name}</span></div>
       <div class="mkd-info">
-        <img src="${r.img}" style="width:60px;height:60px;object-fit:contain;">
+        <img alt="" src="${r.img}" style="width:60px;height:60px;object-fit:contain;">
         <div class="mkd-desc">يستعيد <span class="heal">${r.heal.toLocaleString('en-US')}</span> من نقاط صحة السفينة</div>
         ${inv > 0 ? `<div class="mkd-inv">في المخزون: ${inv}</div>` : ''}
       </div>
@@ -12294,14 +12294,14 @@ function openRepairDetail(key) {
         ${rows.map(p => `
           <div onclick="${p.mode === 'gold' ? `confirmBuyRepair('${key}',${p.qty})` : `confirmBuyRepairBalance('${key}',${p.qty},'${p.label}')`}" class="mkd-row">
             <div class="mkd-row-left">
-              <img src="${r.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;">
+              <img alt="" src="${r.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;">
               <div style="text-align:right;">
                 <div class="mkd-row-qty">×${p.qty}</div>
                 <div class="mkd-row-sub">${p.mode === 'gold' ? 'بالذهب' : 'بالرصيد'}</div>
               </div>
             </div>
             <div class="mkd-row-right">
-              <img src="${p.icon}" style="height:${p.mode === 'gold' ? 22 : 30}px;width:auto;object-fit:contain;flex-shrink:0;">
+              <img alt="" src="${p.icon}" style="height:${p.mode === 'gold' ? 22 : 30}px;width:auto;object-fit:contain;flex-shrink:0;">
               <span class="mkd-row-price">${p.label}</span>
             </div>
           </div>`).join('')}
@@ -12386,10 +12386,10 @@ function crewPackImgHTML(size) {
   const top = Math.round(size * 0.46);
   const small = Math.round(size * 0.34);
   return `<span style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:${Math.max(top, small * 2 + 2)}px;flex-shrink:0;line-height:0;">
-    <img src="${LUCKY_IMG}" style="width:${top}px;height:${top}px;object-fit:contain;">
+    <img alt="" src="${LUCKY_IMG}" style="width:${top}px;height:${top}px;object-fit:contain;">
     <span style="display:flex;gap:2px;">
-      <img src="${SAILOR_IMG}" style="width:${small}px;height:${small}px;object-fit:contain;">
-      <img src="${GUIDE_IMG}" style="width:${small}px;height:${small}px;object-fit:contain;">
+      <img alt="" src="${SAILOR_IMG}" style="width:${small}px;height:${small}px;object-fit:contain;">
+      <img alt="" src="${GUIDE_IMG}" style="width:${small}px;height:${small}px;object-fit:contain;">
     </span>
   </span>`;
 }
@@ -12440,8 +12440,8 @@ function openCrewDetail(key) {
     { mode: 'gold', qty: 3, label: (d.price * 3).toLocaleString('en-US'), icon: goldIconSrc }
   ];
 
-  const bigImg = d.isPack ? crewPackImgHTML(90) : `<img src="${d.img}" style="width:60px;height:60px;object-fit:contain;">`;
-  const rowImg = d.isPack ? crewPackImgHTML(40) : `<img src="${d.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;">`;
+  const bigImg = d.isPack ? crewPackImgHTML(90) : `<img alt="" src="${d.img}" style="width:60px;height:60px;object-fit:contain;">`;
+  const rowImg = d.isPack ? crewPackImgHTML(40) : `<img alt="" src="${d.img}" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;">`;
   body.innerHTML = `
     <div class="mkd-page" style="min-height:0;">
       <div class="mk-topbar"><span class="mk-title">${d.name}</span></div>
@@ -12462,7 +12462,7 @@ function openCrewDetail(key) {
               </div>
             </div>
             <div class="mkd-row-right">
-              <img src="${r.icon}" style="height:${r.mode === 'gold' ? 22 : 30}px;width:auto;object-fit:contain;flex-shrink:0;">
+              <img alt="" src="${r.icon}" style="height:${r.mode === 'gold' ? 22 : 30}px;width:auto;object-fit:contain;flex-shrink:0;">
               <span class="mkd-row-price">${r.label}</span>
             </div>
           </div>`).join('')}
@@ -12602,17 +12602,17 @@ function bgCard(id) {
       ? '<button class="bg-btn active-bg" disabled>✅ Active</button>'
       : '<button class="bg-btn set" onclick="showSetBgPopup(\''+id+'\')">🌄 Set</button>';
   } else {
-    btnHtml = '<button class="bg-btn buy" onclick="buyBg(\''+id+'\')" '+(canBuy?'':'disabled')+'>🛒 Buy — '+def.price+' <img src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"></button>';
+    btnHtml = '<button class="bg-btn buy" onclick="buyBg(\''+id+'\')" '+(canBuy?'':'disabled')+'>🛒 Buy — '+def.price+' <img alt="" src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"></button>';
   }
 
   return `
     <div class="bg-card">
       <div class="bg-card-inner">
-        <img class="bg-preview" src="${def.thumb}">
+        <img alt="" class="bg-preview" src="${def.thumb}">
         <div class="bg-info">
           <div class="bg-name">${def.name}</div>
           <div class="bg-desc">${def.desc}</div>
-          <div class="bg-price">${def.price === 0 ? '🆓 Free' : '<img src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"> ' + def.price + ' coin'}</div>
+          <div class="bg-price">${def.price === 0 ? '🆓 Free' : '<img alt="" src="https://oceanage2-b0350.web.app/assets/24fcbc6fcc58baad.webp" style="width:16px;height:16px;vertical-align:middle;object-fit:contain;"> ' + def.price + ' coin'}</div>
           ${owned ? '<div class="bg-owned">✅ Owned</div>' : ''}
         </div>
       </div>
@@ -12678,7 +12678,7 @@ function renderCrewTab() {
       const iconSize = crewIconSizes[it.key] || 38;
       return `
       <div onclick="openCrewDetail('${it.key}')" class="mk-card">
-        ${it.isPack ? crewPackImgHTML(44) : `<img src="${it.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;">`}
+        ${it.isPack ? crewPackImgHTML(44) : `<img alt="" src="${it.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;">`}
       </div>`;
     }).join('') + `</div>
     <div class="mk-back-wrap">
@@ -12707,7 +12707,7 @@ function renderBgsTab() {
   body.innerHTML = backgroundUsageHTML() + `<div class="mk-grid">` + repairBgCard +
     bgs.map(b => `
       <div onclick="openBgDetail('${b.id}')" class="mk-card${STATE.activeBg === b.id ? ' mine' : ''}" style="flex-direction:column;">
-        <img src="${b.thumb}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
+        <img alt="" src="${b.thumb}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
         <div class="mkd-row-sub">٧ أيام</div>
       </div>`).join('') + `</div>
     <div class="mk-back-wrap">
@@ -12731,7 +12731,7 @@ function renderWeaponsTab() {
       const iconSize = weaponIconSizes[key] || 38;
       return `
       <div onclick="openWeaponDetail('${key}')" class="mk-card">
-        <img src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
+        <img alt="" src="${w.img}" style="width:${iconSize}px;height:${iconSize}px;object-fit:contain;transform:rotate(${weaponIconRotDeg(key)}deg);">
       </div>`;
     }).join('') + `</div>`;
 
@@ -12741,7 +12741,7 @@ function renderWeaponsTab() {
       const r = REPAIR_DEFS[key];
       return `
       <div onclick="openRepairDetail('${key}')" class="mk-card">
-        <img src="${r.img}" style="width:44px;height:44px;object-fit:contain;">
+        <img alt="" src="${r.img}" style="width:44px;height:44px;object-fit:contain;">
       </div>`;
     }).join('') + `</div>`;
 
@@ -12862,11 +12862,11 @@ function dlrIconsHTML(day, size) {
   if (list.length > 1) {
     return `<div class="dlr-bundle">${list.map((r, i) => {
       const img = dlrRewardImg(r);
-      return img ? `<img src="${img}" style="width:${Math.round(size*0.62)}px;height:${Math.round(size*0.62)}px;" class="dlr-bundle-${i}">` : '';
+      return img ? `<img alt="" src="${img}" style="width:${Math.round(size*0.62)}px;height:${Math.round(size*0.62)}px;" class="dlr-bundle-${i}">` : '';
     }).join('')}</div>`;
   }
   const img = dlrRewardImg(list[0]);
-  return img ? `<img class="dlr-icon" src="${img}" style="width:${size}px;height:${size}px;">`
+  return img ? `<img alt="" class="dlr-icon" src="${img}" style="width:${size}px;height:${size}px;">`
              : `<div class="dlr-icon" style="font-size:${Math.round(size*0.7)}px;">💎</div>`;
 }
 function dlrNextRewardDay(from) {
@@ -13374,7 +13374,7 @@ async function openNotifications() {
   const rows = _notifList.map((n, i) => {
     let pic;
     if (n.type === 'tribe') pic = `<span style="font-size:26px;">${n.pic && typeof tribeLogoIconHTML === 'function' ? tribeLogoIconHTML(n.pic) : '🏴'}</span>`;
-    else pic = n.pic ? `<img src="${esc(n.pic)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
+    else pic = n.pic ? `<img alt="" src="${esc(n.pic)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`
                      : `<span style="color:#234A33;font-size:26px;font-weight:bold;">${DEFAULT_AVATAR_SVG}</span>`;
     return `
     <div class="fwh-fish-row" style="position:relative;" onclick="showNotification(${i})">
@@ -13437,9 +13437,9 @@ function _goldIconSrc() { const i = document.querySelectorAll('#hudRow2 img.hud-
 function shipPriceLineHTML(type) {
   const def = BOAT_TYPES[type];
   const bal = SHIP_BALANCE_PRICES[type];
-  const gold = `<span style="display:inline-flex;align-items:center;gap:4px;">${def.cost.toLocaleString('en-US')} <img src="${_goldIconSrc()}" style="width:15px;height:15px;object-fit:contain;"></span>`;
+  const gold = `<span style="display:inline-flex;align-items:center;gap:4px;">${def.cost.toLocaleString('en-US')} <img alt="" src="${_goldIconSrc()}" style="width:15px;height:15px;object-fit:contain;"></span>`;
   if (!bal) return gold;
-  return `<span style="display:inline-flex;align-items:center;gap:10px;direction:rtl;">${gold}<span style="opacity:.5;">|</span><span style="display:inline-flex;align-items:center;gap:4px;">${bal} <img src="${BALANCE_ICON_IMG}" style="height:17px;width:auto;object-fit:contain;"></span></span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:10px;direction:rtl;">${gold}<span style="opacity:.5;">|</span><span style="display:inline-flex;align-items:center;gap:4px;">${bal} <img alt="" src="${BALANCE_ICON_IMG}" style="height:17px;width:auto;object-fit:contain;"></span></span>`;
 }
 function shipMarketCurrencyBarHTML() {
   const hud = document.querySelectorAll('#hudRow2 img.hud-counter-icon');
@@ -13453,7 +13453,7 @@ function shipBalanceBuyButtonHTML(type, isTribe) {
   const bal = SHIP_BALANCE_PRICES[type];
   if (!bal) return '';
   return `<button style="${SHIP_BAL_BTN_STYLE}" onclick="buyShipWithBalance('${type}', ${isTribe ? 'true' : 'false'})">
-    شراء بالرصيد <img src="${BALANCE_ICON_IMG}" style="height:22px;width:auto;object-fit:contain;"> ${bal}
+    شراء بالرصيد <img alt="" src="${BALANCE_ICON_IMG}" style="height:22px;width:auto;object-fit:contain;"> ${bal}
   </button>`;
 }
 function _sbcOk(title) {
