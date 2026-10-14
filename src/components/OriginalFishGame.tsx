@@ -116,6 +116,35 @@ export function OriginalFishGame() {
     window.addEventListener('message', onMessage);
     return () => { clearTimeout(fallback); window.removeEventListener('message', onMessage); };
   }, [operation, competitions, navigate, queryClient]);
+  // Live wake-up pings: the server only says "something changed"; the game then
+  // re-fetches through its normal authenticated calls, so pings carry no data.
+  useEffect(() => {
+    if (!frameReady) return;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let kinds = new Set<string>();
+    const post = (msg: object) => iframe.current?.contentWindow?.postMessage(msg, '*');
+    const flush = () => { const k = [...kinds]; kinds = new Set(); post({ type: 'hamour:signal', kinds: k }); };
+    void (async () => {
+      const { data: topic } = await supabase.rpc('get_my_signal_topic');
+      if (cancelled || typeof topic !== 'string') return;
+      let wasLive = false;
+      channel = supabase.channel(topic)
+        .on('broadcast', { event: 'ping' }, ({ payload }) => {
+          kinds.add(String((payload as { k?: string })?.k ?? 'any').slice(0, 40));
+          clearTimeout(timer); timer = setTimeout(flush, 400);
+        })
+        .subscribe(status => {
+          const live = status === 'SUBSCRIBED';
+          post({ type: 'hamour:live', live });
+          // Reconnected: catch up on anything sent while offline.
+          if (live && wasLive === false) { kinds.add('reconnect'); flush(); }
+          wasLive = live;
+        });
+    })();
+    return () => { cancelled = true; clearTimeout(timer); post({ type: 'hamour:live', live: false }); if (channel) void supabase.removeChannel(channel); };
+  }, [frameReady]);
   return <div className="original-game-viewport bg-background">
     {!frameReady&&<div className="game-loading-screen"><img src={loadingArt} alt="هامور شابك 361" width={1024} height={1536}/><div className="auth-loading"><strong>جارٍ تجهيز المحيط…</strong><div className="auth-progress"><span className="game-loading-progress"/></div></div></div>}
     <main className="original-game-shell"><h1 className="sr-only">هامور شابك 361 — العب الآن</h1>{document && <iframe ref={iframe} title="هامور شابك 361 — اللعبة" className="original-game-frame" sandbox="allow-scripts" srcDoc={document} />}</main>
