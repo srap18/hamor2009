@@ -4397,26 +4397,30 @@ function spRenderFriends(force) {
   box.scrollTop = top;
 }
 
-async function spAcceptReq(id, card) {
-  card.classList.add('sp-busy');
-  showFullLoadingOverlay();
-  try { await window.oaAcceptFriendRequest(id); }
-  catch (e) {
-    console.error('acceptFriendRequest failed:', e);
-    hideFullLoadingOverlay();
-    card.classList.remove('sp-busy'); spToast('تعذر قبول طلب الصداقة');
-    return;
-  }
-  try { await spLoad(true); } finally { hideFullLoadingOverlay(); }
-  spToast('تمت إضافة الصديق');
+// Optimistic: the request card disappears at once; the server confirms in the background.
+function spDropReqLocal(id, card) {
+  var idx = FRIEND_REQUESTS.findIndex(function (r) { return String(r.id || r.uid || r.fromUid) === String(id); });
+  var removed = idx >= 0 ? FRIEND_REQUESTS.splice(idx, 1)[0] : null;
+  if (card) card.style.display = 'none';
   spUpdateMainBadge();
+  return function restore() { if (removed) FRIEND_REQUESTS.splice(Math.max(0, idx), 0, removed); if (card) { card.style.display = ''; card.classList.remove('sp-busy'); } spUpdateMainBadge(); };
+}
+async function spAcceptReq(id, card) {
+  if (card.classList.contains('sp-busy')) return;
+  card.classList.add('sp-busy');
+  var restore = spDropReqLocal(id, card);
+  try { await window.oaAcceptFriendRequest(id); }
+  catch (e) { console.error('acceptFriendRequest failed:', e); restore(); spToast('تعذر قبول طلب الصداقة'); return; }
+  spToast('تمت إضافة الصديق');
+  spLoad(true).catch(function () {}).then(spUpdateMainBadge);
 }
 async function spDeclineReq(id, card) {
+  if (card.classList.contains('sp-busy')) return;
   card.classList.add('sp-busy');
+  var restore = spDropReqLocal(id, card);
   try { await window.oaDeclineFriendRequest(id); }
-  catch (e) { console.error('declineFriendRequest failed:', e); card.classList.remove('sp-busy'); spToast('تعذر رفض الطلب'); return; }
-  await spLoad(true);
-  spUpdateMainBadge();
+  catch (e) { console.error('declineFriendRequest failed:', e); restore(); spToast('تعذر رفض الطلب'); return; }
+  spLoad(true).catch(function () {}).then(spUpdateMainBadge);
 }
 
 // ── private chat ──
