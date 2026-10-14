@@ -276,6 +276,7 @@
 .auth-brand-name { display: block; color: var(--gold); font-size: 30px; font-weight: 900; line-height: 1.5; text-shadow: 0 2px 12px color-mix(in oklch, var(--gold) 22%, transparent); }
 .auth-brand-motto { display: block; margin-top: 8px; color: var(--foreground); font-size: 21px; font-weight: 700; line-height: 1.65; text-wrap: balance; }
 .auth-brand-title::after { content: ""; display: block; width: 64px; height: 2px; margin: 14px auto 0; background: var(--gold); }
+.auth-stage-ready .auth-panel { max-height: calc(100dvh - 32px - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; }
 .auth-divider::before,.auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--border); }
 .auth-install-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in oklch, var(--background) 78%, transparent); }
 .auth-install-dialog { position: relative; width: min(100%, 360px); border: 1px solid var(--primary); border-radius: var(--radius-lg); padding: 24px; background: var(--card); box-shadow: 0 24px 70px color-mix(in oklch, var(--background) 80%, transparent); }
