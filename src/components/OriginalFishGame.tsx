@@ -14,9 +14,9 @@ import assets from '@/lib/original-game/assets.json';
 import { Button } from '@/components/ui/button';
 import { ShieldCheck } from 'lucide-react';
 import loadingArt from '@/assets/hamour-loading-portrait.jpg';
-import monsterIcon from '@/assets/monster-icon.png';
-import robberIcon from '@/assets/crew-robber.png';
-import spyIcon from '@/assets/crew-spy.png';
+import monsterIcon from '@/assets/web/monster-icon.png';
+import robberIcon from '@/assets/web/crew-robber.png';
+import spyIcon from '@/assets/web/crew-spy.png';
 
 function restrictGameInteractions() {
   const stop = (event: Event) => event.preventDefault();
