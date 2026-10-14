@@ -7415,7 +7415,7 @@ function openTribeTab(tab) {
         <div style="padding:6px 20px 0;text-align:right;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;">
           <div style="color:#f0c060;font-size:18px;margin-bottom:0;">الإسم: ${oaEsc(td.name || '')}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0;">
-            ${td.isLeader ? `<span onclick="openJoinRequests()" style="display:inline-block;padding:4px 12px;background:#2f8fe0;color:#fff;font-size:12px;font-weight:bold;border-radius:6px;cursor:pointer;">دعوات الانضمام</span>` : '<span></span>'}
+            ${(td.isLeader || td.isModerator) ? `<span onclick="openJoinRequests()" style="display:inline-block;padding:4px 12px;background:#2f8fe0;color:#fff;font-size:12px;font-weight:bold;border-radius:6px;cursor:pointer;">دعوات الانضمام</span>` : '<span></span>'}
             <div style="display:flex;align-items:center;gap:10px;">
               <span onclick="openTribeLogoPicker('tribeInfo')" style="color:#4fa8ff;font-size:13px;cursor:pointer;text-decoration:underline;">تغيير</span>
               <div style="width:76px;height:76px;flex-shrink:0;border:2px solid #f0b43a;border-radius:14px;background:#1a1005;overflow:hidden;box-shadow:0 0 12px rgba(240,180,58,.45);display:flex;align-items:center;justify-content:center;font-size:34px;">${tribeLogoIconHTML(td.logo)}</div>
@@ -7765,7 +7765,7 @@ async function sendJoinRequestToTribe(tribeId) {
 // tribe (membership may have changed) and the requests list.
 async function respondJoinRequest(uid, accept) {
   const td = window._tribeData;
-  if (!td || !td.isLeader) return;
+  if (!td || !(td.isLeader || td.isModerator)) return;
   showFullLoadingOverlay();
   let msg;
   try {
@@ -7885,7 +7885,7 @@ async function doKickMember(uid) {
 }
 async function openJoinRequests() {
   const td = window._tribeData;
-  if (!td || !td.isLeader) return; // defensive — the button is already leader-only in the UI
+  if (!td || !(td.isLeader || td.isModerator)) return; // defensive — the button is already leader/moderator-only in the UI
   window._tribeJoinRequests = await oaFetchJoinRequests(td.id);
   openTribeTab('joinRequests');
 }
