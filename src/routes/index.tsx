@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AuthForm } from "@/components/AuthForm";
 
 const SITE_URL = "https://www.hamorshabak.com";
-const DESCRIPTION =
+const DESCRIPTION = "انضم إلى هامور شابك 361، لعبة الصيد والسفن العربية المجانية. اصطد الأسماك، قاتل الأعداء، طوّر أسطولك، كوّن التحالفات وسيطر على البحار. العب مجانًا من المتصفح.";
   "هامور شابك 361 — لعبة صيد وسفن عربية أونلاين: اصطد الأسماك، طوّر أسطولك، انضم للقبائل، نافس اللاعبين، وتاجر في المتجر. العب مجانًا من المتصفح.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "هامور شابك 361 — الذكريات لا تموت… بل تُستعاد." },
+      { title: "هامور شابك 361 | أفضل لعبة صيد وسفن عربية أونلاين مجانية" },
       { name: "description", content: DESCRIPTION },
       {
         name: "keywords",
@@ -39,12 +39,10 @@ export const Route = createFileRoute("/")({
             "Hamour Shabik 361",
             "هامور شابك القديم",
             "هامور المحيط",
-            "ملوك المحيط",
-            "أعماق المحيط",
-            "ملوك القراصنة",
-            "زعيم القراصنة",
-            "ملك القراصنة",
             "هامور 360",
+            "شابك 360",
+            "Hamour 360",
+            "Shabik 360"
           ],
           description: DESCRIPTION,
           url: SITE_URL,
