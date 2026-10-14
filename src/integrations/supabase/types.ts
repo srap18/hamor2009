@@ -850,6 +850,29 @@ export type Database = {
           },
         ]
       }
+      player_signal_topics: {
+        Row: {
+          topic: string
+          user_id: string
+        }
+        Insert: {
+          topic?: string
+          user_id: string
+        }
+        Update: {
+          topic?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_signal_topics_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string
@@ -1034,6 +1057,7 @@ export type Database = {
         Returns: Json
       }
       game_weapon_definition: { Args: { c: Json; k: string }; Returns: Json }
+      get_my_signal_topic: { Args: never; Returns: string }
       gift_background: {
         Args: {
           p_actor: string
@@ -1080,6 +1104,10 @@ export type Database = {
           p_scope: string
         }
         Returns: Json
+      }
+      signal_player: {
+        Args: { p_kind: string; p_user: string }
+        Returns: undefined
       }
       stop_game_steal: {
         Args: { p_actor: string; p_request: string; p_thief: string }
