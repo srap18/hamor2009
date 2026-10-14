@@ -12647,7 +12647,7 @@ function renderCrewTab() {
     { key: 'robber',  name: 'حرامي',       img: ROBBER_IMG },
     { key: 'spy',     name: 'جاسوس',       img: SPY_IMG }
   ];
-  const crewIconSizes = { sailor: 26, murshid: 26, lucky: 26, fishTrader: 26, police: 26, thief: 26, robber: 30, spy: 30 };
+  const crewIconSizes = { sailor: 26, murshid: 26, lucky: 26, fishTrader: 26, police: 26, thief: 26, robber: 26, spy: 26 };
   const body = document.getElementById('mktBody');
   body.innerHTML = `<div class="mk-grid">` +
     crewItems.map(it => {
