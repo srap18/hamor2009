@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Search indexing
+- [ ] Compare relevant search terms with the owner's Pirate Kings project, correct public metadata only and preserve the game UI.
+- [ ] Verify public HTML, crawler access, sitemap and Search Console availability; report indexing limitations without publishing.
+
 ## Profile save regression
 - [x] Fixed lexical STATE profile saves, propagated failures and protected identity from stale economy/code snapshots. Real ccx13zx UI name change and gallery upload/crop matched server/database readback; reload, fresh browser, periodic refresh and invalid-name rejection passed with no runtime errors. Gold/balance unchanged. Test name «فحص الحفظ» and test avatar remain; no data restoration or publish. Build OK.
 
