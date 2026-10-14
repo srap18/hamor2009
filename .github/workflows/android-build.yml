@@ -61,11 +61,16 @@ jobs:
           grep -q "com.android.vending.BILLING" app/src/main/AndroidManifest.xml
           sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">${APP_NAME}</string>#; s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">${APP_NAME}</string>#" app/src/main/res/values/strings.xml
           
-          # تحديث Target SDK و Compile SDK إلى 35 لتتوافق مع متطلبات المكتبات الحديثة
-          if [ -f variables.gradle ]; then
-            sed -i 's/targetSdkVersion = .*/targetSdkVersion = 35/' variables.gradle
-            sed -i 's/compileSdkVersion = .*/compileSdkVersion = 35/' variables.gradle
-          fi
+          # متطلبات Google Play: أقل إصدار 24 والهدف 35
+          test -f variables.gradle
+          sed -i 's/minSdkVersion = .*/minSdkVersion = 24/' variables.gradle
+          sed -i 's/targetSdkVersion = .*/targetSdkVersion = 35/' variables.gradle
+          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 35/' variables.gradle
+          grep -q "minSdkVersion = 24" variables.gradle
+          grep -q "targetSdkVersion = 35" variables.gradle
+          # رقم إصدار جديد لكل بناء حتى يقبله المتجر
+          sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER}/" app/build.gradle
+          cat variables.gradle
 
           cd .. && npx cap sync android
 
