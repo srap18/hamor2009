@@ -5,7 +5,14 @@ updateCoinHud();
 window.applyOnlineState = function (snapshot, action) {
   const previousBoats = STATE.boats || [];
   // Always restore authoritative amounts after the original UI's optimistic updates.
-  Object.assign(STATE, snapshot);
+  // Only profile-enriched loads may replace identity, not legacy economy snapshots.
+  const { username, profilePic, ...gameState } = snapshot;
+  Object.assign(STATE, gameState);
+  if (['load', 'refresh', 'reconcile'].includes(action)) {
+    if (typeof username === 'string') STATE.username = username;
+    if (profilePic !== undefined) STATE.profilePic = profilePic;
+    if (!STATE._visiting) updateHudProfilePic();
+  }
   STATE.discovered = new Set(snapshot.discovered || []);
   STATE.boats = (snapshot.boats || []).map(b => {
     const previous = previousBoats.find(p => String(p.id) === String(b.id));

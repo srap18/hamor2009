@@ -10167,10 +10167,10 @@ async function renameUsername() {
   if (STATE._visiting) return;
   const newName = prompt('اسمك:', STATE.username || '');
   if (newName && newName.trim()) {
-    STATE.username = newName.trim();
-    updateUsernamePlateText();
-    if (typeof oaSyncDisplayName === 'function') await oaSyncDisplayName();
-    if (STATE.tribeId && typeof oaSyncTribeMemberProfile === 'function') oaSyncTribeMemberProfile();
+    try {
+      if (typeof oaSyncDisplayName === 'function') await oaSyncDisplayName(newName.trim());
+      if (STATE.tribeId && typeof oaSyncTribeMemberProfile === 'function') oaSyncTribeMemberProfile();
+    } catch (e) { showSbcMessage(e.message || 'تعذر حفظ الاسم'); }
   }
 }
 function openAccountSettings() {
@@ -10407,11 +10407,18 @@ async function confirmAcsCrop() {
   ctx.closePath();
   ctx.clip();
   ctx.drawImage(st.img, sx, sy, sSize, sSize, 0, 0, outputSize, outputSize);
-  STATE.profilePic = canvas.toDataURL('image/jpeg', 0.85);
+  const previousPic = STATE.profilePic;
+  const profilePic = canvas.toDataURL('image/jpeg', 0.85);
+  try {
+    if (typeof window.oaSyncProfilePic === 'function') await window.oaSyncProfilePic(profilePic);
+  } catch (e) {
+    STATE.profilePic = previousPic;
+    showSbcMessage(e.message || 'تعذر حفظ الصورة');
+    return;
+  }
   renderAcsAvatar();
   acsSetDirty(true);
   updateHudProfilePic();
-  if (typeof window.oaSyncProfilePic === 'function') await window.oaSyncProfilePic();
   if (STATE.tribeId && typeof oaSyncTribeMemberProfile === 'function') oaSyncTribeMemberProfile();
   document.getElementById('acsCropOverlay').style.display = 'none';
   _acsCropState.img = null;
@@ -10419,14 +10426,21 @@ async function confirmAcsCrop() {
 async function saveAccountSettings() {
   const input = document.getElementById('acsNameInput');
   const newName = input ? input.value.trim() : '';
-  if (newName) {
-    STATE.username = newName;
-    updateUsernamePlateText();
-    if (typeof oaSyncDisplayName === 'function') await oaSyncDisplayName();
+  const btn = document.getElementById('acsSaveBtn');
+  if (btn?.disabled) return;
+  if (btn) btn.disabled = true;
+  try {
+    if (typeof oaSyncDisplayName === 'function') await oaSyncDisplayName(newName);
+    if (input) input.value = STATE.username;
     if (STATE.tribeId && typeof oaSyncTribeMemberProfile === 'function') oaSyncTribeMemberProfile();
+    acsSetDirty(false);
+    showAcsSavedToast();
+  } catch (e) {
+    acsSetDirty(true);
+    showSbcMessage(e.message || 'تعذر حفظ الحساب');
+  } finally {
+    if (btn) btn.disabled = false;
   }
-  acsSetDirty(false);
-  showAcsSavedToast();
 }
 function showAcsSavedToast() {
   const el = document.getElementById('acsSavedToast');

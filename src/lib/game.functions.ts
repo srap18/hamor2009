@@ -143,9 +143,9 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
   if (action === 'saveDisplayName') {
     const name = String(payload.name).replace(/\s+/g, ' ').trim();
     if (name.length < 2 || name.length > 20 || /[<>"'`&\\{}]/.test(name) || /(ادار|إدار|مشرف|المالك|admin|owner)/i.test(name)) throw new Error('اسم غير مسموح؛ استخدم من 2 إلى 20 حرفاً بدون رموز');
-    const { error } = await supabaseAdmin.from('profiles').update({ display_name: name }).eq('id', userId);
+    const { data: saved, error } = await supabaseAdmin.from('profiles').update({ display_name: name }).eq('id', userId).select('display_name').single();
     if (error) throw new Error('تعذر حفظ الاسم');
-    return { ok: true, name };
+    return { ok: true, name: saved.display_name };
   }
   if (action === 'getTribeLeaderboard') {
     // Public ranking projection only: tribe identity, level, donations and member names.
@@ -257,9 +257,9 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const profilePic = String(payload.profilePic);
       const encoded = profilePic.slice(profilePic.indexOf(',') + 1);
       if (encoded.length > 480000 || encoded.length % 4 !== 0) throw new Error('حجم الصورة كبير؛ اختر صورة أخرى');
-      const { error: avatarError } = await supabaseAdmin.from('profiles').update({ avatar_url: profilePic }).eq('id', context.userId);
+      const { data: saved, error: avatarError } = await supabaseAdmin.from('profiles').update({ avatar_url: profilePic }).eq('id', context.userId).select('avatar_url').single();
       if (avatarError) throw new Error('تعذر حفظ الصورة');
-      return { ok: true, profilePic, serverNow: Date.now() };
+      return { ok: true, profilePic: saved.avatar_url, serverNow: Date.now() };
     }
     if (data.action === 'getProfilePics') {
       const ids = [...new Set((payload.ids as string[]) ?? [])];
@@ -419,7 +419,8 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const {error:activityError}=await supabaseAdmin.from('player_games').update({last_active_at:new Date().toISOString()}).eq('user_id',context.userId).or(`last_active_at.is.null,last_active_at.lt.${new Date(Date.now()-300000).toISOString()}`);
       if(activityError) throw new Error('تعذر تحديث نشاط اللاعب');
       const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
-      const { data: profile } = await supabaseAdmin.from('profiles').select('avatar_url,display_name').eq('id', context.userId).single();
+      const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('avatar_url,display_name').eq('id', context.userId).single();
+      if (profileError) throw new Error('تعذر تحميل الاسم والصورة؛ حاول مجدداً');
       const { data: stealPenalty } = await supabaseAdmin
         .from('game_steal_penalties')
         .select('boat_id,penalty_until')
