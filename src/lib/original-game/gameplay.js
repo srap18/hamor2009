@@ -3700,6 +3700,7 @@ function buildRankingListHTML(otherPlayers) {
       ${avatarHTML}
       <div class="rk-info">
         <div class="rk-name">${p.name}</div>
+        ${p.num ? playerIdChipHTML(p.num) : ''}
         ${tribeBadgeHTML(p.tribe)}
       </div>
       <div class="rk-points">
@@ -3716,24 +3717,38 @@ function getRankSearchPool() {
   return _rankTab === 'friends' ? FRIENDS_LIST : getRankingPool();
 }
 
+function playerIdChipHTML(num) {
+  const n = String(num).replace(/\D/g, '');
+  return `<span class="pid-chip" role="button" aria-label="نسخ ID ${n}" onclick="event.stopPropagation();copyPlayerNumber('${n}', this)">ID ${n} <span class="pid-copy">نسخ</span></span>`;
+}
+async function copyPlayerNumber(n, el) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(n); ok = true; } catch (e) {}
+  if (!ok) { try { const ta = document.createElement('textarea'); ta.value = n; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
+  const c = el && el.querySelector('.pid-copy');
+  if (c) { c.textContent = ok ? 'تم النسخ ✓' : 'تعذر'; setTimeout(() => { c.textContent = 'نسخ'; }, 1500); }
+}
+
 function openRankSearch() {
   if (_rankTab === 'tribe' || _rankTab === 'compete') return;
   const body = document.getElementById('rankSearchBody');
+  const inputStyle = 'width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(240,192,96,0.4);border-radius:10px;font-size:16px;text-align:right;background:rgba(255,255,255,0.06);color:#fff;';
+  const btnStyle = 'padding:10px 24px;border:none;border-radius:18px;background:linear-gradient(180deg,#f0c060,#c8920a);color:#0d2a1c;font-size:14px;font-weight:bold;cursor:pointer;';
   body.innerHTML = `
     <div style="text-align:right;margin-bottom:28px;">
+      <div style="color:#f0c060;font-size:16px;font-weight:bold;margin-bottom:10px;">البحث بالاسم أو ID</div>
+      <input id="rankSearchByName" type="text" maxlength="20" autocomplete="off" oninput="rankNameSearchInput()" style="${inputStyle}" placeholder="اكتب بداية الاسم أو رقم ID">
+      <div id="rankSearchResults" style="margin-top:12px;"></div>
+    </div>
+    <div style="text-align:right;margin-bottom:28px;">
       <div style="color:#f0c060;font-size:16px;font-weight:bold;margin-bottom:10px;">البحث عبر الترتيب</div>
-      <input id="rankSearchByPosition" type="number" min="1" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(240,192,96,0.4);border-radius:10px;font-size:16px;text-align:right;background:rgba(255,255,255,0.06);color:#fff;" placeholder="أدخل رقم الترتيب">
+      <input id="rankSearchByPosition" type="number" inputmode="numeric" min="1" style="${inputStyle}" placeholder="أدخل رقم الترتيب">
       <div style="text-align:left;margin-top:10px;">
-        <button onclick="searchRankByPosition()" style="padding:10px 24px;border:none;border-radius:18px;background:linear-gradient(180deg,#f0c060,#c8920a);color:#0d2a1c;font-size:14px;font-weight:bold;cursor:pointer;">بحث</button>
+        <button onclick="searchRankByPosition()" style="${btnStyle}">بحث</button>
       </div>
     </div>
-    <div style="text-align:right;">
-      <div style="color:#f0c060;font-size:16px;font-weight:bold;margin-bottom:10px;">البحث عبر ID المستخدم</div>
-      <input id="rankSearchByUserId" type="text" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(240,192,96,0.4);border-radius:10px;font-size:16px;text-align:right;background:rgba(255,255,255,0.06);color:#fff;" placeholder="أدخل ID المستخدم">
-      <div style="text-align:left;margin-top:10px;">
-        <button onclick="searchRankByUserId()" style="padding:10px 24px;border:none;border-radius:18px;background:linear-gradient(180deg,#f0c060,#c8920a);color:#0d2a1c;font-size:14px;font-weight:bold;cursor:pointer;">بحث</button>
-      </div>
-    </div>
+    ${window.oaAuth && window.oaAuth.playerNumber ? `<div style="text-align:right;color:#cfe;font-size:14px;">ID حسابك: ${playerIdChipHTML(window.oaAuth.playerNumber)}</div>` : ''}
     <div style="padding-top:24px;">
       <button onclick="showScreen('rankingScreen')" class="rk-back-btn">← عودة</button>
     </div>`;
@@ -3760,33 +3775,31 @@ function searchRankByPosition() {
   showScreen('rankingScreen');
 }
 
-function searchRankByUserId() {
-  const val = document.getElementById('rankSearchByUserId').value.trim();
-  if (!val) {
-    showRankSearchMessage('يرجى إدخال ID المستخدم');
-    return;
-  }
-  const pool = getRankSearchPool();
-  const player = pool.find(p => p.id === val);
-  if (player) { openIsland(player.id); return; }
-  // v131: the ranking list only holds the top players — anyone else is looked
-  // up directly on the server by their ID before visiting.
-  if (!/^[A-Za-z0-9]{20,40}$/.test(val)) { showRankSearchMessage('لا يوجد لاعب بهذا ال ID'); return; }
-  const myUid = window.oaAuth && window.oaAuth.uid;
-  if (val === myUid) { showRankSearchMessage('هذا هو ID حسابك'); return; }
-  searchRankByUserIdRemote(val);
+var _rankNameTimer = null, _rankNameSeq = 0;
+function rankNameSearchInput() {
+  clearTimeout(_rankNameTimer);
+  const box = document.getElementById('rankSearchResults');
+  const q = document.getElementById('rankSearchByName').value.replace(/\s+/g, ' ').trim();
+  if (!q) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="color:#9bb;font-size:13px;">جارِ البحث…</div>';
+  _rankNameTimer = setTimeout(() => runRankNameSearch(q), 350);
 }
-var _rankIdSearching = false;
-async function searchRankByUserIdRemote(uid) {
-  if (_rankIdSearching || !window.oaFetchPlayerIsland) return;
-  _rankIdSearching = true;
-  showFullLoadingOverlay();
-  let found = null;
-  try { found = await oaWithTimeout(window.oaFetchPlayerIsland(uid), 8000); } catch (e) { console.error(e); }
-  hideFullLoadingOverlay();
-  _rankIdSearching = false;
-  if (!found) { showRankSearchMessage('لا يوجد لاعب بهذا ال ID'); return; }
-  openIsland(uid);
+async function runRankNameSearch(q) {
+  const seq = ++_rankNameSeq;
+  const box = document.getElementById('rankSearchResults');
+  let list = null;
+  try { list = window.oaSearchPlayers ? await window.oaSearchPlayers(q) : []; } catch (e) { list = null; }
+  if (seq !== _rankNameSeq || !box) return;
+  if (!list) { box.innerHTML = '<div style="color:#f99;font-size:13px;">تعذر البحث، حاول مجدداً</div>'; return; }
+  if (!list.length) { box.innerHTML = '<div style="color:#9bb;font-size:13px;">لا يوجد لاعب بهذا الاسم أو ID</div>'; return; }
+  box.innerHTML = list.map(p => `
+    <div class="rk-row" ${p.self ? '' : `onclick="openIsland('${p.id}')"`} style="cursor:pointer;margin-bottom:8px;">
+      <div class="rk-info">
+        <div class="rk-name">${p.name}${p.self ? ' (أنت)' : ''}</div>
+        ${playerIdChipHTML(p.num)}
+      </div>
+      ${p.self ? '' : '<span class="rk-chevron">&#10095;</span>'}
+    </div>`).join('');
 }
 
 function openTribeSearch() {
@@ -10142,14 +10155,14 @@ function oaAccountEmail() {                     // the email inside the sign-in 
 }
 function openSettingsPage() {
   if (STATE._visiting) return;
-  const uid = (window.oaAuth && window.oaAuth.uid) || '';
+  const uid = (window.oaAuth && (window.oaAuth.playerNumber || window.oaAuth.uid)) || '';
   document.getElementById('stgUid').textContent = uid || '—';
   document.getElementById('stgEmail').textContent = oaAccountEmail() || '—';
   const c = document.getElementById('stgUidCopy'); c.classList.remove('done'); c.innerHTML = ACS_COPY_ICON;
   showScreen('settingsScreen');
 }
 async function copySettingsUid() {
-  const uid = window.oaAuth && window.oaAuth.uid; if (!uid) return;
+  const uid = window.oaAuth && (window.oaAuth.playerNumber || window.oaAuth.uid); if (!uid) return;
   let ok = false;
   try { await navigator.clipboard.writeText(uid); ok = true; } catch (e) {}
   if (!ok) { try { const ta = document.createElement('textarea'); ta.value = uid; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -14010,13 +14023,13 @@ var GAME_VERSION = 213; // bump this number with every new game file
 var ACS_COPY_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="#9a6a10" stroke-width="1.8"/><path d="M5 15V6a2 2 0 0 1 2-2h9" stroke="#9a6a10" stroke-width="1.8" stroke-linecap="round"/></svg>';
 var ACS_DONE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f8a4c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function acsRefreshMeta() {
-  const uid = (window.oaAuth && window.oaAuth.uid) || '';
+  const uid = (window.oaAuth && (window.oaAuth.playerNumber || window.oaAuth.uid)) || '';
   const u = document.getElementById('acsUidText'); if (u) u.textContent = uid || '—';
   const v = document.getElementById('acsVersionText'); if (v) v.textContent = 'v' + GAME_VERSION;
   const c = document.getElementById('acsUidCopy'); if (c && !c.classList.contains('done')) c.innerHTML = ACS_COPY_ICON;
 }
 async function copyAccountId() {
-  const uid = window.oaAuth && window.oaAuth.uid;
+  const uid = window.oaAuth && (window.oaAuth.playerNumber || window.oaAuth.uid);
   if (!uid) return;
   let ok = false;
   try { await navigator.clipboard.writeText(uid); ok = true; } catch (e) {}

@@ -87,6 +87,7 @@ window.oaPromoteModerator = uid => window.onlineRequest('promoteModerator', { ta
 window.oaDemoteModerator = uid => window.onlineRequest('demoteModerator', { targetUid: String(uid) });
 window.oaFetchLeaderboard = () => window.onlineRequest('getPlayers');
 window.oaFetchPlayerIsland = uid => window.onlineRequest('getIsland', { targetUid: uid });
+window.oaSearchPlayers = query => window.onlineRequest('searchPlayers', { query: String(query).slice(0, 20) });
 window.oaFetchTribe = async () => {
   const tribe = await window.onlineRequest('getTribe');
   if (!tribe) { window._tribeData = null; if (window.STATE) window.STATE.tribeId = null; return null; }
