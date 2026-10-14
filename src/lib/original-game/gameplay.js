@@ -7866,6 +7866,44 @@ async function doPromoteToLeader(uid) {
   }
 }
 
+function confirmPromoteModerator(uid) {
+  const name = tribeMemberName(uid);
+  document.getElementById('sbcTitle').textContent = `هل تريد ترقية ${name} إلى مشرف؟ سيتمكن من قبول طلبات الانضمام وطرد الأعضاء`;
+  document.getElementById('sbcBtns').innerHTML = `
+    <div style="margin:0 10px 10px;">
+      <div onclick="doModeratorRole('${uid}', true)" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">نعم</div>
+      <div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none'" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;">لا</div>
+    </div>`;
+  document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
+}
+
+function confirmDemoteModerator(uid) {
+  const name = tribeMemberName(uid);
+  document.getElementById('sbcTitle').textContent = `هل تريد تنزيل ${name} من المشرفية؟`;
+  document.getElementById('sbcBtns').innerHTML = `
+    <div style="margin:0 10px 10px;">
+      <div onclick="doModeratorRole('${uid}', false)" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">نعم</div>
+      <div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none'" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;">لا</div>
+    </div>`;
+  document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
+}
+
+async function doModeratorRole(uid, promote) {
+  document.getElementById('shipBuyConfirmOverlay').style.display = 'none';
+  showFullLoadingOverlay();
+  try {
+    if (promote) await oaPromoteModerator(uid); else await oaDemoteModerator(uid);
+    await oaFetchTribe();
+    hideFullLoadingOverlay();
+    openTribeTab('members');
+    showSbcMessage(promote ? 'تمت الترقية إلى مشرف ✅' : 'تم التنزيل من المشرفية');
+  } catch (err) {
+    hideFullLoadingOverlay();
+    console.error('moderator role failed:', err);
+    showSbcMessage(err.message || 'تعذر تنفيذ العملية ❌');
+  }
+}
+
 function confirmKickMember(uid) {
   const name = tribeMemberName(uid);
   document.getElementById('sbcTitle').textContent = `هل تريد طرد ${name} من القبيلة؟`;
