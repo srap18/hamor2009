@@ -486,6 +486,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         }
       }
     }
+    if (data.action === 'load') console.log('[load] tx start', Date.now());
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,
       p_payload: payload, p_request: data.requestId,
