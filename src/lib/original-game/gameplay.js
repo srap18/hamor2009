@@ -13918,7 +13918,8 @@ function alClaim() {
 var GAME_MUSIC_SRC = 'https://oceanage2-b0350.web.app/assets/19027765816edb6f.mp3'; // Replaced with the imported, hosted original track.
 var GameMusic = (function () {
   var KEY = 'oaMusicOn', audio = null, on = true, allowed = false, held = false; // v111: silent until the ocean opens
-  try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+  if (typeof window.HAMOUR_MUSIC_ON === 'boolean') on = window.HAMOUR_MUSIC_ON;
+  else try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
   function ensure() {
     if (audio || !GAME_MUSIC_SRC) return audio;
     audio = new Audio(GAME_MUSIC_SRC); audio.loop = true; audio.volume = 0.45;
@@ -13950,7 +13951,7 @@ var GameMusic = (function () {
   });
   return {
     isOn: function () { return on; },
-    toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} apply(); },
+    toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {} parent.postMessage({ type: 'hamour:music-preference', on: on }, '*'); apply(); },
     refresh: apply,
     hold: function (h) { held = !!h; apply(); },
     // Called once the main ocean screen is shown after loading.
