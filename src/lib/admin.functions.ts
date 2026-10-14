@@ -7,7 +7,7 @@ const permissionKeys = ['players','rewards','sanctions','events','logs'] as cons
 const currency = z.enum(['coins','balance','topaz','ruby','emerald']);
 const reward = z.object({ type: z.enum(['currency','bg']), key: z.string().min(1).max(50), amount: z.number().int().min(1).max(1000000) }).strict();
 const reason = z.string().trim().min(3).max(200);
-const request = z.object({ action:z.enum(['grant','sanction','chat:mute','chat:unmute','staff:save','staff:remove','event:create','event:toggle','ban:apply','ban:lift','device:ban','device:unban','ip:unban']), playerId:z.string().uuid().optional(), email:z.string().trim().email().max(254).optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
+const request = z.object({ action:z.enum(['grant','sanction','chat:mute','chat:unmute','staff:save','staff:remove','event:create','event:toggle','ban:apply','ban:lift','device:ban','device:unban','ip:unban','player:rename','player:email']), playerId:z.string().uuid().optional(), email:z.string().trim().email().max(254).optional(), requestId:z.string().uuid(), payload:z.record(z.unknown()) }).strict();
 const schemas: Record<string,z.ZodTypeAny> = {
   grant:z.object({type:z.enum(['currency','crew','weapon','toolbox','bg']),key:z.string().min(1).max(50),amount:z.number().int().min(0).max(1000000000),mode:z.enum(['add','set']),reason}).strict().refine(v => v.type!=='currency'||currency.safeParse(v.key).success),
   sanction:z.object({kind:z.enum(['warning','ban','unban']),reason}).strict(),
@@ -22,7 +22,12 @@ const schemas: Record<string,z.ZodTypeAny> = {
   'device:ban':z.object({device:z.string().min(32).max(128),reason}).strict(),
   'device:unban':z.object({device:z.string().min(32).max(128),reason}).strict(),
   'ip:unban':z.object({ip:z.string().min(1).max(64),reason}).strict(),
+  'player:rename':z.object({name:z.string().trim().min(2).max(20),reason}).strict(),
+  'player:email':z.object({email:z.string().trim().toLowerCase().email().max(254),reason}).strict(),
 };
+// Removes every chat message (global, tribe, private) sent by a muted or banned player.
+async function purgeChat(admin:any,player:string){ const {error}=await admin.from('game_chat_messages').delete().eq('sender_id',player); if(error) throw new Error('تم الإجراء لكن تعذر حذف رسائل اللاعب؛ أعد المحاولة'); }
+async function audit(admin:any,actor:string,player:string,action:string,requestId:string,details:Record<string,unknown>){ await admin.from('game_audit').insert({actor_id:actor,player_id:player,action,request_id:requestId,details,result:{ok:true}}); }
 export const panelOverview = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
   const [owner,staff] = await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'}),context.supabase.from('admin_staff').select('role,permissions').eq('user_id',context.userId).maybeSingle()]);
   if(owner.error || staff.error || (!owner.data && !staff.data)) throw new Error('غير مصرح لك بدخول لوحة الإدارة');
@@ -53,16 +58,32 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
 export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
   const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
   const parsed=schema.safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الحقول والسبب والقيم المطلوبة');
-  if((['grant','sanction','chat:mute','chat:unmute'].includes(data.action)||/^(ban|device|ip):/.test(data.action))&&!data.playerId) throw new Error('اختر اللاعب أولًا');
+  if((['grant','sanction','chat:mute','chat:unmute','player:rename','player:email'].includes(data.action)||/^(ban|device|ip):/.test(data.action))&&!data.playerId) throw new Error('اختر اللاعب أولًا');
   if(data.action.startsWith('staff:')&&!data.email) throw new Error('أدخل البريد الإلكتروني أولًا');
   const permission=data.action.startsWith('staff:')?'staff':data.action.startsWith('event:')?'events':data.action==='grant'?'rewards':'sanctions';
   const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:permission});
   if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
   let target=data.playerId??context.userId;
+  if(data.action==='player:rename'){
+    const p=parsed.data as {name:string;reason:string};
+    const {error}=await supabaseAdmin.from('profiles').update({display_name:p.name}).eq('id',target);
+    if(error) throw new Error('الاسم غير مسموح أو مستخدم: من 2 إلى 20 حرفًا بدون رموز');
+    const {data:saved}=await supabaseAdmin.from('profiles').select('display_name').eq('id',target).single();
+    await audit(supabaseAdmin,context.userId,target,'admin:rename',data.requestId,{name:saved?.display_name,reason:p.reason});
+    return {ok:true,name:saved?.display_name};
+  }
+  if(data.action==='player:email'){
+    const p=parsed.data as {email:string;reason:string};
+    const {error}=await supabaseAdmin.auth.admin.updateUserById(target,{email:p.email,email_confirm:true});
+    if(error) throw new Error(/already|exists|registered/i.test(error.message)?'هذا البريد مستخدم في حساب آخر':'تعذر تغيير البريد');
+    await audit(supabaseAdmin,context.userId,target,'admin:email',data.requestId,{reason:p.reason});
+    return {ok:true};
+  }
   if(data.action.startsWith('chat:')) {
     const {data:result,error}=await supabaseAdmin.rpc('moderate_game_chat',{p_actor:context.userId,p_player:target,p_mute:data.action==='chat:mute',p_hours:Number(parsed.data.hours),p_reason:String(parsed.data.reason),p_request:data.requestId});
     if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ إجراء الشات');
+    if(data.action==='chat:mute') await purgeChat(supabaseAdmin,target);
     return result;
   }
   if(/^(ban|device|ip):/.test(data.action)) {
