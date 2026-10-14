@@ -14,7 +14,7 @@
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Home/auth lead to protected play with client session hydration; public privacy renders independently for store review.
-- Cross-player ship actions lock both player rows in stable order and expose only projected island data; combat animations run only after server acceptance, preventing false attacks and double spending.
+- Cross-player actions lock both rows in stable order; project islands only and animate accepted combat to prevent false attacks/double spending.
 - Owner and visitor combat effects consume a bounded authenticated projection of committed attack audits, deduplicate by event ID, and cancel on ocean changes; visual playback never submits attacks or changes inventory.
 - Visitor attacker notices resolve names through the existing authenticated public island projection and use sequence-guarded replacement, so late profile responses cannot overwrite a newer attacker.
 - Stopped-theft penalties live in a service-only table and are enforced by authenticated server functions using server time, so reloads and device-clock changes cannot bypass them.
@@ -37,3 +37,5 @@
 - Bans live in service-only tables checked on load and sign-in; per-instance flood limits guard server functions.
 - Live wake-ups are data-free DB pings on unguessable per-player topics; the game re-fetches via authenticated calls with slower polling fallback, so reconnects can't duplicate or lose events.
 - Android app builds only in CI as an isolated Capacitor wrapper of the published site, keeping native deps out of the web bundle.
+
+- Read every ranking row in stable bounded batches, ranking fields only; no player cap.

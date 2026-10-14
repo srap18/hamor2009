@@ -441,23 +441,57 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const { data: games } = ids.length ? await supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false).in('user_id', ids) : { data: [] };
       const { data: memberships } = ids.length ? await supabaseAdmin.from('game_tribe_members').select('player_id,tribe_id').in('player_id', ids) : { data: [] };
       const tribeIds = [...new Set((memberships ?? []).map(m => m.tribe_id))];
-      const { data: tribeRows } = tribeIds.length ? await supabaseAdmin.from('game_tribes').select('id,name,logo').in('id', tribeIds) : { data: [] };
+      const tribeRows: { id: string; name: string; logo: string }[] = [];
+      for (let offset = 0; offset < tribeIds.length; offset += 200) {
+        const { data: tribeBatch, error: tribeError } = await supabaseAdmin.from('game_tribes').select('id,name,logo').in('id', tribeIds.slice(offset, offset + 200));
+        if (tribeError) throw new Error('تعذر تحميل اللاعبين');
+        tribeRows.push(...(tribeBatch ?? []));
+      }
       const tribeFor = (uid: string) => { const tid = memberships?.find(m => m.player_id === uid)?.tribe_id; const t = tid ? tribeRows?.find(r => r.id === tid) : null; return t ? { id: t.id, name: esc(t.name), logo: t.logo } : null; };
       return (rows ?? []).filter(r => !hiddenIds.has(r.id) && games?.some(g => g.user_id === r.id)).map(r => ({ id: r.id, num: r.player_number, name: esc(r.display_name), coins: Number(((games?.find(g => g.user_id === r.id)?.state ?? {}) as Record<string, Json>).totalEarned ?? 0), tribe: tribeFor(r.id), self: r.id === context.userId }));
     }
     if (data.action === 'getPlayers' || data.action === 'getIsland') {
       const query = supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false);
+      // Stable bounded ranking batches read earnings only, never full snapshots.
+      const rankingGames: { user_id: string; state: Json }[] = [];
+      if (data.action === 'getPlayers') {
+        const batchSize = 200;
+        for (let offset = 0; ; offset += batchSize) {
+          const { data: batch, error } = await supabaseAdmin.from('player_games')
+            .select('user_id,totalEarned:state->totalEarned').eq('banned', false)
+            .neq('user_id', context.userId).order('user_id').range(offset, offset + batchSize - 1);
+          if (error) throw new Error('تعذر تحميل اللاعبين');
+          for (const row of batch ?? []) {
+            if (!hiddenIds.has(row.user_id)) rankingGames.push({ user_id: row.user_id, state: { totalEarned: Number(row.totalEarned ?? 0) } });
+          }
+          if ((batch ?? []).length < batchSize) break;
+        }
+      }
       const { data: games, error: readError } = data.action === 'getIsland'
         ? await query.eq('user_id', String(payload.targetUid)).limit(1)
-        : await query.neq('user_id', context.userId).order('updated_at', { ascending: false }).limit(100);
+        : { data: rankingGames, error: null };
       if (readError) throw new Error('تعذر تحميل اللاعبين');
       const ids = (games ?? []).map(g => g.user_id).filter(id => !hiddenIds.has(id) || id === context.userId);
       if (!ids.length) return data.action === 'getIsland' ? null : [];
-      const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name,player_number').in('id', ids);
-      if (profileError) throw new Error('تعذر تحميل اللاعبين');
-      const { data: memberships } = data.action === 'getPlayers' ? await supabaseAdmin.from('game_tribe_members').select('player_id,tribe_id').in('player_id', ids) : { data: [] };
+      const profiles: { id: string; display_name: string; player_number: number }[] = [];
+      const memberships: { player_id: string; tribe_id: string }[] = [];
+      for (let offset = 0; offset < ids.length; offset += 200) {
+        const batchIds = ids.slice(offset, offset + 200);
+        const [{ data: profileBatch, error: profileError }, { data: memberBatch, error: memberError }] = await Promise.all([
+          supabaseAdmin.from('profiles').select('id,display_name,player_number').in('id', batchIds),
+          data.action === 'getPlayers' ? supabaseAdmin.from('game_tribe_members').select('player_id,tribe_id').in('player_id', batchIds) : Promise.resolve({ data: [], error: null }),
+        ]);
+        if (profileError || memberError) throw new Error('تعذر تحميل اللاعبين');
+        profiles.push(...(profileBatch ?? []));
+        memberships.push(...(memberBatch ?? []));
+      }
       const tribeIds = [...new Set((memberships ?? []).map(m => m.tribe_id))];
-      const { data: tribeRows } = tribeIds.length ? await supabaseAdmin.from('game_tribes').select('id,name,logo').in('id', tribeIds) : { data: [] };
+      const tribeRows: { id: string; name: string; logo: string }[] = [];
+      for (let offset = 0; offset < tribeIds.length; offset += 200) {
+        const { data: tribeBatch, error: tribeError } = await supabaseAdmin.from('game_tribes').select('id,name,logo').in('id', tribeIds.slice(offset, offset + 200));
+        if (tribeError) throw new Error('تعذر تحميل اللاعبين');
+        tribeRows.push(...(tribeBatch ?? []));
+      }
       const tribeFor = (uid: string) => { const tid = memberships?.find(m => m.player_id === uid)?.tribe_id; const t = tid ? tribeRows?.find(r => r.id === tid) : null; return t ? { id: t.id, name: escape(t.name), logo: t.logo } : null; };
       const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
       const project = (game: typeof games[number]) => {
