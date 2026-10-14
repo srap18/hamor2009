@@ -13652,12 +13652,15 @@ async function doSellShipServer(id) {
     const k = STATE.boats.findIndex(b => String(b.id) === String(id));
     if (k !== -1) STATE.boats.splice(k, 1);
     hideFullLoadingOverlay();
+    // The server credits the sale; show the amount it actually added.
+    const coinsBefore = Number(STATE.coins) || 0;
     if (typeof result.newCoins === 'number') STATE.coins = result.newCoins;
+    const soldFor = typeof result.price === 'number' ? result.price : Math.max(0, (Number(STATE.coins) || 0) - coinsBefore);
     updateCoinHud();
     renderBoats();
     updateHudSlots();
     if (_sellShipFromTribe) openTribeTab('private'); else openMarket();
-    _sbcOk(`✅ تم البيع مقابل ${(result.price || 0).toLocaleString('en-US')} ذهب`);
+    _sbcOk(`✅ تم البيع مقابل ${soldFor.toLocaleString('en-US')} ذهب`);
   } catch (err) {
     hideFullLoadingOverlay();
     console.error('sellBoat failed:', err);
