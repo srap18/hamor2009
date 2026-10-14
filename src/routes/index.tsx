@@ -8,7 +8,7 @@ const DESCRIPTION =
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "هامور شابك 361 — لعبة الصيد والسفن العربية أونلاين" },
+      { title: "هامور شابك 361 — الذكريات لا تموت… بل تُستعاد." },
       { name: "description", content: DESCRIPTION },
       {
         name: "keywords",
@@ -17,14 +17,14 @@ export const Route = createFileRoute("/")({
       },
       { name: "robots", content: "index, follow" },
       { name: "language", content: "Arabic" },
-      { property: "og:title", content: "هامور شابك 361 — لعبة الصيد والسفن العربية أونلاين" },
+      { property: "og:title", content: "هامور شابك 361 — الذكريات لا تموت… بل تُستعاد." },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { property: "og:url", content: SITE_URL },
       { property: "og:locale", content: "ar_SA" },
       { property: "og:site_name", content: "هامور شابك 361" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "هامور شابك 361 — لعبة الصيد والسفن العربية أونلاين" },
+      { name: "twitter:title", content: "هامور شابك 361 — الذكريات لا تموت… بل تُستعاد." },
       { name: "twitter:description", content: DESCRIPTION },
     ],
     links: [{ rel: "canonical", href: SITE_URL }],

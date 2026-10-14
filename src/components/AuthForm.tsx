@@ -76,7 +76,7 @@ export function AuthForm() {
   return <main dir="rtl" className="auth-stage auth-stage-ready text-foreground">
     <img src={loadingArt} alt="هامور شابك 361 — لعبة الصيد والسفن" width={1024} height={1536} fetchPriority="high" className="auth-stage-art" />
     <section className="auth-panel w-full max-w-sm space-y-4 px-5 py-5">
-      <div className="text-center"><h1 className="text-2xl font-bold text-primary">هامور شابك 361 — لعبة صيد السمك والسفن العربية</h1><p className="mt-1 text-sm text-muted-foreground">{mode === 'signup' ? 'أنشئ حسابك وابدأ مغامرتك' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'ابدأ مغامرتك'}</p></div>
+      <div className="text-center"><h1 className="auth-brand-title"><span className="auth-brand-name">هامور شابك 361</span><span className="sr-only"> — </span><span className="auth-brand-motto">الذكريات لا تموت…<br /> بل تُستعاد.</span></h1><p className="mt-3 text-sm text-muted-foreground">{mode === 'signup' ? 'أنشئ حسابك وابدأ مغامرتك' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'ابدأ مغامرتك'}</p></div>
       <form onSubmit={submit} className="space-y-4">
         {mode === 'signup' && <label htmlFor="auth-name" className="block space-y-2">اسم اللاعب<Input id="auth-name" required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>}
         <label htmlFor="auth-email" className="block space-y-2">البريد الإلكتروني<Input id="auth-email" dir="ltr" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>

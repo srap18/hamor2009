@@ -272,6 +272,10 @@
 .auth-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 300ms ease; }
 .auth-panel { position: relative; z-index: 2; margin: 0 16px max(3vh, env(safe-area-inset-bottom)); border: 1px solid var(--primary); border-radius: var(--radius-lg); background: color-mix(in oklch, var(--card) 91%, transparent); box-shadow: 0 18px 55px color-mix(in oklch, var(--background) 72%, transparent), inset 0 1px color-mix(in oklch, var(--primary) 24%, transparent); backdrop-filter: blur(10px); }
 .auth-divider { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: 12px; }
+.auth-brand-title { margin: 0; letter-spacing: 0; font-family: var(--font-body); }
+.auth-brand-name { display: block; color: var(--gold); font-size: 30px; font-weight: 900; line-height: 1.5; text-shadow: 0 2px 12px color-mix(in oklch, var(--gold) 22%, transparent); }
+.auth-brand-motto { display: block; margin-top: 8px; color: var(--foreground); font-size: 21px; font-weight: 700; line-height: 1.65; text-wrap: balance; }
+.auth-brand-title::after { content: ""; display: block; width: 64px; height: 2px; margin: 14px auto 0; background: var(--gold); }
 .auth-divider::before,.auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--border); }
 .auth-install-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in oklch, var(--background) 78%, transparent); }
 .auth-install-dialog { position: relative; width: min(100%, 360px); border: 1px solid var(--primary); border-radius: var(--radius-lg); padding: 24px; background: var(--card); box-shadow: 0 24px 70px color-mix(in oklch, var(--background) 80%, transparent); }
