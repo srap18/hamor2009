@@ -78,6 +78,11 @@ window.oaFetchFishInventory = async () => false;
 window.oaFetchPlayerIsland = async () => null;
 window.oaDockTruth = async () => null;
 window.oaApplyServerFishInv = () => {};
+window.oaFetchTribeById = async id => { try { return await window.onlineRequest('getTribeById', { tribeId: String(id) }); } catch (e) { return null; } };
+window.oaSendJoinRequest = tribeId => window.onlineRequest('sendJoinRequest', { tribeId: String(tribeId) });
+window.oaFetchJoinRequests = async () => { try { return await window.onlineRequest('getJoinRequests'); } catch (e) { return []; } };
+window.oaAcceptJoinRequest = uid => window.onlineRequest('acceptJoinRequest', { uid: String(uid) });
+window.oaDeclineJoinRequest = (tid, uid) => window.onlineRequest('declineJoinRequest', { uid: String(uid) });
 window.oaFetchLeaderboard = () => window.onlineRequest('getPlayers');
 window.oaFetchPlayerIsland = uid => window.onlineRequest('getIsland', { targetUid: uid });
 window.oaFetchTribe = async () => {

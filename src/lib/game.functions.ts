@@ -169,8 +169,9 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     const tids = (tribes ?? []).map(t => t.id);
     const { data: members } = tids.length ? await supabaseAdmin.from('game_tribe_members').select('tribe_id,player_id,donations').in('tribe_id', tids) : { data: [] };
     const names = await nameMap([...new Set((members ?? []).map(m => m.player_id))]);
-    return (tribes ?? []).map(t => ({ id: t.id, name: cleanText(t.name), logo: t.logo, level: t.level, donation: Number(t.donation), statement: cleanText(t.statement ?? ''),
-      mockMembers: (members ?? []).filter(m => m.tribe_id === t.id).map(m => ({ uid: m.player_id, name: names.get(m.player_id) ?? 'لاعب', donations: Number(m.donations), isSheikh: m.player_id === t.leader_id })) })).slice(0, action === 'getTribeById' ? 1 : 50).reduce((acc: unknown, t, _i, arr) => action === 'getTribeById' ? (arr[0] ?? null) : arr, null);
+    const projected = (tribes ?? []).map(t => ({ id: t.id, name: cleanText(t.name), logo: t.logo, level: t.level, donation: Number(t.donation), statement: cleanText(t.statement ?? ''),
+      mockMembers: (members ?? []).filter(m => m.tribe_id === t.id).map(m => ({ uid: m.player_id, name: names.get(m.player_id) ?? 'لاعب', donations: Number(m.donations), isSheikh: m.player_id === t.leader_id })) }));
+    return action === 'getTribeById' ? (projected[0] ?? null) : projected;
   }
   if (action === 'getFriends' || action === 'getFriendRequests') {
     const { data } = action === 'getFriends' ? await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'accepted').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(200) : await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'pending').eq('addressee_id', userId).limit(100);
