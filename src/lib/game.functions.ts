@@ -249,6 +249,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
     const schema = payloadSchemas[data.action] ?? extraSchemas[data.action];
     if (!schema) throw new Error('هذه الخدمة غير مفعلة أونلاين بعد');
     const payload = schema.parse(data.payload);
+    { const { allowRequest } = await import('@/lib/request-ip.server'); if (!allowRequest(context.userId)) throw new Error('طلبات كثيرة جدًا؛ انتظر لحظات ثم حاول مجددًا'); }
     if (extraSchemas[data.action]) return handleExtra(data.action, payload as Record<string, unknown>, data.requestId, context.userId);
     const playerId = data.playerId ?? context.userId;
     if (data.action.startsWith('admin:') || playerId !== context.userId) {
