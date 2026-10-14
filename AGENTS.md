@@ -9,8 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Isolate imported game layouts in a sandboxed compatibility document; never expose former auth, payment or network services.
-- Build the compatibility document from sanitized checked-in source and artwork asset pointers.
+- Isolate imported game layouts in a sandboxed compatibility document built from sanitized checked-in source and asset pointers; never expose former auth, payment or network services.
 - Keep the game iframe opaque with scripts only, talking via source-checked messages without session tokens; its CSP allows media only for the hosted music asset and blocks network calls, since imported scripts are not an auth boundary.
 - Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
@@ -26,14 +25,14 @@
 - Validate weapon package quantities and prices in the authoritative purchase transaction; displayed package prices are never trusted as payment inputs.
 - Owner privileges remain in user_roles; delegated staff roles and explicit permission scopes live in admin_staff and are checked both by authenticated server functions and service-only audited transactions, never by role names or browser flags.
 - Administration grants, sanctions, staff assignments and event creation run through one audited database transaction; event claims lock the event and player rows and enforce one claim per player. Gem grants use the original nested gems inventory.
-- Keep the administration overview derived from real authorized data and its navigation scoped to existing permissions; reference-project presentation must not introduce synthetic counts or disconnected controls.
+- Keep the administration overview derived from real authorized data with navigation scoped to existing permissions; no synthetic counts or disconnected controls.
 - Record daily gameplay activity in a dedicated server-owned timestamp on successful loads, throttled to five minutes; administrative economy changes must not count as player activity.
 - Resolve staff assignments by verified account email only after checking owner permission, then use the audited transaction; expose staff emails only to staff-management-authorized callers.
 - Keep home-screen icons derived from the approved game cover as Lovable asset pointers, linked through shared Apple metadata and a public web manifest so all entry pages support saved shortcuts.
 - Enforce chat mute, duplicate normalization and send limits in a row-locked service-only transaction and insert trigger across global, tribe and private channels; authorize audited mute actions with sanctions permission.
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
-- Temporary duration labels read existing expiry timestamps only in usage/detail surfaces; never add ocean overlays or change authoritative item lifetime/economy logic.
+- Temporary duration labels read existing expiry timestamps only in usage/detail surfaces, never ocean overlays.
 - Each used background type keeps one server-issued timer that runs while switched away; another copy of that type adds seven days; countdowns use server time.
 - Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, marked once per trip and credited on top of fish, so clients cannot reroll, double-claim, or lose fish.
-
 - Keep SEO in public leaf heads with truthful schema; never add hidden keyword content or other-game brand aliases.
+- Bans live in service-only ban tables checked on every game load and sign-in preflight; per-player in-memory flood limits guard server functions, because the database is the shared bottleneck.
