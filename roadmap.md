@@ -1,5 +1,8 @@
 # Original fishing game import
 
+## Chat English masking
+- [ ] Mask English letters in global, tribe and private chat without altering Arabic, account data or economy; verify server and display behavior without publishing.
+
 ## Complete player ranking
 - [x] Remove the fixed 100-player server cap using stable bounded ranking-only batches; preserve staff exclusions and appearance.
 - [x] Authenticated phone-size Chromium traversed all 107 pages: ranks 101–105 appeared, final rank 531 displayed with Next disabled, Previous returned 526–530. No runtime errors; build OK. No player-data changes or publishing.
