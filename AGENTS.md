@@ -29,7 +29,7 @@
 - Record daily gameplay activity in a dedicated server-owned timestamp on successful loads, throttled to five minutes; administrative economy changes must not count as player activity.
 - Resolve staff assignments by verified account email only after checking owner permission, then use the audited transaction; expose staff emails only to staff-management-authorized callers.
 - Keep home-screen icons derived from the approved game cover as Lovable asset pointers, linked through shared Apple metadata and a public web manifest so all entry pages support saved shortcuts.
-- Enforce chat mute, duplicate normalization and send limits in a row-locked service-only transaction and insert trigger across global, tribe and private channels; authorize audited mute actions with sanctions permission.
+- Enforce all-channel chat mutes, deduplication, limits and language masking in the locked service-only insert guard; mirror masking for message bodies only; audit moderation with sanctions permission.
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
 - Duration labels read server expiry timestamps in usage/detail views only; each background type has one server timer that keeps running when switched, extra copies add seven days.
 - Royal-ship gem trips are decided once per trip by a keyed hash in the finish transaction and credited on top of fish, preventing rerolls and double claims.

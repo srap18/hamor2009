@@ -4094,6 +4094,8 @@ var SP = {
 };
 
 function spEl(id) { return document.getElementById(id); }
+// Mirror the shared server guard for message bodies, not player names.
+function maskChatEnglish(text) { return String(text == null ? '' : text).replace(/[A-Za-z]/g, '*'); }
 function spMk(tag, cls, text) {
   var e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -4512,7 +4514,7 @@ function spRenderMsgs(forceBottom) {
         if (dk !== lastDay) { lastDay = dk; box.appendChild(spMk('div', 'sp-day', spDayLabel(m.ts))); }
       }
       var b = spMk('div', 'sp-b ' + (m.from === 'me' ? 'me' : 'them') + (m.pending ? ' pend' : '') + (m.failed ? ' fail' : ''));
-      b.appendChild(document.createTextNode(m.text));
+      b.appendChild(document.createTextNode(maskChatEnglish(m.text)));
       b.appendChild(spMk('span', 'sp-t', m.failed ? 'لم تُرسل — اضغط لإعادة المحاولة' : spTime(m.ts)));
       if (m.failed) b.onclick = function () { spRetry(id, m.p); };
       box.appendChild(b);
@@ -4543,7 +4545,7 @@ function spInputChanged() {
 
 function spSend() {
   var inp = spEl('spInput'), id = SP.chatId; if (!inp || !id) return;
-  var text = inp.value.trim(); if (!text) return;
+  var text = maskChatEnglish(inp.value.trim()); if (!text) return;
   inp.value = ''; spInputChanged();
   var p = { key: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), text: text, ts: Date.now(), known: {} };
   (SP.msgs[id] || []).forEach(function (m) { p.known[m.id] = 1; });
@@ -4669,7 +4671,7 @@ function spGRow(m, me) {
   meta.appendChild(nm);
   meta.appendChild(spMk('span', 'sp-gtime', m.failed ? 'لم تُرسل — اضغط لإعادة المحاولة' : spTime(m.ts)));
   col.appendChild(meta);
-  col.appendChild(spMk('div', 'sp-gbub', m.text));
+  col.appendChild(spMk('div', 'sp-gbub', maskChatEnglish(m.text)));
   row.appendChild(col);
   if (!mine && !m.pending && !m.failed && m.uid) { row.className += ' tap'; row.onclick = function () { spOpenPlayerMenu(m); }; }
   if (m.failed) row.onclick = function () { spGRetry(m.p); };
@@ -4721,7 +4723,7 @@ function spGInputChanged() {
 }
 function spGSend() {
   var inp = spEl('spGInput'); if (!inp) return;
-  var text = inp.value.replace(/\s+/g, ' ').trim(); if (!text) return;
+  var text = maskChatEnglish(inp.value.replace(/\s+/g, ' ').trim()); if (!text) return;
   var now = Date.now();
   if (now - SP.g.lastSend < 2500) { spToast('انتظر قليلاً قبل إرسال رسالة أخرى'); return; }
   SP.g.lastSend = now;
@@ -4811,7 +4813,7 @@ function spTickerSet(m) {
   var nm = spMk('span', 'sp-tk-name', (m.name || 'لاعب') + ':');
   nm.style.color = spNameColor(m.uid);
   el.appendChild(nm);
-  el.appendChild(spMk('span', 'sp-tk-text', m.text));
+  el.appendChild(spMk('span', 'sp-tk-text', maskChatEnglish(m.text)));
   el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
 }
 function spTickerPlay() {
@@ -7604,7 +7606,7 @@ function renderTribeMessageTab() {
   const listHtml = messages.map((m, i) => `
     <div class="${i === 0 && td._justSent ? 'tribe-msg-new' : ''}" style="padding:10px 14px;border-bottom:1px solid #3a2010;text-align:right;">
       <div style="color:#f0c060;font-size:13px;margin-bottom:4px;">${oaEsc(m.sender)}</div>
-      <div style="color:#fff;font-size:16px;word-break:break-word;overflow-wrap:anywhere;">${oaEsc(m.text)}</div>
+      <div style="color:#fff;font-size:16px;word-break:break-word;overflow-wrap:anywhere;">${oaEsc(maskChatEnglish(m.text))}</div>
     </div>`).join('') || `<div style="padding:60px 20px;text-align:center;color:#f0c060;font-size:15px;">لا توجد رسائل بعد</div>`;
   td._justSent = false;
   body.innerHTML = `
