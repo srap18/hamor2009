@@ -37,6 +37,21 @@ window.addEventListener('message', event => {
     request.resolve(r);
   }
 });
+// Live wake-ups from the app: only hints to re-fetch; polling remains the fallback.
+window.HAMOUR_LIVE = false;
+window.addEventListener('message', event => {
+  if (event.source !== parent) return;
+  if (event.data?.type === 'hamour:live') { window.HAMOUR_LIVE = !!event.data.live; return; }
+  if (event.data?.type !== 'hamour:signal') return;
+  const k = Array.isArray(event.data.kinds) ? event.data.kinds.map(String) : [];
+  const all = k.includes('reconnect') || k.includes('any');
+  const has = (...names) => all || names.some(n => k.includes(n));
+  try {
+    if (has('startSteal', 'finishSteal', 'stopSteal', 'stealPenalty') && typeof window.oaOnStealAlert === 'function') window.oaOnStealAlert();
+    if (has('friend', 'dm') && typeof window.spLiveWake === 'function') window.spLiveWake(has('dm'));
+    if (typeof window.oaLiveRefresh === 'function') window.oaLiveRefresh();
+  } catch (e) { console.warn('live signal', e); }
+});
 window.oaCallFunction = async (name, region, payload = {}) => {
   let result;
   try { result = await window.onlineRequest(name, payload); }

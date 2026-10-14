@@ -68,10 +68,22 @@ window.confirmRenameShip = async () => {
   catch (e) { showSbcMessage(e.message); }
 };
 // Pull incoming damage without trusting any local snapshot or former service.
-let refreshingOnline = false;
-setInterval(async () => {
+let refreshingOnline = false, lastOnlineRefresh = 0;
+// With a live connection the full reload drops from every 15s to every 60s.
+setInterval(() => { if (!window.HAMOUR_LIVE || Date.now() - lastOnlineRefresh > 60000) onlineRefresh(); }, 15000);
+let liveRefreshTimer = null;
+window.oaLiveRefresh = () => {
+  clearTimeout(liveRefreshTimer);
+  liveRefreshTimer = setTimeout(() => {
+    onlineRefresh();
+    if (typeof oaCheckNewNotifications === 'function') oaCheckNewNotifications();
+    if (typeof oaCheckNewEnemy === 'function') oaCheckNewEnemy();
+  }, 300);
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) onlineRefresh(); });
+async function onlineRefresh() {
   if (document.hidden || !STATE._serverLoaded || refreshingOnline || pendingOnline.size || window._onlineAttackBusy || document.getElementById('monsterScreen').classList.contains('visible')) return;
-  refreshingOnline = true;
+  refreshingOnline = true; lastOnlineRefresh = Date.now();
   try {
     const r = await window.onlineRequest('load'); applyOnlineState(r.state, 'refresh');
     if (STATE._visitingIsReal) {
@@ -86,7 +98,7 @@ setInterval(async () => {
     } else renderBoats();
   } catch (e) { /* The next refresh retries; mutations still fail closed. */ }
   finally { refreshingOnline = false; }
-}, 15000);
+}
 window.onlineRequest('load').then(result => {
   if (result.uid) window.oaAuth.uid = result.uid;
   if (result.playerNumber) window.oaAuth.playerNumber = String(result.playerNumber);
