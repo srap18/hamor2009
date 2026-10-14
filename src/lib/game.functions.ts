@@ -507,8 +507,15 @@ export const gameOperation = createServerFn({ method: 'POST' })
         .eq('player_id', context.userId)
         .maybeSingle();
       const penaltyUntil = stealPenalty ? new Date(stealPenalty.penalty_until).getTime() : 0;
-      const state = result.state && typeof result.state === 'object' && !Array.isArray(result.state)
-        ? { ...result.state, profilePic: profile?.avatar_url || null, username: profile?.display_name || 'اللاعب', stealPenalty: penaltyUntil > Date.now() ? { boatId: stealPenalty?.boat_id, until: penaltyUntil } : null }
+      let baseState = result.state as Record<string, Json> | undefined;
+      // Task facts stored outside the snapshot, only while the steal task is still unclaimed.
+      if (baseState && typeof baseState === 'object' && !Array.isArray(baseState) && !(baseState.claimedTasks as Record<string, Json> | undefined)?.stealFish) {
+        const { data: facts } = await supabaseAdmin.rpc('game_task_facts', { p_player: context.userId, s: {} as Json });
+        const f = facts as Record<string, Json> | null;
+        if (f) baseState = { ...baseState, successfulSteals: Math.max(Number(baseState.successfulSteals ?? 0), Number(f.successfulSteals ?? 0)) };
+      }
+      const state = baseState && typeof baseState === 'object' && !Array.isArray(baseState)
+        ? { ...baseState, profilePic: profile?.avatar_url || null, username: profile?.display_name || 'اللاعب', stealPenalty: penaltyUntil > Date.now() ? { boatId: stealPenalty?.boat_id, until: penaltyUntil } : null }
         : result.state;
       return { ...result, state, uid: context.userId, playerNumber: profile?.player_number ?? null, admin: Boolean(result.admin || staff), serverNow: Date.now() };
     }
