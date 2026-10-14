@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { gameOperation } from '@/lib/game.functions';
+import { getDeviceId } from '@/lib/device-fingerprint';
 import originalInterface from '@/lib/original-game/interface.html?raw';
 import originalGameplay from '@/lib/original-game/gameplay.js?raw';
 import onlineAdapter from '@/lib/original-game/online.js?raw';
@@ -101,7 +102,8 @@ export function OriginalFishGame() {
           if (action === 'competitions') { const r = await competitions(); respond({ result: r.competitions.filter(c => !c.settled_at || Date.now() - new Date(c.ends_at).getTime() < 7 * 86400000).map(c => ({ title: c.title, description: c.description, metric: c.metric, fishKey: c.fish_key, winners: c.winners, reward: c.reward, startsAt: c.starts_at, endsAt: c.ends_at, settled: Boolean(c.settled_at), mine: c.mine, myScore: c.myScore, board: c.board.slice(0, 20).map(b => ({ name: b.display_name, score: b.score })) })) }); return; }
           // The sandbox cannot select another user or send admin operations.
           if (action.startsWith('admin:')) throw new Error('غير مصرح');
-          const result = await operation({ data: { action, payload, requestId: crypto.randomUUID() } });
+          const device = action === 'load' ? await getDeviceId() : undefined;
+          const result = await operation({ data: { action, payload, requestId: crypto.randomUUID(), ...(device ? { device } : {}) } });
           if(action==='load'&&result&&typeof result==='object'&&!Array.isArray(result)&&'admin' in result)setAdmin(Boolean(result.admin));
           respond({ result });
         } catch (error) { respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' }); }
