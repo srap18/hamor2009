@@ -9891,7 +9891,7 @@ function addSardines(amount) {
 
 function buildPriceChart(history, minP, maxP) {
   // history is the full fixed 24-hour cycle (index 0 = hour 0 ... index 23 = hour 23).
-  const nowHour = new Date().getHours();
+  const nowHour = getPriceHour();
   const traderMode = isFishTraderActive();
   const data = [];
   const xLabels = [];
@@ -11100,7 +11100,7 @@ function renderWarehouse() {
   const hasAny = fishKeys.some(k => STATE[k] > 0);
 
   let rowsHTML = '';
-  const nowHour = new Date().getHours();
+  const nowHour = getPriceHour();
   const prevHour = (nowHour - 1 + 24) % 24;
   fishKeys.forEach(key => {
     const amt = STATE[key] || 0;
@@ -11258,7 +11258,7 @@ async function doGemExchange(key) {
 function openFishMarket() {
   const body = document.getElementById('fishMarketBody');
   const fishKeys = ['sardines','shrimp','sturgeon','oyster','salmon','hamour','deepmonster','seahorse','chinesewhale','cod','sawfish','wildfish','longnose','predatoreel','seaSnake','carp','shark','squid','tuna','silver','shour','lobster','crab','japaneseSpiderCrab','piranha','flowerhorn','mosesSole','marlin','killerWhale','dolphin','abalone','seahorseRare','octopus','seaUrchin','humpbackWhale','dugong','dragonFish','mackerel','mexicanFish','arowana','krill','molamola','leapingTuna','starfish','jellyfish','flatfish','seaDevil','kingfish','giantMackerel'];
-  const nowHour = new Date().getHours();
+  const nowHour = getPriceHour();
   const prevHour = (nowHour - 1 + 24) % 24;
 
   const sortedKeys = [...fishKeys].sort((a, b) => {
@@ -11331,7 +11331,7 @@ function renderFishDetail(key) {
   const minP = STATE[key + 'PriceMin'], maxP = STATE[key + 'PriceMax'];
   const nextBid = hasDynamicPricing ? getMinutesToNextHour() : null;
 
-  const nowHour = new Date().getHours();
+  const nowHour = getPriceHour();
   const prevHour = (nowHour - 1 + 24) % 24;
   const trend = (hasDynamicPricing && history)
     ? (history[nowHour] > history[prevHour] ? `<img alt="" src="${ARROW_UP_IMG}" style="width:14px;height:auto;vertical-align:middle;position:relative;top:-2px;">`
