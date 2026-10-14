@@ -386,6 +386,13 @@
       "when": 1791949878473,
       "tag": "0054_attack_eligible_by_market_rank",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1791971325014,
+      "tag": "0055_server_fish_freshness",
+      "breakpoints": true
     }
   ]
 }
