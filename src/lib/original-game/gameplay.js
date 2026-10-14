@@ -4169,6 +4169,15 @@ async function spBgPoll() {
   spUpdateMainBadge();
 }
 setInterval(spBgPoll, 60000);
+// Live wake-up for friend requests and direct messages.
+var _spLiveT = null;
+window.spLiveWake = function (dm) {
+  clearTimeout(_spLiveT);
+  _spLiveT = setTimeout(function () {
+    if (SP.shown) { spLoad(true).catch(function () {}); if (dm && SP.chatId) spRefreshChat(SP.chatId); }
+    else spBgPoll();
+  }, 250);
+};
 setTimeout(spBgPoll, 8000);
 
 // ── time helpers ──
@@ -4455,7 +4464,7 @@ function spPoll(immediate) {
   var run = async function () {
     if (SP.chatId !== id || !SP.shown) return;
     if (!document.hidden) await spRefreshChat(id);
-    if (SP.chatId === id && SP.shown) SP.pollT = setTimeout(run, 3000);
+    if (SP.chatId === id && SP.shown) SP.pollT = setTimeout(run, window.HAMOUR_LIVE ? 15000 : 3000);
   };
   if (immediate) run(); else SP.pollT = setTimeout(run, 3000);
 }
@@ -14143,7 +14152,7 @@ let _incomingPollBusy = false;
 async function pollIncomingSteals() {
   if (_incomingPollBusy || document.hidden) return;
   if (!STATE._serverLoaded || !window.oaAuth || !window.oaAuth.uid) return;
-  _incomingPollBusy = true;
+  _incomingPollBusy = true; _lastIncomingPoll = Date.now();
   try {
     const res = await oaCallFunction('getIncomingSteals', 'europe-west1', {});
     applyIncomingSteals((res && res.steals) || []);
@@ -14281,7 +14290,9 @@ function incomingStealShown() {
 }
 // Keep checking while the game is open. Previously this stopped after the
 // first check, so a victim only saw a later theft after reopening the game.
-setInterval(pollIncomingSteals, 10000);
+let _lastIncomingPoll = 0;
+// Live pings wake this instantly; with a live connection the fallback check runs every 45s.
+setInterval(() => { if (!window.HAMOUR_LIVE || Date.now() - _lastIncomingPoll > 45000) pollIncomingSteals(); }, 10000);
 let _stealFirstCheckDone = false;
 setInterval(() => {
   if (_stealFirstCheckDone || !STATE._serverLoaded) return;
