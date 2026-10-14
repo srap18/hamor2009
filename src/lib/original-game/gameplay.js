@@ -7463,7 +7463,7 @@ function openTribeTab(tab) {
           <div style="color:#fff;font-size:17px;font-weight:bold;">${oaEsc(m.name)}</div>
           <div style="color:#f0c060;font-size:15px;margin-top:4px;">${m.donations || 0}</div>
         </div>
-        ${m.isSheikh ? `<img alt="" src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : ''}
+        ${m.isSheikh ? `<img alt="" src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : (m.role === 'moderator' ? `<span style="color:#4fa8ff;font-size:12px;font-weight:bold;flex-shrink:0;border:1px solid #4fa8ff;border-radius:6px;padding:2px 8px;">مشرف</span>` : '')}
         ${tribeAvatarHTML(m)}
       </div>`).join('') || `<div style="padding:60px 20px;text-align:center;color:#f0c060;font-size:15px;">لا يوجد أعضاء</div>`;
     loadMissingTribePics(members, () => window._tribeCurrentTab === 'members', () => openTribeTab('members'));
@@ -7820,10 +7820,18 @@ async function confirmLeaveTribe() {
 function openMemberActionMenu(uid, isMe) {
   const td = window._tribeData;
   const name = tribeMemberName(uid);
+  const member = (td && td.members || []).find(m => m.uid === uid) || {};
   const rows = [];
   rows.push(`<div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none';openIsland('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">عرض الصفحة</div>`);
   if (td && td.isLeader && !isMe) {
+    if (member.role === 'moderator') {
+      rows.push(`<div onclick="confirmDemoteModerator('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">تنزيل من مشرف</div>`);
+    } else if (!member.isSheikh) {
+      rows.push(`<div onclick="confirmPromoteModerator('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">ترقية إلى مشرف</div>`);
+    }
     rows.push(`<div onclick="confirmPromoteToLeader('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">ترقية إلى قائد</div>`);
+    rows.push(`<div onclick="confirmKickMember('${uid}')" style="background:transparent;border:1px solid #c0392b;color:#e05a4a;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">طرد العضو</div>`);
+  } else if (td && td.isModerator && !isMe && member.role === 'member') {
     rows.push(`<div onclick="confirmKickMember('${uid}')" style="background:transparent;border:1px solid #c0392b;color:#e05a4a;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">طرد العضو</div>`);
   }
   rows.push(`<div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none'" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;">إلغاء</div>`);
