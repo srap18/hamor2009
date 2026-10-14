@@ -714,6 +714,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          player_number: number
           preferences: Json
         }
         Insert: {
@@ -721,6 +722,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id: string
+          player_number?: number
           preferences?: Json
         }
         Update: {
@@ -728,6 +730,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          player_number?: number
           preferences?: Json
         }
         Relationships: []
@@ -871,6 +874,7 @@ export type Database = {
         Returns: Json
       }
       normalize_game_chat: { Args: { t: string }; Returns: string }
+      profile_name_key: { Args: { t: string }; Returns: string }
       redeem_game_code: {
         Args: { p_actor: string; p_code: string; p_request: string }
         Returns: Json

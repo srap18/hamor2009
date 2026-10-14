@@ -66,6 +66,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   triggerAttackSign: z.object({ targetUid: z.string().uuid(), message: z.string().max(200) }).strict(),
   renameBoat: z.object({ boatId, name: z.string().trim().min(1).max(40).regex(/^[^<>]*$/) }).strict(),
   getPlayers: z.object({}).strict(), getIsland: z.object({ targetUid: z.string().uuid() }).strict(),
+  searchPlayers: z.object({ query: z.string().trim().min(1).max(20) }).strict(),
   startSteal: z.object({ targetUid: z.string().uuid(), targetBoatId: boatId, myBoatId: boatId }).strict(),
   finishSteal: z.object({ myBoatId: boatId.optional(), cancel: z.boolean().optional() }).strict(), stopSteal: z.object({ thiefUid: z.string().uuid() }).strict(), getIncomingSteals: z.object({}).strict(),
   repairBoat: z.object({ boatId, itemKey: z.string().min(1).max(50) }).strict(),
@@ -153,6 +154,7 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     const name = String(payload.name).replace(/\s+/g, ' ').trim();
     if (name.length < 2 || name.length > 20 || /[<>"'`&\\{}]/.test(name) || /(ادار|إدار|مشرف|المالك|admin|owner)/i.test(name)) throw new Error('اسم غير مسموح؛ استخدم من 2 إلى 20 حرفاً بدون رموز');
     const { data: saved, error } = await supabaseAdmin.from('profiles').update({ display_name: name }).eq('id', userId).select('display_name').single();
+    if (error?.code === '23505') throw new Error('هذا الاسم مستخدم من لاعب آخر؛ اختر اسماً مختلفاً');
     if (error) throw new Error('تعذر حفظ الاسم');
     return { ok: true, name: saved.display_name };
   }
@@ -365,6 +367,18 @@ export const gameOperation = createServerFn({ method: 'POST' })
       return { steals: steals.map(s => ({ ...s, thiefName: cleanText(names?.find(n => n.id === s.thiefUid)?.display_name ?? 'لاعب') })) };
     }
     // Gameplay visibility is deliberately projected, never a player's entire snapshot.
+    if (data.action === 'searchPlayers') {
+      const q = String(payload.query).replace(/\s+/g, ' ').trim();
+      const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
+      const base = supabaseAdmin.from('profiles').select('id,display_name,player_number');
+      const { data: rows, error: searchError } = /^\d{1,12}$/.test(q)
+        ? await base.eq('player_number', Number(q)).limit(1)
+        : await base.ilike('display_name', `${q.replace(/[\\%_]/g, m => '\\' + m)}%`).order('display_name').limit(20);
+      if (searchError) throw new Error('تعذر البحث');
+      const ids = (rows ?? []).map(r => r.id);
+      const { data: games } = ids.length ? await supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false).in('user_id', ids) : { data: [] };
+      return (rows ?? []).filter(r => games?.some(g => g.user_id === r.id)).map(r => ({ id: r.id, num: r.player_number, name: esc(r.display_name), coins: Number(((games?.find(g => g.user_id === r.id)?.state ?? {}) as Record<string, Json>).totalEarned ?? 0), self: r.id === context.userId }));
+    }
     if (data.action === 'getPlayers' || data.action === 'getIsland') {
       const query = supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false);
       const { data: games, error: readError } = data.action === 'getIsland'
@@ -373,7 +387,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (readError) throw new Error('تعذر تحميل اللاعبين');
       const ids = (games ?? []).map(g => g.user_id);
       if (!ids.length) return data.action === 'getIsland' ? null : [];
-      const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids);
+      const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name,player_number').in('id', ids);
       if (profileError) throw new Error('تعذر تحميل اللاعبين');
       const { data: memberships } = data.action === 'getPlayers' ? await supabaseAdmin.from('game_tribe_members').select('player_id,tribe_id').in('player_id', ids) : { data: [] };
       const tribeIds = [...new Set((memberships ?? []).map(m => m.tribe_id))];
@@ -383,10 +397,11 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const project = (game: typeof games[number]) => {
         const state = game.state as Record<string, Json | undefined>;
         const name = escape(profiles?.find(p => p.id === game.user_id)?.display_name ?? 'اللاعب');
-        if (data.action === 'getPlayers') return { id: game.user_id, name, coins: Number(state.totalEarned ?? 0), profilePic: null, tribe: tribeFor(game.user_id) };
+        const num = profiles?.find(p => p.id === game.user_id)?.player_number ?? null;
+        if (data.action === 'getPlayers') return { id: game.user_id, num, name, coins: Number(state.totalEarned ?? 0), profilePic: null, tribe: tribeFor(game.user_id) };
         const fields = ['id', 'type', 'fishing', 'fishCount', 'upgradeLevel', 'customName', '_health', '_healthTs', 'hasMurshid', 'hasSailor', 'hasLucky', 'hasPolice', 'hasThief', 'murshidUntil', 'sailorUntil', 'luckyUntil', 'policeUntil', 'thiefUntil'];
         const boats = Array.isArray(state.boats) ? state.boats.filter((b): b is Record<string, Json | undefined> => Boolean(b) && typeof b === 'object' && !Array.isArray(b)).map(boat => Object.fromEntries(fields.filter(k => boat[k] !== undefined).map(k => [k, k === 'customName' ? escape(String(boat[k])) : boat[k]]))) : [];
-        return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
+        return { uid: game.user_id, num, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
       };
       return data.action === 'getIsland' ? project(games[0]) : games.map(project);
     }
@@ -446,7 +461,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const {error:activityError}=await supabaseAdmin.from('player_games').update({last_active_at:new Date().toISOString()}).eq('user_id',context.userId).or(`last_active_at.is.null,last_active_at.lt.${new Date(Date.now()-300000).toISOString()}`);
       if(activityError) throw new Error('تعذر تحديث نشاط اللاعب');
       const { data: staff } = await context.supabase.from('admin_staff').select('user_id').eq('user_id',context.userId).maybeSingle();
-      const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('avatar_url,display_name').eq('id', context.userId).single();
+      const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('avatar_url,display_name,player_number').eq('id', context.userId).single();
       if (profileError) throw new Error('تعذر تحميل الاسم والصورة؛ حاول مجدداً');
       const { data: stealPenalty } = await supabaseAdmin
         .from('game_steal_penalties')
@@ -457,7 +472,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const state = result.state && typeof result.state === 'object' && !Array.isArray(result.state)
         ? { ...result.state, profilePic: profile?.avatar_url || null, username: profile?.display_name || 'اللاعب', stealPenalty: penaltyUntil > Date.now() ? { boatId: stealPenalty?.boat_id, until: penaltyUntil } : null }
         : result.state;
-      return { ...result, state, uid: context.userId, admin: Boolean(result.admin || staff), serverNow: Date.now() };
+      return { ...result, state, uid: context.userId, playerNumber: profile?.player_number ?? null, admin: Boolean(result.admin || staff), serverNow: Date.now() };
     }
     if (monsterOpen && result && typeof result === 'object' && !Array.isArray(result)) return { ...result, schedule: monsterOpen, serverNow: Date.now() };
     // Server clock lets countdowns ignore changes to the player's device time.

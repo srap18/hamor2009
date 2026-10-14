@@ -89,6 +89,7 @@ setInterval(async () => {
 }, 15000);
 window.onlineRequest('load').then(result => {
   if (result.uid) window.oaAuth.uid = result.uid;
+  if (result.playerNumber) window.oaAuth.playerNumber = String(result.playerNumber);
   window.applyOnlineState(result.state, 'load');
   updateHudProfilePic(); if (typeof updateUsernamePlateText === 'function') updateUsernamePlateText(); showScreen('mainScreen');
   if (window.oaFetchTribe) window.oaFetchTribe().catch(() => {});
