@@ -1075,6 +1075,8 @@ var LUCKY_IMG = 'https://oceanage2-b0350.web.app/assets/a25c3d2611e28106.webp';
 var SAILOR_IMG = 'https://oceanage2-b0350.web.app/assets/170f6cd9e228984a.webp';
 var GUIDE_IMG = 'https://oceanage2-b0350.web.app/assets/92fa9636e6bc8ad2.webp';
 var THIEF_IMG = 'https://oceanage2-b0350.web.app/assets/d1d183e4401304af.webp';
+var ROBBER_IMG = window.HAMOUR_ROBBER_IMG || '';
+var SPY_IMG = window.HAMOUR_SPY_IMG || '';
 var POLICE_IMG = 'https://oceanage2-b0350.web.app/assets/5fee993592a76867.webp';
 
 var BG_DAY   = 'https://oceanage2-b0350.web.app/assets/70bd6673f2efb3c6.webp';
@@ -5170,6 +5172,8 @@ function placeStealingBoatNextToTarget(myBoat, targetBoat) {
 }
 
 const STEAL_MIN_GATE_MS = 4 * 60 * 1000; // 4 minutes minimum before any collection is allowed
+// Server-issued gate: the robber crew shortens it by 40%.
+function stealGateMs(b) { const g = Number(b && b._stealGateMs); return g >= 144000 && g <= STEAL_MIN_GATE_MS ? g : STEAL_MIN_GATE_MS; }
 
 function confirmStealWithShip(myBoatId, targetBoatId) {
   const myBoat = STATE.boats.find(b => String(b.id) === String(myBoatId));
@@ -5244,7 +5248,8 @@ async function startStealingReal(myBoat, targetBoat) {
     myBoat._stealFishType = result.fishType;
     myBoat._stealTargetId = targetBoat.id;
     myBoat._stealTargetBotId = STATE._visitingBotId;
-    myBoat._stealNaturalMs = STEAL_MIN_GATE_MS; // server gate is the only real timer now
+    myBoat._stealGateMs = Number(result.gateMs) || STEAL_MIN_GATE_MS;
+    myBoat._stealNaturalMs = stealGateMs(myBoat); // server gate is the only real timer now
 
     updateStealBarWidth(myBoat);
     updateHudSlots();
@@ -5278,9 +5283,9 @@ function startRealStealTimer(boat) {
   const tick = () => {
     if (!boat._stealing || !boat._stealReal) { clearInterval(boat._stealInterval); boat._stealInterval = null; return; }
     const real = realStealElapsed(boat);
-    boat._stealElapsedMs = Math.min(STEAL_MIN_GATE_MS, real);
+    boat._stealElapsedMs = Math.min(stealGateMs(boat), real);
     updateStealBarWidth(boat);
-    if (real >= STEAL_MIN_GATE_MS + 2000 && !boat._finishing && !(boat._stealRetryAt > Date.now())) {
+    if (real >= stealGateMs(boat) + 2000 && !boat._finishing && !(boat._stealRetryAt > Date.now())) {
       clearInterval(boat._stealInterval); boat._stealInterval = null;
       finishStealing(boat.id, true);
     }
@@ -5346,7 +5351,7 @@ function startStealing(myBoatId, targetBoatId) {
   myBoat._stealInterval = setInterval(() => {
     myBoat._stealElapsedMs += TICK_MS;
     updateStealBarWidth(myBoat);
-    const stopPoint = Math.max(myBoat._stealNaturalMs, STEAL_MIN_GATE_MS);
+    const stopPoint = Math.max(myBoat._stealNaturalMs, stealGateMs(myBoat));
     if (myBoat._stealElapsedMs >= stopPoint) {
       clearInterval(myBoat._stealInterval);
       myBoat._stealInterval = null;
@@ -5369,17 +5374,19 @@ function getStealCaughtAmount(boat) {
 
 function getStealProgressDisplayText(boat) {
   const elapsed = boat._stealElapsedMs || 0;
-  if (elapsed < STEAL_MIN_GATE_MS) {
-    return formatStealTime(STEAL_MIN_GATE_MS - elapsed);
+  let text = elapsed < stealGateMs(boat) ? formatStealTime(stealGateMs(boat) - elapsed) : '';
+  if (boat.hasSpy && Date.now() < (boat.spyUntil || 0) && boat._stealFishType) {
+    const info = (typeof FISH_INFO !== 'undefined' && FISH_INFO[boat._stealFishType]) || null;
+    text += (text ? ' — ' : '') + 'الجاسوس: ' + ((info && info.name) || (typeof fishLabel === 'function' ? fishLabel(boat._stealFishType) : boat._stealFishType));
   }
-  return '';
+  return text;
 }
 
 function updateStealBarWidth(boat) {
   // The bar's visual fill is paced over at least 4 minutes, even for ships
   // fast enough to have their full catch amount ready sooner — so the bar
   // never shows "full" before the 4-minute mark.
-  const barDurationMs = Math.max(boat._stealNaturalMs || 1, STEAL_MIN_GATE_MS);
+  const barDurationMs = Math.max(boat._stealNaturalMs || 1, stealGateMs(boat));
   const pct = ((boat._stealElapsedMs || 0) / barDurationMs) * 100;
   const bar = document.getElementById('stealBar_' + boat.id);
   if (bar) bar.style.width = Math.min(100, pct) + '%';
@@ -5412,7 +5419,7 @@ function openStealProgressPopup(myBoatId) {
 function confirmStopStealing(myBoatId) {
   const myBoat = STATE.boats.find(b => String(b.id) === String(myBoatId) && b._stealing);
   if (!myBoat) return;
-  if ((myBoat._stealElapsedMs || 0) < STEAL_MIN_GATE_MS) {
+  if ((myBoat._stealElapsedMs || 0) < stealGateMs(myBoat)) {
     openStealTooEarlyPopup(myBoatId);
   } else {
     finishStealing(myBoat.id, true);
@@ -5423,7 +5430,7 @@ function openStealTooEarlyPopup(myBoatId) {
   const myBoat0 = STATE.boats.find(b => String(b.id) === String(myBoatId));
   const overlay = document.getElementById('shipBuyConfirmOverlay');
   overlay.dataset.stealBoatId = myBoatId;
-  document.getElementById('sbcTitle').textContent = 'باقي ' + formatStealTime(STEAL_MIN_GATE_MS - (myBoat0 && myBoat0._stealElapsedMs || 0)) + ' — إذا أوقفت الآن لن تحصل على أسماك. اترك السفينة وستُجمع الأسماك تلقائياً';
+  document.getElementById('sbcTitle').textContent = 'باقي ' + formatStealTime(stealGateMs(myBoat0) - (myBoat0 && myBoat0._stealElapsedMs || 0)) + ' — إذا أوقفت الآن لن تحصل على أسماك. اترك السفينة وستُجمع الأسماك تلقائياً';
   document.getElementById('sbcBtns').innerHTML = `
     <div style="margin:0 10px 10px;">
       ${sbcRow(`forceStopStealingNoReward('${myBoatId}')`, 'إلغاء بدون أسماك')}
@@ -5442,7 +5449,7 @@ function stopStealing(myBoatId) {
     ? STATE.boats.find(b => String(b.id) === String(myBoatId))
     : STATE.boats.find(b => b._stealing);
   if (!myBoat) return;
-  const allowReward = (myBoat._stealElapsedMs || 0) >= STEAL_MIN_GATE_MS;
+  const allowReward = (myBoat._stealElapsedMs || 0) >= stealGateMs(myBoat);
   finishStealing(myBoat.id, allowReward);
 }
 
@@ -7926,7 +7933,9 @@ const CREW_ASSIGN_DEFS = {
   sailor:  { name: 'بحار', img: SAILOR_IMG },
   lucky:   { name: 'طاقم الحظ', img: LUCKY_IMG },
   police:  { name: 'شرطي', img: POLICE_IMG },
-  thief:   { name: 'لص', img: THIEF_IMG }
+  thief:   { name: 'لص', img: THIEF_IMG },
+  robber:  { name: 'حرامي', img: ROBBER_IMG },
+  spy:     { name: 'جاسوس', img: SPY_IMG }
 };
 
 function showCrewAssignMenu(boatId) {
@@ -7935,7 +7944,7 @@ function showCrewAssignMenu(boatId) {
   body.style.background = '#F2E9D8';
   const { boat, isOwn } = findBoatForContext(boatId);
   const owned = Object.keys(CREW_ASSIGN_DEFS).filter(key => (STATE.crew[key] || 0) > 0 || isCrewActiveOnBoat(boat, key));
-  const CREW_HOURS = { murshid: 24, sailor: 24, lucky: 24, police: 20, thief: 20 };
+  const CREW_HOURS = { murshid: 24, sailor: 24, lucky: 24, police: 20, thief: 20, robber: 20, spy: 24 };
   const rowsHTML = owned.map(key => {
     const c = CREW_ASSIGN_DEFS[key];
     const active = isCrewActiveOnBoat(boat, key);
@@ -7955,10 +7964,10 @@ function showCrewAssignMenu(boatId) {
 }
 
 const CREW_FLAG_MAP = {
-  murshid: 'hasMurshid', sailor: 'hasSailor', lucky: 'hasLucky', police: 'hasPolice', thief: 'hasThief'
+  murshid: 'hasMurshid', sailor: 'hasSailor', lucky: 'hasLucky', police: 'hasPolice', thief: 'hasThief', robber: 'hasRobber', spy: 'hasSpy'
 };
 const CREW_UNTIL_MAP = {
-  murshid: 'murshidUntil', sailor: 'sailorUntil', lucky: 'luckyUntil', police: 'policeUntil', thief: 'thiefUntil'
+  murshid: 'murshidUntil', sailor: 'sailorUntil', lucky: 'luckyUntil', police: 'policeUntil', thief: 'thiefUntil', robber: 'robberUntil', spy: 'spyUntil'
 };
 function isCrewActiveOnBoat(boat, key) {
   const flag = CREW_FLAG_MAP[key], until = CREW_UNTIL_MAP[key];
@@ -8023,6 +8032,8 @@ async function doCrewAssignConfirmed(boatId, key) {
   if (key === 'lucky')   { boat.hasLucky   = true; boat.luckyUntil   = Date.now() + 24*60*60*1000; }
   if (key === 'police')  { boat.hasPolice  = true; boat.policeUntil  = Date.now() + 20*60*60*1000; }
   if (key === 'thief')   { boat.hasThief   = true; boat.thiefUntil   = Date.now() + 20*60*60*1000; }
+  if (key === 'robber')  { boat.hasRobber  = true; boat.robberUntil  = Date.now() + 20*60*60*1000; }
+  if (key === 'spy')     { boat.hasSpy     = true; boat.spyUntil     = Date.now() + 24*60*60*1000; }
   applyCrewMidTrip(boat, key);
   refreshEffectsRow(boatId);
   hideAllMenus();
@@ -8570,7 +8581,9 @@ const EFFECT_DEFS = {
     name: 'لص',
     icon: THIEF_IMG,
     maxSlots: 1
-  }
+  },
+  robber: { key: 'robber', name: 'حرامي', icon: ROBBER_IMG, maxSlots: 1 },
+  spy: { key: 'spy', name: 'جاسوس', icon: SPY_IMG, maxSlots: 1 }
 };
 
 function getActiveEffects(boat) {
@@ -8595,13 +8608,15 @@ function getActiveEffects(boat) {
   if(boat.hasThief && Date.now() < (boat.thiefUntil||0)) {
     active.push('thief');
   }
+  if(boat.hasRobber && Date.now() < (boat.robberUntil||0)) active.push('robber');
+  if(boat.hasSpy && Date.now() < (boat.spyUntil||0)) active.push('spy');
   return active;
 }
 
 function buildEffectsRow(boat) {
   const active = getActiveEffects(boat);
   let html = '';
-  for(let i = 0; i < 5; i++) {
+  for(let i = 0; i < Math.max(5, active.length); i++) {
     if(active[i]) {
       const def = EFFECT_DEFS[active[i]];
       const isLucky = def.key === 'lucky';
@@ -8794,7 +8809,7 @@ async function doAssignCrew(key, boatId) {
   if(!boat || !STATE.crew[key]) return;
   if(!(await oaConsumeCrew(key, boat.id))) return;
   const flag = CREW_FLAG_MAP[key], until = CREW_UNTIL_MAP[key];
-  const duration = (key === 'police' || key === 'thief') ? 20*60*60*1000 : 24*60*60*1000;
+  const duration = (key === 'police' || key === 'thief' || key === 'robber') ? 20*60*60*1000 : 24*60*60*1000;
   if(flag && until) { boat[flag] = true; boat[until] = Date.now() + duration; }
   applyCrewMidTrip(boat, key);
   refreshEffectsRow(boatId);
@@ -11946,7 +11961,9 @@ function crewCard() {
     { key: 'lucky',   name: 'طاقم الحظ',   img: LUCKY_IMG },
     { key: 'fishTrader', name: 'تاجر سمك', img: TRADER_IMG },
     { key: 'police',  name: 'شرطي',        img: POLICE_IMG },
-    { key: 'thief',   name: 'لص',          img: THIEF_IMG }
+    { key: 'thief',   name: 'لص',          img: THIEF_IMG },
+    { key: 'robber',  name: 'حرامي',       img: ROBBER_IMG },
+    { key: 'spy',     name: 'جاسوس',       img: SPY_IMG }
   ];
   return `<div style="background:#fff;min-height:100vh;">` + items.map(it => `
     <div onclick="openCrewDetail('${it.key}')" style="display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:2px solid #999;cursor:pointer;">
@@ -12374,6 +12391,8 @@ function getCrewDefs() {
     fishTrader: { name: 'تاجر سمك', img: TRADER_IMG, desc: 'يخبرك بأسعار السمك في الـ<span class="heal">20</span> ساعة القادمة, ويظهر في مخزن الأسماك لمدة <span class="heal">20</span> ساعة.', price: 1000000, inv: STATE.crew.fishTrader || 0 },
     police: { name: 'شرطي', img: POLICE_IMG, desc: 'يحمي السفينة من السرقة لمدة <span class="heal">20</span> ساعة.', price: 1000000, inv: STATE.crew.police || 0 },
     thief: { name: 'لص', img: THIEF_IMG, desc: 'يستطيع سرقة السفينة التي تحتوي على شرطي لمدة <span class="heal">20</span> ساعة.', price: 1000000, inv: STATE.crew.thief || 0 },
+    robber: { name: 'حرامي', img: ROBBER_IMG, desc: 'يسرع السرقة بنسبة <span class="heal">40%</span> لمدة <span class="heal">20</span> ساعة.', price: 1000000, inv: STATE.crew.robber || 0 },
+    spy: { name: 'جاسوس', img: SPY_IMG, desc: 'يخبرك بنوع السمك الذي تسرقه سفينتك أثناء السرقة لمدة <span class="heal">24</span> ساعة.', price: 3000000, inv: STATE.crew.spy || 0 },
     crewPack: { name: 'مجموعة الطاقم', isPack: true, packKeys: ['sailor', 'murshid', 'lucky'], desc: 'تحتوي على <span class="heal">بحار</span> و<span class="heal">مرشد سمك</span> و<span class="heal">طاقم الحظ</span>.', balanceOnly: true, balancePrice1: '2', balancePrice3: '5', inv: 0 }
   };
 }
@@ -12503,6 +12522,8 @@ function hireCrewMember(key) {
   else if(key === 'lucky')  hireLucky();
   else if(key === 'police') hirePolice();
   else if(key === 'thief')  hireThief();
+  else if(key === 'robber') { if(STATE.crew.robber) showShipPicker('robber', ROBBER_IMG, 'حرامي', b => !b.hasRobber || Date.now() >= (b.robberUntil||0)); }
+  else if(key === 'spy') { if(STATE.crew.spy) showShipPicker('spy', SPY_IMG, 'جاسوس', b => !b.hasSpy || Date.now() >= (b.spyUntil||0)); }
   else if(key === 'fishTrader') activateFishTrader();
 }
 
@@ -12622,9 +12643,11 @@ function renderCrewTab() {
     { key: 'crewPack', name: 'مجموعة الطاقم', isPack: true },
     { key: 'fishTrader', name: 'تاجر سمك', img: TRADER_IMG },
     { key: 'police',  name: 'شرطي',        img: POLICE_IMG },
-    { key: 'thief',   name: 'لص',          img: THIEF_IMG }
+    { key: 'thief',   name: 'لص',          img: THIEF_IMG },
+    { key: 'robber',  name: 'حرامي',       img: ROBBER_IMG },
+    { key: 'spy',     name: 'جاسوس',       img: SPY_IMG }
   ];
-  const crewIconSizes = { sailor: 26, murshid: 26, lucky: 26, fishTrader: 26, police: 26, thief: 26 };
+  const crewIconSizes = { sailor: 26, murshid: 26, lucky: 26, fishTrader: 26, police: 26, thief: 26, robber: 30, spy: 30 };
   const body = document.getElementById('mktBody');
   body.innerHTML = `<div class="mk-grid">` +
     crewItems.map(it => {
