@@ -39,7 +39,14 @@ export function AdminPanel(){
  const playerName=(id:string)=>data.profiles.find(p=>p.id===id)?.display_name??'لاعب';
  const itemOptions=(t:string)=>t==='currency'?currencies:Object.fromEntries(Object.entries(catalog[t]??{}).map(([k,d])=>[k,itemName(k,d)]));
  const balance=(s:Record<string,unknown>,k:string)=>['topaz','ruby','emerald'].includes(k)?(s.gems as Record<string,unknown>|undefined)?.[k]:s[k];
- const filtered=data.profiles.filter(p=>p.display_name.includes(search.trim())&&(status==='all'||(status==='banned'?data.games.some(g=>g.user_id===p.id&&g.banned):data.games.some(g=>g.user_id===p.id&&g.last_active_at&&new Date(g.last_active_at).getTime()>Date.now()-86400000))));
+ const bannedIds=new Set(data.games.filter(g=>g.banned).map(g=>g.user_id));
+ const mutedIds=new Set(data.mutes.filter(m=>new Date(m.muted_until).getTime()>Date.now()).map(m=>m.player_id));
+ const sanctionsStatus=['banned','muted'].includes(status)?status:'all';
+ const filtered=data.profiles.filter(p=>{
+  if(!p.display_name.includes(search.trim()))return false;
+  if(section==='sanctions')return (bannedIds.has(p.id)||mutedIds.has(p.id))&&(sanctionsStatus==='all'||(sanctionsStatus==='banned'?bannedIds.has(p.id):mutedIds.has(p.id)));
+  return status==='all'||(status==='banned'?bannedIds.has(p.id):data.games.some(g=>g.user_id===p.id&&g.last_active_at&&new Date(g.last_active_at).getTime()>Date.now()-86400000));
+ });
  function pick(id:string){setPlayer(id);setMessage('');const member=data.staff.find(s=>s.user_id===id);setRole(member?.role??'moderator');setGrants(member?.permissions??['players']);}
  function request(action:string,payload:Record<string,unknown>,heading:string,requiresPlayer=true){if(requiresPlayer&&!selected){setFailure(true);setMessage('اختر اللاعب أولًا');return;} if(reason.trim().length<3){setFailure(true);setMessage('اكتب سبب العملية أولًا');return;}setPending({action,payload:{...payload,reason},title:heading,playerId:requiresPlayer?player:undefined});}
  async function confirm(){if(!pending)return;setBusy(true);setMessage('');try{await execute({data:{action:pending.action as 'grant',payload:pending.payload,playerId:pending.playerId,email:pending.email,requestId:crypto.randomUUID()}});await refetch();await queryClient.invalidateQueries({queryKey:['admin-devices']});setFailure(false);setMessage('تم حفظ العملية بنجاح وتسجيلها في السجلات.');setPending(undefined);}catch(e){setFailure(true);setMessage(e instanceof Error?e.message:'تعذر حفظ العملية');setPending(undefined);}finally{setBusy(false);}}
