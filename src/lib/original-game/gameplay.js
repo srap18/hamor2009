@@ -4600,17 +4600,24 @@ function spGPoll(immediate) {
 // Loads the newest 50 the first time, then only messages newer than the last one seen
 async function spGRefresh() {
   var g = SP.g;
-  var fresh = await window.oaFetchGlobalChat(g.lastRaw);
+  // Full latest-50 fetch so messages removed by moderation disappear immediately.
+  var fresh = await window.oaFetchGlobalChat('');
   if (fresh === null) {
     if (!g.loaded && !g.error) { g.error = true; if (SP.shown) spGRender(true); }
     return;
   }
   g.lastFetch = Date.now();
-  var added = 0;
+  var added = 0, keep = {};
+  fresh.forEach(function (m) { keep[m.id] = 1; });
+  var before = g.msgs.length;
+  g.msgs = g.msgs.filter(function (m) { return keep[m.id]; });
+  var removed = before - g.msgs.length;
+  g.ids = {}; g.msgs.forEach(function (m) { g.ids[m.id] = 1; });
   fresh.forEach(function (m) {
     if (!g.ids[m.id]) { g.ids[m.id] = 1; g.msgs.push(m); added++; }
     if (m.raw) g.lastRaw = m.raw;
   });
+  if (removed && !added && SP.shown) spGRender(false, false);
   if (g.msgs.length > 200) g.msgs.splice(0, g.msgs.length - 200);
   var first = !g.loaded;
   g.loaded = true; g.error = false;
@@ -7645,8 +7652,11 @@ async function refreshTribeChatMessages(noRender) {
   c.busy = true;
   let changed = false;
   try {
-    const got = await oaFetchTribeChatMessages(td.id, c.loaded ? c.lastRaw : '', 100);
+    const got = await oaFetchTribeChatMessages(td.id, '', 100);
     if (got === null || c.tribeId !== td.id) return;
+    const live = new Set(got.map(m => m.id));
+    const kept = c.messages.filter(m => live.has(m.id));
+    if (kept.length !== c.messages.length) { c.messages = kept; changed = true; }
     if (got.length) {
       const have = new Set(c.messages.map(m => m.id));
       const fresh = got.filter(m => !have.has(m.id));

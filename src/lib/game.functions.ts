@@ -150,6 +150,7 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     const hours = Number(payload.hours);
     const { data, error } = await supabaseAdmin.rpc('moderate_game_chat', { p_actor: userId, p_player: String(payload.targetUid), p_mute: hours > 0, p_hours: hours > 0 ? hours : 1, p_reason: String(payload.reason), p_request: requestId });
     if (error) throw new Error(/[\u0600-\u06ff]/.test(error.message) ? error.message : 'تعذر تنفيذ الكتم');
+    if (hours > 0) await supabaseAdmin.from('game_chat_messages').delete().eq('sender_id', String(payload.targetUid));
     return data;
   }
   if (action === 'sendFriendRequest') {
