@@ -5173,7 +5173,9 @@ function placeStealingBoatNextToTarget(myBoat, targetBoat) {
 
 const STEAL_MIN_GATE_MS = 4 * 60 * 1000; // 4 minutes minimum before any collection is allowed
 // Server-issued gate: the robber crew shortens it by 40%.
-function stealGateMs(b) { const g = Number(b && b._stealGateMs); return g >= 144000 && g <= STEAL_MIN_GATE_MS ? g : STEAL_MIN_GATE_MS; }
+function stealGateMs(b) { const g = Number(b && b._stealGateMs); return g > 0 ? g : STEAL_MIN_GATE_MS; }
+// Real raids accrue server-side: stolen = min(max, elapsed * rate); stopping unlocks at the target's 30% threshold.
+function realStolenAmount(b) { return b._stealRate ? Math.min(b._stealMax || 0, Math.floor(realStealElapsed(b) * b._stealRate)) : 0; }
 
 function confirmStealWithShip(myBoatId, targetBoatId) {
   const myBoat = STATE.boats.find(b => String(b.id) === String(myBoatId));
@@ -5249,7 +5251,8 @@ async function startStealingReal(myBoat, targetBoat) {
     myBoat._stealTargetId = targetBoat.id;
     myBoat._stealTargetBotId = STATE._visitingBotId;
     myBoat._stealGateMs = Number(result.gateMs) || STEAL_MIN_GATE_MS;
-    myBoat._stealNaturalMs = stealGateMs(myBoat); // server gate is the only real timer now
+    myBoat._stealNaturalMs = stealGateMs(myBoat);
+    myBoat._stealRate = Number(result.rate) || 0; myBoat._stealThreshold = Number(result.threshold) || 0;
 
     updateStealBarWidth(myBoat);
     updateHudSlots();
@@ -5283,9 +5286,10 @@ function startRealStealTimer(boat) {
   const tick = () => {
     if (!boat._stealing || !boat._stealReal) { clearInterval(boat._stealInterval); boat._stealInterval = null; return; }
     const real = realStealElapsed(boat);
-    boat._stealElapsedMs = Math.min(stealGateMs(boat), real);
+    boat._stealElapsedMs = real;
     updateStealBarWidth(boat);
-    if (real >= stealGateMs(boat) + 2000 && !boat._finishing && !(boat._stealRetryAt > Date.now())) {
+    // No automatic collection: the thief decides when to stop once the threshold is reached.
+    if (!boat._stealRate && real >= stealGateMs(boat) + 2000 && !boat._finishing && !(boat._stealRetryAt > Date.now())) {
       clearInterval(boat._stealInterval); boat._stealInterval = null;
       finishStealing(boat.id, true);
     }
@@ -5375,6 +5379,10 @@ function getStealCaughtAmount(boat) {
 function getStealProgressDisplayText(boat) {
   const elapsed = boat._stealElapsedMs || 0;
   let text = elapsed < stealGateMs(boat) ? formatStealTime(stealGateMs(boat) - elapsed) : '';
+  if (boat._stealReal && boat._stealRate) {
+    const got = realStolenAmount(boat);
+    text = `المسروق ${got.toLocaleString('en-US')} / ${(boat._stealMax || 0).toLocaleString('en-US')}` + (got < boat._stealThreshold ? ` — الإيقاف بعد ${formatStealTime(stealGateMs(boat) - elapsed)}` : ' — يمكنك الإيقاف الآن');
+  }
   if (boat.hasSpy && Date.now() < (boat.spyUntil || 0) && boat._stealFishType) {
     const info = (typeof FISH_INFO !== 'undefined' && FISH_INFO[boat._stealFishType]) || null;
     text += (text ? ' — ' : '') + 'الجاسوس: ' + ((info && info.name) || (typeof fishLabel === 'function' ? fishLabel(boat._stealFishType) : boat._stealFishType));
@@ -5387,7 +5395,7 @@ function updateStealBarWidth(boat) {
   // fast enough to have their full catch amount ready sooner — so the bar
   // never shows "full" before the 4-minute mark.
   const barDurationMs = Math.max(boat._stealNaturalMs || 1, stealGateMs(boat));
-  const pct = ((boat._stealElapsedMs || 0) / barDurationMs) * 100;
+  const pct = boat._stealReal && boat._stealRate ? (realStolenAmount(boat) / Math.max(1, boat._stealMax || 0)) * 100 : ((boat._stealElapsedMs || 0) / barDurationMs) * 100;
   const bar = document.getElementById('stealBar_' + boat.id);
   if (bar) bar.style.width = Math.min(100, pct) + '%';
 
@@ -5419,7 +5427,7 @@ function openStealProgressPopup(myBoatId) {
 function confirmStopStealing(myBoatId) {
   const myBoat = STATE.boats.find(b => String(b.id) === String(myBoatId) && b._stealing);
   if (!myBoat) return;
-  if ((myBoat._stealElapsedMs || 0) < stealGateMs(myBoat)) {
+  if (myBoat._stealReal && myBoat._stealRate ? realStolenAmount(myBoat) < myBoat._stealThreshold : (myBoat._stealElapsedMs || 0) < stealGateMs(myBoat)) {
     openStealTooEarlyPopup(myBoatId);
   } else {
     finishStealing(myBoat.id, true);
@@ -5430,7 +5438,7 @@ function openStealTooEarlyPopup(myBoatId) {
   const myBoat0 = STATE.boats.find(b => String(b.id) === String(myBoatId));
   const overlay = document.getElementById('shipBuyConfirmOverlay');
   overlay.dataset.stealBoatId = myBoatId;
-  document.getElementById('sbcTitle').textContent = 'باقي ' + formatStealTime(stealGateMs(myBoat0) - (myBoat0 && myBoat0._stealElapsedMs || 0)) + ' — إذا أوقفت الآن لن تحصل على أسماك. اترك السفينة وستُجمع الأسماك تلقائياً';
+  document.getElementById('sbcTitle').textContent = 'باقي ' + formatStealTime(stealGateMs(myBoat0) - (myBoat0 && myBoat0._stealElapsedMs || 0)) + ' — لا يمكن الإيقاف قبل سرقة 30% من حمولة السفينة المستهدفة. إذا ألغيت الآن لن تحصل على أسماك';
   document.getElementById('sbcBtns').innerHTML = `
     <div style="margin:0 10px 10px;">
       ${sbcRow(`forceStopStealingNoReward('${myBoatId}')`, 'إلغاء بدون أسماك')}
