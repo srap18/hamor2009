@@ -358,6 +358,13 @@
       "when": 1791947077073,
       "tag": "0050_tribe_join_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1791947383598,
+      "tag": "0051_tribe_moderators",
+      "breakpoints": true
     }
   ]
 }

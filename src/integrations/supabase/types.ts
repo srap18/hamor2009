@@ -589,6 +589,7 @@ export type Database = {
           monster_day: string
           monster_points_today: number
           player_id: string
+          role: string
           tribe_id: string
         }
         Insert: {
@@ -601,6 +602,7 @@ export type Database = {
           monster_day?: string
           monster_points_today?: number
           player_id: string
+          role?: string
           tribe_id: string
         }
         Update: {
@@ -613,6 +615,7 @@ export type Database = {
           monster_day?: string
           monster_points_today?: number
           player_id?: string
+          role?: string
           tribe_id?: string
         }
         Relationships: [

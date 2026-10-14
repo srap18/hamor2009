@@ -7415,7 +7415,7 @@ function openTribeTab(tab) {
         <div style="padding:6px 20px 0;text-align:right;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;">
           <div style="color:#f0c060;font-size:18px;margin-bottom:0;">الإسم: ${oaEsc(td.name || '')}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0;">
-            ${td.isLeader ? `<span onclick="openJoinRequests()" style="display:inline-block;padding:4px 12px;background:#2f8fe0;color:#fff;font-size:12px;font-weight:bold;border-radius:6px;cursor:pointer;">دعوات الانضمام</span>` : '<span></span>'}
+            ${(td.isLeader || td.isModerator) ? `<span onclick="openJoinRequests()" style="display:inline-block;padding:4px 12px;background:#2f8fe0;color:#fff;font-size:12px;font-weight:bold;border-radius:6px;cursor:pointer;">دعوات الانضمام</span>` : '<span></span>'}
             <div style="display:flex;align-items:center;gap:10px;">
               <span onclick="openTribeLogoPicker('tribeInfo')" style="color:#4fa8ff;font-size:13px;cursor:pointer;text-decoration:underline;">تغيير</span>
               <div style="width:76px;height:76px;flex-shrink:0;border:2px solid #f0b43a;border-radius:14px;background:#1a1005;overflow:hidden;box-shadow:0 0 12px rgba(240,180,58,.45);display:flex;align-items:center;justify-content:center;font-size:34px;">${tribeLogoIconHTML(td.logo)}</div>
@@ -7463,7 +7463,7 @@ function openTribeTab(tab) {
           <div style="color:#fff;font-size:17px;font-weight:bold;">${oaEsc(m.name)}</div>
           <div style="color:#f0c060;font-size:15px;margin-top:4px;">${m.donations || 0}</div>
         </div>
-        ${m.isSheikh ? `<img alt="" src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : ''}
+        ${m.isSheikh ? `<img alt="" src="${TRIBE_CROWN_IMG}" style="width:32px;height:auto;flex-shrink:0;">` : (m.role === 'moderator' ? `<span style="color:#4fa8ff;font-size:12px;font-weight:bold;flex-shrink:0;border:1px solid #4fa8ff;border-radius:6px;padding:2px 8px;">مشرف</span>` : '')}
         ${tribeAvatarHTML(m)}
       </div>`).join('') || `<div style="padding:60px 20px;text-align:center;color:#f0c060;font-size:15px;">لا يوجد أعضاء</div>`;
     loadMissingTribePics(members, () => window._tribeCurrentTab === 'members', () => openTribeTab('members'));
@@ -7765,7 +7765,7 @@ async function sendJoinRequestToTribe(tribeId) {
 // tribe (membership may have changed) and the requests list.
 async function respondJoinRequest(uid, accept) {
   const td = window._tribeData;
-  if (!td || !td.isLeader) return;
+  if (!td || !(td.isLeader || td.isModerator)) return;
   showFullLoadingOverlay();
   let msg;
   try {
@@ -7820,10 +7820,18 @@ async function confirmLeaveTribe() {
 function openMemberActionMenu(uid, isMe) {
   const td = window._tribeData;
   const name = tribeMemberName(uid);
+  const member = (td && td.members || []).find(m => m.uid === uid) || {};
   const rows = [];
   rows.push(`<div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none';openIsland('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">عرض الصفحة</div>`);
   if (td && td.isLeader && !isMe) {
+    if (member.role === 'moderator') {
+      rows.push(`<div onclick="confirmDemoteModerator('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">تنزيل من مشرف</div>`);
+    } else if (!member.isSheikh) {
+      rows.push(`<div onclick="confirmPromoteModerator('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">ترقية إلى مشرف</div>`);
+    }
     rows.push(`<div onclick="confirmPromoteToLeader('${uid}')" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">ترقية إلى قائد</div>`);
+    rows.push(`<div onclick="confirmKickMember('${uid}')" style="background:transparent;border:1px solid #c0392b;color:#e05a4a;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">طرد العضو</div>`);
+  } else if (td && td.isModerator && !isMe && member.role === 'member') {
     rows.push(`<div onclick="confirmKickMember('${uid}')" style="background:transparent;border:1px solid #c0392b;color:#e05a4a;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">طرد العضو</div>`);
   }
   rows.push(`<div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none'" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;">إلغاء</div>`);
@@ -7858,6 +7866,44 @@ async function doPromoteToLeader(uid) {
   }
 }
 
+function confirmPromoteModerator(uid) {
+  const name = tribeMemberName(uid);
+  document.getElementById('sbcTitle').textContent = `هل تريد ترقية ${name} إلى مشرف؟ سيتمكن من قبول طلبات الانضمام وطرد الأعضاء`;
+  document.getElementById('sbcBtns').innerHTML = `
+    <div style="margin:0 10px 10px;">
+      <div onclick="doModeratorRole('${uid}', true)" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">نعم</div>
+      <div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none'" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;">لا</div>
+    </div>`;
+  document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
+}
+
+function confirmDemoteModerator(uid) {
+  const name = tribeMemberName(uid);
+  document.getElementById('sbcTitle').textContent = `هل تريد تنزيل ${name} من المشرفية؟`;
+  document.getElementById('sbcBtns').innerHTML = `
+    <div style="margin:0 10px 10px;">
+      <div onclick="doModeratorRole('${uid}', false)" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;margin-bottom:6px;">نعم</div>
+      <div onclick="document.getElementById('shipBuyConfirmOverlay').style.display='none'" style="background:#ddd;color:#111;text-align:center;padding:9px 4px;cursor:pointer;border-radius:2px;font-size:13px;">لا</div>
+    </div>`;
+  document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
+}
+
+async function doModeratorRole(uid, promote) {
+  document.getElementById('shipBuyConfirmOverlay').style.display = 'none';
+  showFullLoadingOverlay();
+  try {
+    if (promote) await oaPromoteModerator(uid); else await oaDemoteModerator(uid);
+    await oaFetchTribe();
+    hideFullLoadingOverlay();
+    openTribeTab('members');
+    showSbcMessage(promote ? 'تمت الترقية إلى مشرف ✅' : 'تم التنزيل من المشرفية');
+  } catch (err) {
+    hideFullLoadingOverlay();
+    console.error('moderator role failed:', err);
+    showSbcMessage(err.message || 'تعذر تنفيذ العملية ❌');
+  }
+}
+
 function confirmKickMember(uid) {
   const name = tribeMemberName(uid);
   document.getElementById('sbcTitle').textContent = `هل تريد طرد ${name} من القبيلة؟`;
@@ -7885,7 +7931,7 @@ async function doKickMember(uid) {
 }
 async function openJoinRequests() {
   const td = window._tribeData;
-  if (!td || !td.isLeader) return; // defensive — the button is already leader-only in the UI
+  if (!td || !(td.isLeader || td.isModerator)) return; // defensive — the button is already leader/moderator-only in the UI
   window._tribeJoinRequests = await oaFetchJoinRequests(td.id);
   openTribeTab('joinRequests');
 }
