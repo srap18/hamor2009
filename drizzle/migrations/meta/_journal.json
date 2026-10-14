@@ -400,6 +400,13 @@
       "when": 1791971797769,
       "tag": "0056_fish_sale_floor_price",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1791972049835,
+      "tag": "0057_hourly_fish_prices_match_forecast",
+      "breakpoints": true
     }
   ]
 }
