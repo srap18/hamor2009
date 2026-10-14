@@ -76,11 +76,11 @@ export function AuthForm() {
   return <main dir="rtl" className="auth-stage auth-stage-ready text-foreground">
     <img src={loadingArt} alt="هامور شابك 361 — لعبة الصيد والسفن" width={1024} height={1536} fetchPriority="high" className="auth-stage-art" />
     <section className="auth-panel w-full max-w-sm space-y-4 px-5 py-5">
-      <div className="text-center"><h1 className="text-2xl font-bold text-primary">أهلًا بك</h1><p className="mt-1 text-sm text-muted-foreground">{mode === 'signup' ? 'أنشئ حسابك وابدأ مغامرتك' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'ابدأ مغامرتك'}</p></div>
+      <div className="text-center"><h1 className="text-2xl font-bold text-primary">هامور شابك 361 — لعبة صيد السمك والسفن العربية</h1><p className="mt-1 text-sm text-muted-foreground">{mode === 'signup' ? 'أنشئ حسابك وابدأ مغامرتك' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'ابدأ مغامرتك'}</p></div>
       <form onSubmit={submit} className="space-y-4">
-        {mode === 'signup' && <label className="block space-y-2">اسم اللاعب<Input required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>}
-        <label className="block space-y-2">البريد الإلكتروني<Input dir="ltr" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-        {mode !== 'forgot' && <label className="block space-y-2">كلمة المرور<Input dir="ltr" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} /></label>}
+        {mode === 'signup' && <label htmlFor="auth-name" className="block space-y-2">اسم اللاعب<Input id="auth-name" required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>}
+        <label htmlFor="auth-email" className="block space-y-2">البريد الإلكتروني<Input id="auth-email" dir="ltr" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
+        {mode !== 'forgot' && <label htmlFor="auth-password" className="block space-y-2">كلمة المرور<Input id="auth-password" dir="ltr" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} /></label>}
         <Button className="w-full" disabled={busy}>{busy ? 'جارٍ الإرسال…' : mode === 'signup' ? 'إنشاء حساب' : mode === 'forgot' ? 'إرسال رابط الاستعادة' : 'دخول'}</Button>
       </form>
       {mode !== 'forgot' && <><Button variant="secondary" className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { const result = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin }); if (result.error) setMessage('تعذر الدخول باستخدام Google'); else if (!result.redirected) await navigate({ to: '/play', replace: true }); } catch { setMessage('تعذر الدخول باستخدام Google'); } finally { setBusy(false); } }}>المتابعة باستخدام Google</Button><div className="auth-divider"><span>أو</span></div></>}
