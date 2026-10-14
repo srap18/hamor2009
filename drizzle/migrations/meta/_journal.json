@@ -379,6 +379,13 @@
       "when": 1791948637703,
       "tag": "0053_player_numbers_unique_names",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1791949878473,
+      "tag": "0054_attack_eligible_by_market_rank",
+      "breakpoints": true
     }
   ]
 }
