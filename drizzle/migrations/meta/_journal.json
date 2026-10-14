@@ -351,6 +351,13 @@
       "when": 1791941810395,
       "tag": "0049_attack_requires_three_eligible_ships",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1791947077073,
+      "tag": "0050_tribe_join_requests",
+      "breakpoints": true
     }
   ]
 }

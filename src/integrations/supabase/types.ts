@@ -545,6 +545,39 @@ export type Database = {
           },
         ]
       }
+      game_tribe_join_requests: {
+        Row: {
+          created_at: string
+          player_id: string
+          tribe_id: string
+        }
+        Insert: {
+          created_at?: string
+          player_id: string
+          tribe_id: string
+        }
+        Update: {
+          created_at?: string
+          player_id?: string
+          tribe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_tribe_join_requests_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_tribe_join_requests_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "game_tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_tribe_members: {
         Row: {
           attack_damage: number
@@ -864,6 +897,15 @@ export type Database = {
         Returns: Json
       }
       tribe_economy: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_request: string
+        }
+        Returns: Json
+      }
+      tribe_join_transaction: {
         Args: {
           p_action: string
           p_actor: string
