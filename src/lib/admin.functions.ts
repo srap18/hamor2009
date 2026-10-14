@@ -210,12 +210,12 @@ export const playerDevices = createServerFn({method:'POST'}).middleware([require
   const {data:names}=others.length?await supabaseAdmin.from('profiles').select('id,display_name,player_number').in('id',others):{data:[]};
   const name=(id:string)=>names?.find(n=>n.id===id)?.display_name??'لاعب';
   const banned=new Set((bannedDevices??[]).map((d:{device_hash:string})=>d.device_hash));
-  return {
+  return JSON.parse(JSON.stringify({
     ban,
     devices:list.map(d=>({...d,banned:banned.has(d.device_hash),linked:(sameDevice??[]).filter((x:{device_hash:string})=>x.device_hash===d.device_hash).map((x:{player_id:string})=>({id:x.player_id,name:name(x.player_id)}))})),
-    sameIp:[...new Map((sameIp??[]).map((x:{player_id:string;ip:string})=>[x.player_id,{id:x.player_id,name:name(x.player_id),ip:x.ip}])).values()],
+    sameIp:[...new Map<string,{id:string;name:string;ip:string}>((sameIp??[]).map((x:{player_id:string;ip:string})=>[x.player_id,{id:x.player_id,name:name(x.player_id),ip:x.ip}])).values()],
     bannedDevices:bannedDevices??[],bannedIps:bannedIps??[],bannedEmails:bannedEmails??[],
-  };
+  })) as {ban:{kind:string;banned_until:string|null;reason:string}|null;devices:{device_hash:string;ip:string;user_agent:string;first_seen:string;last_seen:string;banned:boolean;linked:{id:string;name:string}[]}[];sameIp:{id:string;name:string;ip:string}[];bannedDevices:{device_hash:string;player_id:string|null}[];bannedIps:{ip:string;player_id:string|null}[];bannedEmails:{email:string;player_id:string|null}[]};
 });
 export const authPreflight = createServerFn({method:'POST'}).inputValidator((input:unknown)=>z.object({email:z.string().trim().max(254),device:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict().parse(input)).handler(async ({data})=>{
   const {requestIp}=await import('@/lib/game.functions');
