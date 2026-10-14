@@ -247,7 +247,7 @@ export const authPreflight = createServerFn({method:'POST'}).inputValidator((inp
   return {blocked:Boolean(blocked)};
 });
 
-const rentalShip=z.object({type:z.enum(['basic','trawler','xship','advanced','speedBoat','bigFishingBoat','ambush','yacht','advancedVessel','iceBoat','navalExpo','dredger','researchCenter','submarine','schooner','sailboat']),gold:z.number().int().min(0).max(1000000000),balance:z.number().int().min(0).max(100000),enabled:z.boolean()}).strict();
+const rentalShip=z.object({type:z.enum(['basic','trawler','xship','advanced','speedBoat','bigFishingBoat','ambush','yacht','advancedVessel','iceBoat','navalExpo','dredger','researchCenter','submarine','schooner','sailboat','lightning','fireship','hurricane']),gold:z.number().int().min(0).max(1000000000),balance:z.number().int().min(0).max(100000),enabled:z.boolean()}).strict();
 export const getRentalConfig = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
   const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
   if(!allowed) throw new Error('ليس لديك صلاحية');

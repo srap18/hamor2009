@@ -9,6 +9,7 @@ const shipNames: Record<string, string> = {
   basic: 'قارب', trawler: 'مركب', xship: 'سفينة صيد', advanced: 'لنش', speedBoat: 'مركب سريع', bigFishingBoat: 'سفينة صيد كبيرة',
   ambush: 'مركب كمين', yacht: 'يخت', advancedVessel: 'مركب متقدم', iceBoat: 'مركب ثلجي', navalExpo: 'معرض البحرية', dredger: 'حفارة',
   researchCenter: 'مركز ابحاث السفن', submarine: 'غواصه', schooner: 'سفينة شراعيه', sailboat: 'مركب شراعي',
+  lightning: 'البرق (ملكية — المستوى 1)', fireship: 'النار (ملكية — المستوى 1)', hurricane: 'الإعصار (ملكية — المستوى 1)',
 };
 type Row = { type: keyof typeof shipNames; gold: number; balance: number; enabled: boolean };
 
