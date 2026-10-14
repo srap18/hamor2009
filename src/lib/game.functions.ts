@@ -366,7 +366,13 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const { data: names } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', steals.map(s => s.thiefUid));
       return { steals: steals.map(s => ({ ...s, thiefName: cleanText(names?.find(n => n.id === s.thiefUid)?.display_name ?? 'لاعب') })) };
     }
+    let hiddenIds = new Set<string>();
     // Gameplay visibility is deliberately projected, never a player's entire snapshot.
+    if (data.action === 'searchPlayers' || data.action === 'getPlayers' || data.action === 'getIsland') {
+      // Owner and staff accounts are hidden from rankings, search and island visits.
+      const [{ data: ownerRows }, { data: staffRows }] = await Promise.all([supabaseAdmin.from('user_roles').select('user_id').eq('role', 'admin'), supabaseAdmin.from('admin_staff').select('user_id')]);
+      hiddenIds = new Set([...(ownerRows ?? []), ...(staffRows ?? [])].map(r => r.user_id));
+    }
     if (data.action === 'searchPlayers') {
       const q = String(payload.query).replace(/\s+/g, ' ').trim();
       const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
@@ -381,7 +387,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const tribeIds = [...new Set((memberships ?? []).map(m => m.tribe_id))];
       const { data: tribeRows } = tribeIds.length ? await supabaseAdmin.from('game_tribes').select('id,name,logo').in('id', tribeIds) : { data: [] };
       const tribeFor = (uid: string) => { const tid = memberships?.find(m => m.player_id === uid)?.tribe_id; const t = tid ? tribeRows?.find(r => r.id === tid) : null; return t ? { id: t.id, name: esc(t.name), logo: t.logo } : null; };
-      return (rows ?? []).filter(r => games?.some(g => g.user_id === r.id)).map(r => ({ id: r.id, num: r.player_number, name: esc(r.display_name), coins: Number(((games?.find(g => g.user_id === r.id)?.state ?? {}) as Record<string, Json>).totalEarned ?? 0), tribe: tribeFor(r.id), self: r.id === context.userId }));
+      return (rows ?? []).filter(r => !hiddenIds.has(r.id) && games?.some(g => g.user_id === r.id)).map(r => ({ id: r.id, num: r.player_number, name: esc(r.display_name), coins: Number(((games?.find(g => g.user_id === r.id)?.state ?? {}) as Record<string, Json>).totalEarned ?? 0), tribe: tribeFor(r.id), self: r.id === context.userId }));
     }
     if (data.action === 'getPlayers' || data.action === 'getIsland') {
       const query = supabaseAdmin.from('player_games').select('user_id,state').eq('banned', false);
@@ -389,7 +395,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         ? await query.eq('user_id', String(payload.targetUid)).limit(1)
         : await query.neq('user_id', context.userId).order('updated_at', { ascending: false }).limit(100);
       if (readError) throw new Error('تعذر تحميل اللاعبين');
-      const ids = (games ?? []).map(g => g.user_id);
+      const ids = (games ?? []).map(g => g.user_id).filter(id => !hiddenIds.has(id) || id === context.userId);
       if (!ids.length) return data.action === 'getIsland' ? null : [];
       const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name,player_number').in('id', ids);
       if (profileError) throw new Error('تعذر تحميل اللاعبين');

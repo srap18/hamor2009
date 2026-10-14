@@ -14003,7 +14003,10 @@ function oaIsNativeApp() {
 // v187: the تعزيز button now also shows inside the Android app (Abdullah's choice, aware of the
 // Play payments policy risk). If Google ever objects, set SUPPORT_SHOW_IN_APP to false.
 var SUPPORT_SHOW_IN_APP = true;
+// Support page hidden until the owner enables it.
+var SUPPORT_PAGE_ENABLED = false;
 function openSupportPage() {
+  if (!SUPPORT_PAGE_ENABLED) return;
   const show = SUPPORT_SHOW_IN_APP || !oaIsNativeApp();
   const btn = document.getElementById('spSupportBtn'), foot = document.getElementById('spFootNote');
   if (btn) btn.style.display = show ? 'flex' : 'none';
