@@ -2,7 +2,7 @@
 
 ## Complete player ranking
 - [x] Remove the fixed 100-player server cap using stable bounded ranking-only batches; preserve staff exclusions and appearance.
-- [ ] Verify authenticated navigation past rank 100 to the last player, without player-data changes or publishing.
+- [x] Authenticated phone-size Chromium traversed all 107 pages: ranks 101–105 appeared, final rank 531 displayed with Next disabled, Previous returned 526–530. No runtime errors; build OK. No player-data changes or publishing.
 
 ## Search indexing
 - [x] Compared Pirate Kings vocabulary; corrected public description, search terms, truthful VideoGame/WebSite schema and auth canonical while preserving the approved title and visible UI. No gameplay or account changes.
