@@ -1025,6 +1025,7 @@ export type Database = {
         Returns: boolean
       }
       game_task_definitions: { Args: never; Returns: Json }
+      game_task_facts: { Args: { p_player: string; s: Json }; Returns: Json }
       game_toolbox_heal: { Args: { k: string }; Returns: number }
       game_transaction: {
         Args: {
