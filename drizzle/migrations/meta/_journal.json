@@ -414,6 +414,13 @@
       "when": 1791998239182,
       "tag": "0058_account_device_bans",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1792001453055,
+      "tag": "0059_migration",
+      "breakpoints": true
     }
   ]
 }
