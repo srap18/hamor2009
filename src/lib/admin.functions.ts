@@ -55,6 +55,17 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
   if(mutes.error) throw new Error('تعذر تحميل حالات كتم الشات');
   return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:profiles.data??[],games:games.data??[],audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],staffEmails,sanctions:sanctions.data??[],mutes:mutes.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,active:activeCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
 });
+export const panelSearch = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({q:z.string().trim().min(1).max(40)}).parse(input)).handler(async ({data,context})=>{
+  const [owner,staff]=await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'}),context.supabase.from('admin_staff').select('permissions').eq('user_id',context.userId).maybeSingle()]);
+  const perms=owner.data?[...permissionKeys]:(staff.data?.permissions??[]);
+  if(!perms.some(p=>['players','rewards','sanctions'].includes(p))) throw new Error('غير مصرح لك بالبحث عن اللاعبين');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const term=data.q.replace(/[%_,.\\()"]/g,'');
+  if(!term) return {players:[]};
+  const {data:players,error}=await supabaseAdmin.from('profiles').select('id,display_name,avatar_url,created_at').ilike('display_name',`%${term}%`).order('created_at',{ascending:false}).limit(50);
+  if(error) throw new Error('تعذر البحث عن اللاعبين');
+  return {players:players??[]};
+});
 export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
   const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
   const parsed=schema.safeParse(data.payload); if(!parsed.success) throw new Error('تحقق من الحقول والسبب والقيم المطلوبة');
