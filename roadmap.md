@@ -1,7 +1,7 @@
 # Original fishing game import
 
 ## Chat English masking
-- [ ] Mask English letters in global, tribe and private chat without altering Arabic, account data or economy; verify server and display behavior without publishing.
+- [x] Shared server insert guard masks every ASCII English letter; all chat message displays and pending sends mirror it, preserving Arabic, numbers and names. Real authenticated global-chat UI send and direct unmasked server send read back as stars in UI and database; all 52 letter cases passed. Tribe/private use the same guard but were not live-sent. Build OK; no frontend publish or economy changes. Two test chat messages remain; server change is immediately active on the shared backend.
 
 ## Complete player ranking
 - [x] Remove the fixed 100-player server cap using stable bounded ranking-only batches; preserve staff exclusions and appearance.
