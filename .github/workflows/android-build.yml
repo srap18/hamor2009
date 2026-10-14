@@ -61,10 +61,10 @@ jobs:
           grep -q "com.android.vending.BILLING" app/src/main/AndroidManifest.xml
           sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">${APP_NAME}</string>#; s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">${APP_NAME}</string>#" app/src/main/res/values/strings.xml
           
-          # تحديث واجهة البرمجة المستهدفة (Target SDK) إلى 34 لتلبية الحد الأدنى المطلوب
+          # تحديث Target SDK و Compile SDK إلى 35 لتتوافق مع متطلبات المكتبات الحديثة
           if [ -f variables.gradle ]; then
-            sed -i 's/targetSdkVersion = .*/targetSdkVersion = 34/' variables.gradle
-            sed -i 's/compileSdkVersion = .*/compileSdkVersion = 34/' variables.gradle
+            sed -i 's/targetSdkVersion = .*/targetSdkVersion = 35/' variables.gradle
+            sed -i 's/compileSdkVersion = .*/compileSdkVersion = 35/' variables.gradle
           fi
 
           cd .. && npx cap sync android
