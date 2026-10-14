@@ -316,6 +316,13 @@
       "when": 1791934892141,
       "tag": "0044_block_trip_during_steal",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1791936339621,
+      "tag": "0045_robber_spy_crews",
+      "breakpoints": true
     }
   ]
 }
