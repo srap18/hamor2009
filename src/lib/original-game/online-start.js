@@ -21,6 +21,7 @@ window.applyOnlineState = function (snapshot, action) {
       b._stealTargetId = st.targetBoatId; b._stealTargetBotId = st.targetUid;
       b._stealGateMs = Number(st.gateMs) || STEAL_MIN_GATE_MS;
       b._stealNaturalMs = stealGateMs(b);
+      b._stealRate = Number(st.rate) || 0; b._stealThreshold = Number(st.threshold) || 0;
       b._stealStartTs = Number(st.startedTs || Date.now());
       if (typeof startRealStealTimer === 'function') startRealStealTimer(b);
     } else if (!st && b._stealing && b._stealReal && !b._finishing && action !== 'startSteal' && b._stealStartTs && Date.now() - b._stealStartTs > 3000) {
