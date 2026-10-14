@@ -218,9 +218,9 @@ export const playerDevices = createServerFn({method:'POST'}).middleware([require
   })) as {ban:{kind:string;banned_until:string|null;reason:string}|null;devices:{device_hash:string;ip:string;user_agent:string;first_seen:string;last_seen:string;banned:boolean;linked:{id:string;name:string}[]}[];sameIp:{id:string;name:string;ip:string}[];bannedDevices:{device_hash:string;player_id:string|null}[];bannedIps:{ip:string;player_id:string|null}[];bannedEmails:{email:string;player_id:string|null}[]};
 });
 export const authPreflight = createServerFn({method:'POST'}).inputValidator((input:unknown)=>z.object({email:z.string().trim().max(254),device:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict().parse(input)).handler(async ({data})=>{
-  const {requestIp}=await import('@/lib/game.functions');
+  const {requestIp}=await import('@/lib/request-ip.server');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const {data:blocked,error}=await supabaseAdmin.rpc('game_signup_blocked' as never,{p_email:data.email,p_device:data.device??'',p_ip:await requestIp()} as never);
+  const {data:blocked,error}=await supabaseAdmin.rpc('game_signup_blocked' as never,{p_email:data.email,p_device:data.device??'',p_ip:requestIp()} as never);
   if(error) return {blocked:false};
   return {blocked:Boolean(blocked)};
 });

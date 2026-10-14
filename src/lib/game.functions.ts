@@ -5,11 +5,6 @@ import type { Json } from '@/integrations/supabase/types';
 import { monsterScheduleSchema, monsterWindow, defaultMonsterSchedules, monsterScheduleId, type MonsterScope } from '@/lib/monster-schedule';
 
 const operationSchema = z.object({ action: z.string().max(60), payload: z.record(z.unknown()).default({}), requestId: z.string().uuid(), playerId: z.string().uuid().optional(), device: z.string().regex(/^[a-f0-9]{64}$/).optional() });
-export async function requestIp() {
-  const { getRequestHeader } = await import('@tanstack/react-start/server');
-  const raw = getRequestHeader('cf-connecting-ip') || getRequestHeader('x-real-ip') || getRequestHeader('x-forwarded-for') || '';
-  return raw.split(',')[0].trim().slice(0, 64);
-}
 export function banMessage(r: { kind?: string; until?: string | null }) {
   if (r.kind === 'temporary' && r.until) return `حسابك محظور مؤقتًا حتى ${new Date(r.until).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh' })}`;
   if (r.kind === 'permanent' || r.kind === 'hard') return 'حسابك محظور نهائيًا من اللعبة';
@@ -262,10 +257,12 @@ export const gameOperation = createServerFn({ method: 'POST' })
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     if (data.action === 'load') {
-      const ua = (await import('@tanstack/react-start/server')).getRequestHeader('user-agent') ?? '';
-      const { data: access, error: accessError } = await supabaseAdmin.rpc('game_access_check' as never, { p_player: context.userId, p_device: data.device ?? null, p_ip: await requestIp(), p_ua: ua, p_email: String((context.claims as { email?: string }).email ?? '') } as never);
+      console.log('[load] access start', Date.now());
+      const { requestIp, requestUa } = await import('@/lib/request-ip.server'); const ua = requestUa();
+      const { data: access, error: accessError } = await supabaseAdmin.rpc('game_access_check' as never, { p_player: context.userId, p_device: data.device ?? null, p_ip: requestIp(), p_ua: ua, p_email: String((context.claims as { email?: string }).email ?? '') } as never);
       if (accessError) throw new Error('تعذر التحقق من حالة الحساب؛ حاول مجددًا');
       const a = access as unknown as { blocked: boolean; kind?: string; until?: string | null };
+      console.log('[load] access done', Date.now());
       if (a?.blocked) throw new Error(banMessage(a));
     }
     let monsterOpen: ReturnType<typeof monsterWindow> | null = null;
@@ -489,6 +486,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         }
       }
     }
+    if (data.action === 'load') console.log('[load] tx start', Date.now());
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,
       p_payload: payload, p_request: data.requestId,
