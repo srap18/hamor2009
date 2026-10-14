@@ -9593,7 +9593,7 @@ async function oaFixShipIds() {
     });
     renderBoats();
     if (typeof window.oaSyncBoats === 'function') window.oaSyncBoats();
-  } catch (e) { _oaShipIdsChecked = false; }
+  } catch (e) { /* The server owns ship ids; a failed check must not retry every 5s with a full reload. */ }
 }
 setInterval(oaFixShipIds, 5000);
 setInterval(() => { if (!document.hidden) checkRentalExpiry(false); }, 15000);
