@@ -818,11 +818,17 @@ export type Database = {
         Args: { k: string; now_ms: number; s: Json }
         Returns: number
       }
+      game_fish_hour_price: {
+        Args: { p_catalog: Json; p_hour: number; p_key: string }
+        Returns: number
+      }
       game_fish_quality: {
         Args: { now_ms: number; zero_ms: number }
         Returns: number
       }
       game_fish_reconcile: { Args: { now_ms: number; s: Json }; Returns: Json }
+      game_refresh_fish_prices: { Args: never; Returns: undefined }
+      game_seeded01: { Args: { p_seed: string }; Returns: number }
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
       game_task_completed: {
