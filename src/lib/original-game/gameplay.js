@@ -7450,7 +7450,8 @@ async function confirmCreateTribe() {
   } catch (err) {
     console.error('createTribe failed:', err);
     hideFullLoadingOverlay();
-    showSbcMessage(err.message || 'تعذر إنشاء القبيلة ❌');
+    const m = String(err && err.message || '');
+    showSbcMessage(/Insufficient/i.test(m) ? 'رصيد الذهب غير كافٍ لإنشاء قبيلة' : /Already in tribe/i.test(m) ? 'أنت عضو في قبيلة بالفعل' : /Invalid tribe name/i.test(m) ? 'اسم القبيلة غير صالح' : (m || 'تعذر إنشاء القبيلة ❌'));
   }
 }
 
