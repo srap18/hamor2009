@@ -118,6 +118,9 @@ const extraSchemas: Record<string, z.ZodTypeAny> = {
   fetchDirectChat: z.object({ friendUid: z.string().uuid(), limit: z.number().int().min(1).max(100).optional() }).strict(),
   fetchTribeChat: z.object({ after: z.string().max(20).optional(), limit: z.number().int().min(1).max(100).optional() }).strict(),
   staffInfo: z.object({}).strict(),
+  getRentals: z.object({}).strict(),
+  rentShip: z.object({ shipType: z.string().regex(/^[A-Za-z]{2,30}$/), currency: z.enum(['gold', 'balance']) }).strict(),
+  returnRentedShips: z.object({}).strict(),
   staffMute: z.object({ targetUid: z.string().uuid(), hours: z.number().int().min(0).max(8760), reason: z.string().trim().min(3).max(200) }).strict(),
 };
 const extraErrors: Record<string, string> = { Insufficient: 'رصيد غير كافٍ', 'Daily limit': 'لقد وصلت للحد الأقصى اليوم', 'Not in a tribe': 'يجب أن تكون في قبيلة', 'Leader only': 'هذه العملية لشيخ القبيلة فقط', 'Logo not owned': 'اشترِ الشعار أولاً', 'Already owned': 'تملك هذا الشعار بالفعل', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'fleet full': 'الأسطول ممتلئ', 'Account suspended': 'الحساب موقوف' };
@@ -140,6 +143,16 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     if (error) throw new Error(/[\u0600-\u06ff]/.test(error.message) ? error.message : 'تعذر إرسال الرسالة');
     return data;
   };
+  if (action === 'getRentals') {
+    const { data: row } = await supabaseAdmin.from('game_catalog').select('data').eq('id', 'rentals').maybeSingle();
+    const ships = ((row?.data as { ships?: { type: string; gold?: number; balance?: number; enabled?: boolean }[] } | null)?.ships ?? []);
+    return ships.filter(s => s.enabled !== false && ((s.gold ?? 0) > 0 || (s.balance ?? 0) > 0)).map(s => ({ type: s.type, gold: s.gold || 0, balance: s.balance || 0 }));
+  }
+  if (action === 'rentShip' || action === 'returnRentedShips') {
+    const { data, error } = await supabaseAdmin.rpc('rental_ship' as never, { p_actor: userId, p_action: action === 'rentShip' ? 'rent' : 'return', p_payload: payload, p_request: requestId } as never);
+    if (error) { if (error.message.includes('Rental unavailable')) throw new Error('هذه السفينة غير متاحة للاستئجار حالياً'); fail(error.message); }
+    return data;
+  }
   if (action === 'staffInfo') {
     const { data } = await supabaseAdmin.rpc('admin_allowed', { p_actor: userId, p_permission: 'sanctions' });
     return { canMute: Boolean(data) };
@@ -258,6 +271,21 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (error || !admin) throw new Error('غير مصرح لك بهذه العملية');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    // Rented ships: no selling for gold, no upgrades, no new trips after the rental ends.
+    if (['sellBoat', 'upgradeBoat', 'upgradeTribeShip', 'startTrip'].includes(data.action) && playerId === context.userId) {
+      const { data: pg } = await supabaseAdmin.from('player_games').select('state').eq('user_id', playerId).maybeSingle();
+      const boats = ((pg?.state as { boats?: { id: unknown; rentUntil?: number | null }[] } | null)?.boats ?? []);
+      const rb = boats.find(b => String(b.id) === String((payload as { boatId?: unknown }).boatId) && b.rentUntil);
+      if (rb) {
+        if (data.action === 'sellBoat') {
+          const { data: sold, error } = await supabaseAdmin.rpc('rental_ship' as never, { p_actor: playerId, p_action: 'sellRented', p_payload: { boatId: String(rb.id) }, p_request: data.requestId } as never);
+          if (error) throw new Error(error.message.includes('fishing') ? 'لا يمكن بيع السفينة أثناء الصيد' : 'تعذر بيع السفينة');
+          return sold;
+        }
+        if (data.action !== 'startTrip') throw new Error('لا يمكن ترقية السفينة المستأجرة');
+        if (Number(rb.rentUntil) <= Date.now()) throw new Error('انتهت مدة استئجار هذه السفينة');
+      }
+    }
     if (data.action === 'load') {
       const { requestIp, requestUa } = await import('@/lib/request-ip.server'); const ua = requestUa();
       const { data: access, error: accessError } = await supabaseAdmin.rpc('game_access_check' as never, { p_player: context.userId, p_device: data.device ?? null, p_ip: requestIp(), p_ua: ua, p_email: String((context.claims as { email?: string }).email ?? '') } as never);

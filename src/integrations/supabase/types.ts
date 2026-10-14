@@ -1086,6 +1086,15 @@ export type Database = {
         Args: { p_actor: string; p_code: string; p_request: string }
         Returns: Json
       }
+      rental_ship: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_payload: Json
+          p_request: string
+        }
+        Returns: Json
+      }
       send_game_chat: {
         Args: {
           p_actor: string

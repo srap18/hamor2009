@@ -246,3 +246,23 @@ export const authPreflight = createServerFn({method:'POST'}).inputValidator((inp
   if(error) return {blocked:false};
   return {blocked:Boolean(blocked)};
 });
+
+const rentalShip=z.object({type:z.enum(['basic','trawler','xship','advanced','speedBoat','bigFishingBoat','ambush','yacht','advancedVessel','iceBoat','navalExpo','dredger','researchCenter','submarine','schooner','sailboat']),gold:z.number().int().min(0).max(1000000000),balance:z.number().int().min(0).max(100000),enabled:z.boolean()}).strict();
+export const getRentalConfig = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
+  const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(!allowed) throw new Error('ليس لديك صلاحية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:row}=await supabaseAdmin.from('game_catalog').select('data').eq('id','rentals').maybeSingle();
+  const ships=((row?.data as {ships?:unknown[]}|null)?.ships??[]).map(s=>rentalShip.safeParse(s)).filter(p=>p.success).map(p=>p.data!);
+  return {ships};
+});
+export const saveRentalConfig = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({ships:z.array(rentalShip).max(20),reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
+  const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  const seen=new Set<string>(); for(const s of data.ships){ if(seen.has(s.type)) throw new Error('السفينة مكررة في القائمة'); seen.add(s.type); if(s.enabled&&s.gold<=0&&s.balance<=0) throw new Error('حدد سعرًا بالذهب أو بالرصيد لكل سفينة مفعلة'); }
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {error}=await supabaseAdmin.from('game_catalog').upsert({id:'rentals',data:{ships:data.ships} as unknown as Json});
+  if(error) throw new Error('تعذر حفظ إعدادات الاستئجار');
+  await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'admin:rentals',request_id:data.requestId,details:{ships:data.ships,reason:data.reason} as unknown as Json,result:{ok:true}});
+  return {ok:true};
+});

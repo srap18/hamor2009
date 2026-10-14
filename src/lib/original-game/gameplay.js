@@ -9360,10 +9360,13 @@ async function confirmBuyBoat(type) {
 // Rented ships use one of the 3 fleet slots, last 24 hours, can't be sold or
 // upgraded and earn no gems. When the time ends the ship is removed; a trip
 // still running keeps the fish caught up to that moment (server decides).
-const RENT_SHIPS = [
-  { type: 'iceBoat', gold: 200000, balance: 4 },
-  { type: 'hurricaneMax', balance: 13 }
-];
+// Rentable ships and prices are set by the administration and loaded from the server.
+let RENT_SHIPS = [];
+async function loadRentShips() {
+  try { const list = await window.onlineRequest('getRentals'); RENT_SHIPS = (Array.isArray(list) ? list : []).filter(o => BOAT_TYPES[o.type]); }
+  catch (e) {}
+  return RENT_SHIPS;
+}
 function rentLeftText(boat) {
   const ms = Math.max(0, (boat && boat.rentUntil ? boat.rentUntil : 0) - Date.now());
   const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
@@ -9414,9 +9417,10 @@ function drawRentShipPics() {
     } catch (e) {}
   });
 }
-function openRentShipPage() {
+async function openRentShipPage() {
   const body = document.getElementById('mktBody');
-  const cards = RENT_SHIPS.map(o => {
+  await loadRentShips();
+  const cards = !RENT_SHIPS.length ? '<div class="shm-detail-note" style="text-align:center;">لا توجد سفن متاحة للاستئجار حالياً</div>' : RENT_SHIPS.map(o => {
     const def = BOAT_TYPES[o.type];
     const img = boatImages[o.type];
     const line = rentPriceLineHTML(o);
@@ -9528,7 +9532,7 @@ async function doRentShip(type, currency) {
     hideFullLoadingOverlay();
     console.error('rentShip failed:', err);
     const m = (err && err.message) || '';
-    _sbcOk(/Fleet is full/i.test(m) ? 'الأسطول ممتلئ!'
+    _sbcOk(/[\u0600-\u06ff]/.test(m) ? m : /Fleet is full/i.test(m) ? 'الأسطول ممتلئ!'
       : /Insufficient/i.test(m) ? 'رصيد غير كافٍ'
       : 'تعذر إتمام الاستئجار ❌');
   }
