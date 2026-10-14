@@ -83,6 +83,8 @@ window.oaSendJoinRequest = tribeId => window.onlineRequest('sendJoinRequest', { 
 window.oaFetchJoinRequests = async () => { try { return await window.onlineRequest('getJoinRequests'); } catch (e) { return []; } };
 window.oaAcceptJoinRequest = uid => window.onlineRequest('acceptJoinRequest', { uid: String(uid) });
 window.oaDeclineJoinRequest = (tid, uid) => window.onlineRequest('declineJoinRequest', { uid: String(uid) });
+window.oaPromoteModerator = uid => window.onlineRequest('promoteModerator', { targetUid: String(uid) });
+window.oaDemoteModerator = uid => window.onlineRequest('demoteModerator', { targetUid: String(uid) });
 window.oaFetchLeaderboard = () => window.onlineRequest('getPlayers');
 window.oaFetchPlayerIsland = uid => window.onlineRequest('getIsland', { targetUid: uid });
 window.oaFetchTribe = async () => {
@@ -103,6 +105,7 @@ window.oaFetchTribe = async () => {
     donationGoal: ((window.TRIBE_LEVEL_GOALS || {})[tribe.level || 1]) || tribe.donation || 1,
     myDonations: (members.find(m => m.isMe) || {}).donations || 0,
     isLeader: !!tribe.isLeader,
+    isModerator: !!tribe.isModerator,
     members,
     messages: []
   };
