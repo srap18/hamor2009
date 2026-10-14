@@ -9532,7 +9532,7 @@ async function doRentShip(type, currency) {
     hideFullLoadingOverlay();
     console.error('rentShip failed:', err);
     const m = (err && err.message) || '';
-    _sbcOk(/Fleet is full/i.test(m) ? 'الأسطول ممتلئ!'
+    _sbcOk(/[\u0600-\u06ff]/.test(m) ? m : /Fleet is full/i.test(m) ? 'الأسطول ممتلئ!'
       : /Insufficient/i.test(m) ? 'رصيد غير كافٍ'
       : 'تعذر إتمام الاستئجار ❌');
   }
