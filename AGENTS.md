@@ -36,3 +36,4 @@
 - Royal-ship gem trips are decided in the trip-finish transaction by a keyed per-trip hash, marked once per trip and credited on top of fish, so clients cannot reroll, double-claim, or lose fish.
 - Keep SEO in public leaf heads with truthful schema; never add hidden keyword content or other-game brand aliases.
 - Bans live in service-only ban tables checked on every game load and sign-in preflight; per-player in-memory flood limits guard server functions, because the database is the shared bottleneck.
+- Live wake-ups use database-sent pings on per-player unguessable public topics carrying no game data; the game re-fetches through authenticated calls and keeps slower polling as fallback, so reconnects can't duplicate or lose events.
