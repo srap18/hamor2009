@@ -13294,7 +13294,7 @@ function updateEnemyStar() {
 }
 async function oaCheckNewEnemy() {
   try {
-    if (typeof STATE === 'undefined' || !STATE._serverLoaded || typeof oaFetchEnemyLog !== 'function') return;
+    if (document.hidden || typeof STATE === 'undefined' || !STATE._serverLoaded || typeof oaFetchEnemyLog !== 'function') return;
     const list = await oaFetchEnemyLog();
     const latest = list.reduce((m, e) => Math.max(m, e.sortTs || 0), 0);
     STATE._latestEnemyTs = latest;
