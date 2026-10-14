@@ -3905,7 +3905,7 @@ function openTribeFromBadge(idx) {
 
 async function openTribeView(tribe) {
   if (!tribe) return;
-  if (tribe.mine) {
+  if (tribe.mine || (tribe.id && window._tribeData && window._tribeData.id === tribe.id)) {
     // The player's own tribe opens the real, full management screen —
     // only OTHER tribes get the simplified 2-tab view below.
     openQabila();
@@ -3917,7 +3917,7 @@ async function openTribeView(tribe) {
   // Real tribes (from the leaderboard/search) only carry a lightweight
   // summary — fetch the full doc (real members) before rendering. Mock
   // tribes (no real .id) already carry mockMembers/statement locally.
-  _tribeRankViewTribe = tribe.id ? ((await oaFetchTribeById(tribe.id)) || tribe) : tribe;
+  _tribeRankViewTribe = tribe.id && window.oaFetchTribeById ? ((await window.oaFetchTribeById(tribe.id)) || tribe) : tribe;
   renderTribeRankView();
   showScreen('tribeRankViewScreen');
 }
