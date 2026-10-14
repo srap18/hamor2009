@@ -393,6 +393,13 @@
       "when": 1791971325014,
       "tag": "0055_server_fish_freshness",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1791971797769,
+      "tag": "0056_fish_sale_floor_price",
+      "breakpoints": true
     }
   ]
 }
