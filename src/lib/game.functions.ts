@@ -265,6 +265,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       console.log('[load] access done', Date.now());
       if (a?.blocked) throw new Error(banMessage(a));
     }
+    if (data.action === 'load') console.log('[load] at 268');
     let monsterOpen: ReturnType<typeof monsterWindow> | null = null;
     if (data.action === 'attackMonster' || data.action === 'getTribeMonster' || data.action === 'claimMonsterGift') {
       const scope = ((payload as { scope?: MonsterScope }).scope ?? 'solo') as MonsterScope;
@@ -296,6 +297,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
       const { data: entries, error: eventsError } = await supabaseAdmin.from('game_audit')
         .select('id,actor_id,details,created_at').eq('player_id', targetUid).eq('action', 'applyAttack')
         .gt('created_at', new Date(since).toISOString()).lte('created_at', new Date(serverNow).toISOString())
+    if (data.action === 'load') console.log('[load] at 299');
         .order('created_at', { ascending: false }).limit(100);
       if (eventsError) throw new Error('تعذر تحديث الهجمات');
       // Expose only accepted visual events for this ocean, never audit details/results or player snapshots.
@@ -337,6 +339,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         const {error:saveError}=await context.supabase.from('profiles').update({preferences:{...preferences,notificationSeenAt:seenAt}}).eq('id',context.userId);
         if(saveError) throw new Error('تعذر حفظ قراءة التنبيهات');
         return {seenAt};
+    if (data.action === 'load') console.log('[load] at 340');
       }
       const since=new Date(Date.now()-7*86400000).toISOString(), nowIso=new Date().toISOString();
       const [{data:entries,error},{data:evs},{data:comps}]=await Promise.all([
@@ -397,6 +400,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
     let hiddenIds = new Set<string>();
     // Gameplay visibility is deliberately projected, never a player's entire snapshot.
     if (data.action === 'searchPlayers' || data.action === 'getPlayers' || data.action === 'getIsland') {
+    if (data.action === 'load') console.log('[load] at 400');
       // Owner and staff accounts are hidden from rankings, search and island visits.
       const [{ data: ownerRows }, { data: staffRows }] = await Promise.all([supabaseAdmin.from('user_roles').select('user_id').eq('role', 'admin'), supabaseAdmin.from('admin_staff').select('user_id')]);
       hiddenIds = new Set([...(ownerRows ?? []), ...(staffRows ?? [])].map(r => r.user_id));
@@ -451,6 +455,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
         throw new Error(giftError.message.includes('do not own') ? 'do not own — ليس لديك هذه الخلفية' : giftError.message.includes('suspended') ? 'الحساب موقوف' : 'تعذر إرسال الخلفية');
       }
       return gift;
+    if (data.action === 'load') console.log('[load] at 454');
     }
     if (data.action === 'upgradeTribeShip') {
       const { data: up, error: upError } = await supabaseAdmin.rpc('upgrade_tribe_ship', { p_actor: context.userId, p_boat: String(payload.boatId), p_request: data.requestId });
