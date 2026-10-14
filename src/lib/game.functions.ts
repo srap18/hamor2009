@@ -84,6 +84,11 @@ const extraSchemas: Record<string, z.ZodTypeAny> = {
   donateGold: z.object({}).strict(),
   saveDisplayName: z.object({ name: z.string().min(1).max(40) }).strict(),
   getTribeLeaderboard: z.object({}).strict(),
+  getTribeById: z.object({ tribeId: z.string().uuid() }).strict(),
+  sendJoinRequest: z.object({ tribeId: z.string().uuid() }).strict(),
+  getJoinRequests: z.object({}).strict(),
+  acceptJoinRequest: z.object({ uid: z.string().uuid() }).strict(),
+  declineJoinRequest: z.object({ uid: z.string().uuid() }).strict(),
   donateFish: z.object({ fishKey: z.string().regex(/^[A-Za-z]{2,30}$/) }).strict(),
   exchangeGems: z.object({ key: z.enum(['bomb_atomic', 'lucky']) }).strict(),
   buyTribeLogo: z.object({ itemType: z.literal('tribeLogo'), itemKey: z.string().min(1).max(20), qty: z.number().optional() }).strict(),
@@ -147,14 +152,25 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     if (error) throw new Error('تعذر حفظ الاسم');
     return { ok: true, name: saved.display_name };
   }
-  if (action === 'getTribeLeaderboard') {
+  if (action === 'sendJoinRequest' || action === 'getJoinRequests' || action === 'acceptJoinRequest' || action === 'declineJoinRequest') {
+    const { data, error } = await supabaseAdmin.rpc('tribe_join_transaction', { p_actor: userId, p_action: action, p_payload: payload as Json, p_request: requestId });
+    if (error) {
+      const m = error.message;
+      const map: [string, string][] = [['Already in tribe', 'لديك قبيلة بالفعل'], ['Request already sent', 'أرسلت طلب انضمام لهذه القبيلة بالفعل'], ['Too many pending', 'لديك طلبات انضمام كثيرة معلقة'], ['Tribe full', 'القبيلة ممتلئة'], ['Tribe not found', 'القبيلة غير موجودة'], ['Request not found', 'الطلب غير موجود'], ['Player already in tribe', 'اللاعب انضم لقبيلة أخرى'], ['Leader only', 'هذه العملية لشيخ القبيلة فقط'], ['Account suspended', 'الحساب موقوف']];
+      throw new Error(map.find(([k]) => m.includes(k))?.[1] ?? 'تعذر تنفيذ العملية');
+    }
+    if (action === 'getJoinRequests') return ((data as { uid: string; name: string; coins: number }[] | null) ?? []).map(r => ({ ...r, name: cleanText(r.name ?? 'لاعب'), profilePic: null }));
+    return data;
+  }
+  if (action === 'getTribeLeaderboard' || action === 'getTribeById') {
     // Public ranking projection only: tribe identity, level, donations and member names.
-    const { data: tribes } = await supabaseAdmin.from('game_tribes').select('id,name,logo,level,donation,statement,leader_id').order('donation', { ascending: false }).limit(50);
+    const base = supabaseAdmin.from('game_tribes').select('id,name,logo,level,donation,statement,leader_id');
+    const { data: tribes } = action === 'getTribeById' ? await base.eq('id', String(payload.tribeId)).limit(1) : await base.order('donation', { ascending: false }).limit(50);
     const tids = (tribes ?? []).map(t => t.id);
     const { data: members } = tids.length ? await supabaseAdmin.from('game_tribe_members').select('tribe_id,player_id,donations').in('tribe_id', tids) : { data: [] };
     const names = await nameMap([...new Set((members ?? []).map(m => m.player_id))]);
     return (tribes ?? []).map(t => ({ id: t.id, name: cleanText(t.name), logo: t.logo, level: t.level, donation: Number(t.donation), statement: cleanText(t.statement ?? ''),
-      mockMembers: (members ?? []).filter(m => m.tribe_id === t.id).map(m => ({ uid: m.player_id, name: names.get(m.player_id) ?? 'لاعب', donations: Number(m.donations), isSheikh: m.player_id === t.leader_id })) }));
+      mockMembers: (members ?? []).filter(m => m.tribe_id === t.id).map(m => ({ uid: m.player_id, name: names.get(m.player_id) ?? 'لاعب', donations: Number(m.donations), isSheikh: m.player_id === t.leader_id })) })).slice(0, action === 'getTribeById' ? 1 : 50).reduce((acc: unknown, t, _i, arr) => action === 'getTribeById' ? (arr[0] ?? null) : arr, null);
   }
   if (action === 'getFriends' || action === 'getFriendRequests') {
     const { data } = action === 'getFriends' ? await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'accepted').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(200) : await supabaseAdmin.from('game_friends').select('requester_id,addressee_id').eq('status', 'pending').eq('addressee_id', userId).limit(100);
@@ -352,11 +368,15 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (!ids.length) return data.action === 'getIsland' ? null : [];
       const { data: profiles, error: profileError } = await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids);
       if (profileError) throw new Error('تعذر تحميل اللاعبين');
+      const { data: memberships } = data.action === 'getPlayers' ? await supabaseAdmin.from('game_tribe_members').select('player_id,tribe_id').in('player_id', ids) : { data: [] };
+      const tribeIds = [...new Set((memberships ?? []).map(m => m.tribe_id))];
+      const { data: tribeRows } = tribeIds.length ? await supabaseAdmin.from('game_tribes').select('id,name,logo').in('id', tribeIds) : { data: [] };
+      const tribeFor = (uid: string) => { const tid = memberships?.find(m => m.player_id === uid)?.tribe_id; const t = tid ? tribeRows?.find(r => r.id === tid) : null; return t ? { id: t.id, name: escape(t.name), logo: t.logo } : null; };
       const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
       const project = (game: typeof games[number]) => {
         const state = game.state as Record<string, Json | undefined>;
         const name = escape(profiles?.find(p => p.id === game.user_id)?.display_name ?? 'اللاعب');
-        if (data.action === 'getPlayers') return { id: game.user_id, name, coins: Number(state.totalEarned ?? 0), profilePic: null };
+        if (data.action === 'getPlayers') return { id: game.user_id, name, coins: Number(state.totalEarned ?? 0), profilePic: null, tribe: tribeFor(game.user_id) };
         const fields = ['id', 'type', 'fishing', 'fishCount', 'upgradeLevel', 'customName', '_health', '_healthTs', 'hasMurshid', 'hasSailor', 'hasLucky', 'hasPolice', 'hasThief', 'murshidUntil', 'sailorUntil', 'luckyUntil', 'policeUntil', 'thiefUntil'];
         const boats = Array.isArray(state.boats) ? state.boats.filter((b): b is Record<string, Json | undefined> => Boolean(b) && typeof b === 'object' && !Array.isArray(b)).map(boat => Object.fromEntries(fields.filter(k => boat[k] !== undefined).map(k => [k, k === 'customName' ? escape(String(boat[k])) : boat[k]]))) : [];
         return { uid: game.user_id, name, boats, activeBg: state.activeBg, activeBgExpiry: state.activeBgExpiryMs, warBgType: state._ownWarBgType, warBgExpiry: state._ownWarBgExpiry, signMessage: state._ownSignMessage, signExpiry: state._ownSignExpiry, signAttackerName: state._ownSignAttackerName, signAttackerUid: state._ownSignAttackerUid };
