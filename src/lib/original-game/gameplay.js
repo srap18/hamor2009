@@ -2104,11 +2104,13 @@ function removeFishingNet(boatId) {
 function allMyBoatsFishing() {
   if (!(STATE.boats.length > 0 && STATE.boats.every(b => b.fishing))) return false;
   // Server-enforced too: at least 3 eligible ships (market level 6+ or tribe ships) out fishing.
-  return STATE.boats.filter(b => b.fishing && (['lightning','fireship','hurricane'].includes(b.type) || (b.upgradeLevel || 1) >= 6)).length >= 3;
+  // Same list the server uses: tribe ships + market ships ranked 6th or later (not upgrade level).
+  const ELIGIBLE = ['lightning','fireship','hurricane','hurricaneMax','schooner','xship','bigFishingBoat','ambush','yacht','advancedVessel','iceBoat','dredger','navalExpo','researchCenter','submarine'];
+  return STATE.boats.filter(b => b.fishing && ELIGIBLE.includes(b.type)).length >= 3;
 }
 
 function showAttackBlockedMessage() {
-  document.getElementById('sbcTitle').textContent = 'لا يمكنك الهجوم! يجب أن تكون لديك 3 سفن مؤهلة على الأقل في رحلات الصيد. تُحتسب سفن سوق السفن من المرتبة السادسة فما بعدها، بالإضافة إلى سفن القبيلة (البرق والنار والإعصار) بجميع مستوياتها. ويجب أن تكون جميع سفنك في رحلات صيد وفق شروط النظام.';
+  document.getElementById('sbcTitle').textContent = 'لا يمكنك الهجوم! يجب أن تمتلك 3 سفن من المستوى السادس فما فوق، وجميعها في رحلات الصيد.';
   document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
   document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
 }
