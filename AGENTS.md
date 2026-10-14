@@ -38,4 +38,4 @@
 - Live wake-ups are data-free DB pings on unguessable per-player topics; the game re-fetches via authenticated calls with slower polling fallback, so reconnects can't duplicate or lose events.
 - Android app builds only in CI as an isolated Capacitor wrapper of the published site, keeping native deps out of the web bundle.
 
-- Read all ranking rows in stable bounded batches with ranking-only fields; no player cap.
+- Read every ranking row in stable bounded batches, ranking fields only; no player cap.
