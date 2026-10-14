@@ -30,6 +30,11 @@ jobs:
         with:
           packages: ''
 
+      - name: Add Android SDK 36
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
+
       - name: Create isolated native wrapper
         run: |
           mkdir -p /tmp/app/www /tmp/app/assets
@@ -61,13 +66,14 @@ jobs:
           grep -q "com.android.vending.BILLING" app/src/main/AndroidManifest.xml
           sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">${APP_NAME}</string>#; s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">${APP_NAME}</string>#" app/src/main/res/values/strings.xml
           
-          # متطلبات Google Play: أقل إصدار 24 والهدف 35
+          # متطلبات Google Play: أقل إصدار 24 والهدف 36
           test -f variables.gradle
           sed -i 's/minSdkVersion = .*/minSdkVersion = 24/' variables.gradle
-          sed -i 's/targetSdkVersion = .*/targetSdkVersion = 35/' variables.gradle
-          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 35/' variables.gradle
+          sed -i 's/targetSdkVersion = .*/targetSdkVersion = 36/' variables.gradle
+          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 36/' variables.gradle
           grep -q "minSdkVersion = 24" variables.gradle
-          grep -q "targetSdkVersion = 35" variables.gradle
+          grep -q "targetSdkVersion = 36" variables.gradle
+          grep -q "compileSdkVersion = 36" variables.gradle
           # رقم إصدار جديد لكل بناء حتى يقبله المتجر
           sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER}/" app/build.gradle
           cat variables.gradle
