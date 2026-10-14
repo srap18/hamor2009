@@ -116,7 +116,7 @@ window.openRedeemCode = () => {
       btn.disabled = true; msg.style.color = '#fff'; msg.textContent = 'جارٍ التحقق...';
       try {
         const r = await oaCallFunction('redeemCode', '', { code });
-        if (r && r.state) applyOnlineState(r.state, 'refresh');
+        if (r && r.state) applyOnlineState(r.state, 'redeemCode');
         msg.style.color = '#86efac'; msg.textContent = 'تم تفعيل الكود واستلام الجوائز 🎉'; input.value = '';
         if (typeof refreshMarketCurrencyBar === 'function') refreshMarketCurrencyBar();
       } catch (e) { msg.style.color = '#fca5a5'; msg.textContent = e.message || 'الكود غير صحيح'; }
