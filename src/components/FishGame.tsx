@@ -1,18 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import harbor from "@/assets/harbor.jpg";
-import boatImg from "@/assets/boat.png";
-import ic_home from "@/assets/ic-home.png";
-import ic_store from "@/assets/ic-store.png";
-import ic_tribe from "@/assets/ic-tribe.png";
-import ic_shop from "@/assets/ic-shop.png";
-import ic_rank from "@/assets/ic-rank.png";
-import ic_skull from "@/assets/ic-skull.png";
-import ic_helm from "@/assets/ic-helm.png";
-import ic_gift from "@/assets/ic-gift.png";
-import ic_scroll from "@/assets/ic-scroll.png";
-import ic_medal from "@/assets/ic-medal.png";
-import ic_coin from "@/assets/ic-coin.png";
-import ic_cash from "@/assets/ic-cash.png";
+import boatImg from "@/assets/web/boat.png";
+import ic_home from "@/assets/web/ic-home.png";
+import ic_store from "@/assets/web/ic-store.png";
+import ic_tribe from "@/assets/web/ic-tribe.png";
+import ic_shop from "@/assets/web/ic-shop.png";
+import ic_rank from "@/assets/web/ic-rank.png";
+import ic_skull from "@/assets/web/ic-skull.png";
+import ic_helm from "@/assets/web/ic-helm.png";
+import ic_gift from "@/assets/web/ic-gift.png";
+import ic_scroll from "@/assets/web/ic-scroll.png";
+import ic_medal from "@/assets/web/ic-medal.png";
+import ic_coin from "@/assets/web/ic-coin.png";
+import ic_cash from "@/assets/web/ic-cash.png";
 import { BOATS, FISH, fmt, priceAt, useGame, type GameState } from "@/lib/fish-state";
 
 type Screen =
