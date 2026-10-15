@@ -2720,13 +2720,7 @@ function applyCrewMidTrip(boat, key) {
 function goFishing(id) {
   hideAllMenus();
   const boat = STATE.boats.find(b=>b.id===id);
-  const penalty = STATE.stealPenalty;
-  const serverNow = Date.now() + (window.MON_SERVER_OFFSET || 0);
-  if (penalty && String(penalty.boatId) === String(id) && Number(penalty.until || 0) > serverNow) {
-    const mins = Math.max(1, Math.ceil((Number(penalty.until) - serverNow) / 60000));
-    sbcInfoMsg(`هذه السفينة معاقبة بسبب إيقاف السرقة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`);
-    return;
-  }
+  // The stop-theft penalty blocks stealing only; fishing stays allowed.
   if(boat && boat.rentUntil && Date.now() >= boat.rentUntil) { sbcInfoMsg('انتهت مدة استئجار هذه السفينة'); checkRentalExpiry(true); return; }
   if(!canBoatFish(boat)) { showLowHealthBlockedMessage(id); return; }
   const def  = Object.assign({}, BOAT_TYPES[boat.type]);
@@ -5266,10 +5260,10 @@ function confirmStealWithShip(myBoatId, targetBoatId) {
 
   const penalty = STATE.stealPenalty;
   const serverNow = Date.now() + (window.MON_SERVER_OFFSET || 0);
-  if (penalty && String(penalty.boatId) === String(myBoat.id) && Number(penalty.until || 0) > serverNow) {
+  if (penalty && Number(penalty.until || 0) > serverNow) {
     const left = Number(penalty.until) - serverNow;
     const mins = Math.max(1, Math.ceil(left / 60000));
-    document.getElementById('sbcTitle').textContent = `هذه السفينة معاقبة بسبب إيقاف السرقة — باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`;
+    document.getElementById('sbcTitle').textContent = `أنت معاقب بسبب إيقاف السرقة — لا يمكنك السرقة بأي سفينة، باقي ${mins >= 60 ? 'ساعة' : mins + ' دقيقة'}`;
     document.getElementById('sbcBtns').innerHTML = `<div style="margin:0 10px 10px;">${sbcRow('', 'حسناً', true)}</div>`;
     document.getElementById('shipBuyConfirmOverlay').style.display = 'flex';
     return;

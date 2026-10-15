@@ -534,14 +534,14 @@ export const gameOperation = createServerFn({ method: 'POST' })
       }
       return tribeResult;
     }
-    if (data.action === 'startSteal' || data.action === 'startTrip') {
+    // Stop-theft penalty: blocks stealing with ANY of the thief's ships, never fishing.
+    if (data.action === 'startSteal') {
       const { data: penalty } = await supabaseAdmin
         .from('game_steal_penalties')
         .select('boat_id,penalty_until')
         .eq('player_id', context.userId)
         .maybeSingle();
-      const requestedBoatId = data.action === 'startSteal' ? payload.myBoatId : payload.boatId;
-      if (penalty && penalty.boat_id === String(requestedBoatId)) {
+      if (penalty) {
         const penaltyUntil = new Date(penalty.penalty_until).getTime();
         if (penaltyUntil > Date.now()) {
           throw new Error(`Boat penalty:${penaltyUntil}`);
