@@ -5,6 +5,7 @@ import { lovable } from '@/integrations/lovable';
 import { useServerFn } from '@tanstack/react-start';
 import { authPreflight } from '@/lib/admin.functions';
 import { getDeviceId } from '@/lib/device-fingerprint';
+import { nativeGoogleSignIn } from '@/lib/native-app';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronDown, Download, Mail, Share, X } from 'lucide-react';
@@ -90,7 +91,7 @@ export function AuthForm() {
         {mode !== 'forgot' && <label htmlFor="auth-password" className="block space-y-2">كلمة المرور<Input id="auth-password" dir="ltr" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} /></label>}
         <Button className="w-full" disabled={busy}>{busy ? 'جارٍ الإرسال…' : mode === 'signup' ? 'إنشاء حساب' : mode === 'forgot' ? 'إرسال رابط الاستعادة' : 'دخول'}</Button>
       </form>
-      {mode !== 'forgot' && <><Button variant="secondary" className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { const result = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin }); if (result.error) setMessage('تعذر الدخول باستخدام Google'); else if (!result.redirected) await navigate({ to: '/play', replace: true }); } catch { setMessage('تعذر الدخول باستخدام Google'); } finally { setBusy(false); } }}>المتابعة باستخدام Google</Button><div className="auth-divider"><span>أو</span></div></>}
+      {mode !== 'forgot' && <><Button variant="secondary" className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { if (await nativeGoogleSignIn()) return; const result = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin }); if (result.error) setMessage('تعذر الدخول باستخدام Google'); else if (!result.redirected) await navigate({ to: '/play', replace: true }); } catch { setMessage('تعذر الدخول باستخدام Google'); } finally { setBusy(false); } }}>المتابعة باستخدام Google</Button><div className="auth-divider"><span>أو</span></div></>}
       <Button variant="outline" className="w-full gap-2" onClick={() => setMode(mode === 'forgot' ? 'login' : mode)}><Mail size={18} />المتابعة بالبريد الإلكتروني<ChevronDown size={17} /></Button>
       <Button variant="outline" className="w-full gap-2" onClick={() => void install()}><Download size={18} />تثبيت التطبيق</Button>
       <div className="flex justify-between gap-2"><Button variant="link" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setMessage(''); }}>{mode === 'signup' ? 'لديّ حساب' : 'حساب جديد'}</Button><Button variant="link" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setMessage(''); }}>{mode === 'forgot' ? 'العودة للدخول' : 'نسيت كلمة المرور؟'}</Button></div>
