@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>لا يوجد اتصال بالإنترنت</title>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; color: #f3e2b3;
+    background: radial-gradient(ellipse at center, #123456 0%, #0b1a2b 60%, #050c15 100%); overflow: hidden; user-select: none; }
+  .wrap { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px 24px; text-align: center; box-sizing: border-box; }
+  .icon { font-size: 80px; }
+  h1 { margin: 0; font-size: 24px; color: #e8c06a; }
+  p { margin: 0; max-width: 320px; line-height: 1.7; color: #cbd5e1; }
+  button { margin-top: 10px; background: linear-gradient(180deg, #f2d27f, #b3832a); color: #1a1205; border: 0; border-radius: 12px; padding: 12px 28px; font-size: 16px; font-weight: 800; font-family: inherit; }
+  .hint { font-size: 12px; color: #8aa6bf; }
+  .brand { position: absolute; bottom: 16px; left: 0; right: 0; font-size: 12px; color: #6d8aa3; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="icon">📡</div>
+    <h1>لا يوجد اتصال بالإنترنت</h1>
+    <p>تحقق من الواي فاي أو بيانات الجوال. ستعود اللعبة تلقائيًا عند رجوع الاتصال.</p>
+    <button id="retry" onclick="retry()">إعادة المحاولة</button>
+    <div class="hint" id="hint">في انتظار عودة الاتصال…</div>
+  </div>
+  <div class="brand">هامور شابك 361</div>
+<script>
+  var TARGET = "https://www.hamorshabak.com/play";
+  var checking = false;
+  function hint(t) { document.getElementById('hint').textContent = t; }
+  function ping() {
+    return fetch("https://www.hamorshabak.com/manifest.webmanifest?_=" + Date.now(), { cache: "no-store", mode: "no-cors" })
+      .then(function () { return true; }).catch(function () { return false; });
+  }
+  function retry() {
+    if (checking) return; checking = true;
+    var b = document.getElementById('retry'); b.disabled = true; hint('جارٍ التحقق…');
+    ping().then(function (ok) {
+      checking = false; b.disabled = false;
+      if (ok) { hint('عاد الاتصال، جارٍ فتح اللعبة…'); location.replace(TARGET); }
+      else hint('ما زال الاتصال مقطوعًا.');
+    });
+  }
+  window.addEventListener('online', retry);
+  setInterval(function () { if (navigator.onLine) retry(); }, 5000);
+</script>
+</body>
+</html>

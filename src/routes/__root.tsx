@@ -15,6 +15,8 @@ import homeIcon from '../assets/hamour-icon-180.png.asset.json';
 import browserIcon from '../assets/hamour-icon-192.png.asset.json';
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from '@/integrations/supabase/client';
+import { OfflineOverlay } from '@/components/OfflineOverlay';
+import { installNativeApp } from '@/lib/native-app';
 
 function NotFoundComponent() {
   return (
@@ -124,6 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  useEffect(() => { installNativeApp(); }, []);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (!['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) return;
@@ -137,6 +140,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <OfflineOverlay />
     </QueryClientProvider>
   );
 }
