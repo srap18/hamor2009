@@ -456,6 +456,20 @@
       "when": 1792026811038,
       "tag": "0064_competition_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1792047010257,
+      "tag": "0065_competition_exclude_staff",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1792047027248,
+      "tag": "0066_competition_exclude_admin_only",
+      "breakpoints": true
     }
   ]
 }
