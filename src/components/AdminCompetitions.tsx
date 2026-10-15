@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Trophy } from 'lucide-react';
-import { listCompetitions, competitionAction } from '@/lib/admin.functions';
+import { listCompetitions, competitionAction, deleteCompetition } from '@/lib/admin.functions';
 import { currencies, competitionMetrics, itemName, number, date } from '@/lib/admin-labels';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,7 @@ type Catalog = Record<string, Record<string, Record<string, unknown>>>;
 const field = 'w-full h-10 rounded-md border border-input bg-background px-3 text-sm';
 
 export function AdminCompetitions({ catalog }: { catalog: Catalog }) {
-  const fetchList = useServerFn(listCompetitions); const act = useServerFn(competitionAction);
+  const fetchList = useServerFn(listCompetitions); const act = useServerFn(competitionAction); const del = useServerFn(deleteCompetition);
   const { data, refetch } = useQuery({ queryKey: ['admin-competitions'], queryFn: () => fetchList() });
   const [f, setF] = useState({ title: '', description: '', metric: 'fishSold', fishKey: '', winners: '3', start: '', end: '', type: 'currency', key: 'coins', amount: '1000', reason: '' });
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
@@ -50,7 +50,7 @@ export function AdminCompetitions({ catalog }: { catalog: Catalog }) {
         <p className="text-sm mt-2">{competitionMetrics[c.metric]}{c.fish_key ? ` — ${itemName(c.fish_key)}` : ''} · أفضل {c.winners} · الجائزة {rewardText(c.reward as Record<string, unknown>)}</p>
         <p className="text-xs text-muted-foreground my-2">{date(c.starts_at)} — {date(c.ends_at)}</p>
         <ol className="text-sm space-y-1 my-3">{c.board.slice(0, 10).map((r, i) => <li key={r.player_id} className="flex justify-between"><span>{i + 1}. {r.display_name}</span><span>{number(r.score)}</span></li>)}{!c.board.length && <li className="text-muted-foreground">لا يوجد مشاركون بعد</li>}</ol>
-        <div className="flex flex-wrap gap-2">{!c.settled_at && <Button variant="outline" size="sm" disabled={busy} onClick={() => void run('competition:toggle', { competitionId: c.id, active: !c.active })}>{c.active ? 'إيقاف' : 'تفعيل'}</Button>}{!c.settled_at && ended && <Button size="sm" disabled={busy} onClick={() => void run('competition:settle', { competitionId: c.id })}>توزيع الجوائز على الفائزين</Button>}</div>
+        <div className="flex flex-wrap gap-2">{!c.settled_at && <Button variant="outline" size="sm" disabled={busy} onClick={() => void run('competition:toggle', { competitionId: c.id, active: !c.active })}>{c.active ? 'إيقاف' : 'تفعيل'}</Button>}{!c.settled_at && ended && <Button size="sm" disabled={busy} onClick={() => void run('competition:settle', { competitionId: c.id })}>توزيع الجوائز على الفائزين</Button>}<Button variant="destructive" size="sm" disabled={busy} onClick={() => { if (f.reason.trim().length < 3) { setMsg('اكتب سبب العملية أولًا'); return; } if (!window.confirm(`حذف المنافسة «${c.title}» نهائيًا؟`)) return; setBusy(true); setMsg(''); void del({ data: { competitionId: c.id, reason: f.reason, requestId: crypto.randomUUID() } }).then(() => { setMsg('حُذفت المنافسة وسُجلت في السجلات.'); return refetch(); }).catch((e: unknown) => setMsg(e instanceof Error ? e.message : 'تعذر الحذف')).finally(() => setBusy(false)); }}>حذف</Button></div>
       </article>; })}
       {data && !data.competitions.length && <p className="text-muted-foreground py-12">لا توجد منافسات بعد</p>}
     </div></section>

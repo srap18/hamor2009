@@ -178,6 +178,14 @@ export const listCompetitions = createServerFn({method:'GET'}).middleware([requi
   const boards=await Promise.all(list.map(async c=>{const {data:rows,error:e}=await context.supabase.rpc('competition_scores',{p_comp:c.id});if(e)throw new Error('تعذر تحميل الترتيب');return {...c,board:(rows??[]).slice(0,50),mine:(rows??[]).findIndex(r=>r.player_id===context.userId)+1,myScore:(rows??[]).find(r=>r.player_id===context.userId)?.score??0};}));
   return {userId:context.userId,competitions:boards};
 });
+export const deleteCompetition = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({competitionId:z.string().uuid(),reason:z.string().trim().min(3).max(200),requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
+  const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'events'});
+  if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:result,error}=await supabaseAdmin.rpc('competition_delete',{p_actor:context.userId,p_comp:data.competitionId,p_request:data.requestId});
+  if(error) throw new Error(/[؀-ۿ]/.test(error.message)?error.message:'تعذر حذف المنافسة');
+  return result;
+});
 
 const codeReward = z.object({ type: z.enum(['currency','crew','weapon','toolbox','bg']), key: z.string().min(1).max(50), amount: z.number().int().min(1).max(1000000000) }).strict();
 const codeSchemas: Record<string,z.ZodTypeAny> = {
