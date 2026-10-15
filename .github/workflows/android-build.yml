@@ -65,6 +65,16 @@ jobs:
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.android.vending.BILLING" />#' app/src/main/AndroidManifest.xml
           grep -q "com.android.vending.BILLING" app/src/main/AndroidManifest.xml
           sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">${APP_NAME}</string>#; s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">${APP_NAME}</string>#" app/src/main/res/values/strings.xml
+
+          # منع الوضع الداكن للجهاز من تغيير ألوان اللعبة داخل التطبيق
+          STYLES=app/src/main/res/values/styles.xml
+          sed -i 's/Theme.AppCompat.DayNight.NoActionBar/Theme.AppCompat.Light.NoActionBar/g' "$STYLES"
+          sed -i 's#<style name="AppTheme.NoActionBar"\([^>]*\)>#<style name="AppTheme.NoActionBar"\1>\n        <item name="android:forceDarkAllowed">false</item>#' "$STYLES"
+          grep -q "Theme.AppCompat.Light.NoActionBar" "$STYLES"
+          grep -q "forceDarkAllowed" "$STYLES"
+          rm -rf app/src/main/res/values-night
+          cat "$STYLES"
+
           
           # متطلبات Google Play: أقل إصدار 24 والهدف 36
           test -f variables.gradle
