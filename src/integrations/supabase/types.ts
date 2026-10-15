@@ -961,6 +961,10 @@ export type Database = {
         }
         Returns: Json
       }
+      competition_delete: {
+        Args: { p_actor: string; p_comp: string; p_request: string }
+        Returns: Json
+      }
       competition_scores: {
         Args: { p_comp: string }
         Returns: {
