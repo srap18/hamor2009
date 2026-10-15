@@ -470,6 +470,13 @@
       "when": 1792047027248,
       "tag": "0066_competition_exclude_admin_only",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1792056837721,
+      "tag": "0067_chat_mute_notice_and_ship_rank",
+      "breakpoints": true
     }
   ]
 }
