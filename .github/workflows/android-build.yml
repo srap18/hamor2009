@@ -40,7 +40,7 @@ jobs:
           mkdir -p /tmp/app/www /tmp/app/assets
           cd /tmp/app
           npm init -y >/dev/null
-          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets @capgo/native-purchases@7
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app@7 @capacitor/browser@7 @capacitor/assets @capgo/native-purchases@7
           cat > www/index.html <<EOF
           <!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${APP_URL}"><title>${APP_NAME}</title>
           EOF
@@ -64,6 +64,32 @@ jobs:
         run: |
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.android.vending.BILLING" />#' app/src/main/AndroidManifest.xml
           grep -q "com.android.vending.BILLING" app/src/main/AndroidManifest.xml
+
+          # صفحة انقطاع الإنترنت داخل التطبيق + ثبات حجم الخط + زر الرجوع
+          MANIFEST=app/src/main/AndroidManifest.xml
+          cp "$GITHUB_WORKSPACE/branding/android/native/MainActivity.java" app/src/main/java/com/hamorshabak/game/MainActivity.java
+          mkdir -p app/src/main/assets
+          cp "$GITHUB_WORKSPACE/branding/android/native/offline.html" app/src/main/assets/offline.html
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' "$MANIFEST"
+
+          # العودة للتطبيق بعد تسجيل الدخول بجوجل (com.hamorshabak.game://auth)
+          sed -i 's#android:launchMode="[^"]*"#android:launchMode="singleTask"#' "$MANIFEST"
+          sed -i 's#<category android:name="android.intent.category.LAUNCHER" />\s*</intent-filter>#&#' "$MANIFEST"
+          python3 - "$MANIFEST" <<'PY'
+          import sys, re
+          p = sys.argv[1]; s = open(p).read()
+          link = ('\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n'
+                  '                <category android:name="android.intent.category.DEFAULT" />\n'
+                  '                <category android:name="android.intent.category.BROWSABLE" />\n'
+                  '                <data android:scheme="com.hamorshabak.game" android:host="auth" />\n            </intent-filter>')
+          s, n = re.subn(r'(<category android:name="android.intent.category.LAUNCHER" />\s*</intent-filter>)', r'\1' + link, s, count=1)
+          assert n == 1, "launcher intent-filter not found"
+          open(p, 'w').write(s)
+          PY
+          grep -q 'android:scheme="com.hamorshabak.game"' "$MANIFEST"
+          grep -q 'launchMode="singleTask"' "$MANIFEST"
+          grep -q "BridgeWebViewClient" app/src/main/java/com/hamorshabak/game/MainActivity.java
+          test -f app/src/main/assets/offline.html
           sed -i "s#<string name=\"app_name\">.*</string>#<string name=\"app_name\">${APP_NAME}</string>#; s#<string name=\"title_activity_main\">.*</string>#<string name=\"title_activity_main\">${APP_NAME}</string>#" app/src/main/res/values/strings.xml
 
           # منع الوضع الداكن للجهاز من تغيير ألوان اللعبة داخل التطبيق
