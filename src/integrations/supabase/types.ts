@@ -939,6 +939,7 @@ export type Database = {
         }
         Returns: Json
       }
+      chat_mute_message: { Args: { p_player: string }; Returns: string }
       claim_game_event: {
         Args: { p_actor: string; p_event: string; p_request: string }
         Returns: Json
