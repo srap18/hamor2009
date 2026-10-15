@@ -4553,6 +4553,7 @@ function spDoSend(id, p) {
     .catch(function (err) {
       console.error('sendChatMessage failed:', err);
       p.failed = true; spRenderMsgs(false);
+      if (err && err.message) spToast(err.message);
     });
 }
 function spRetry(id, p) {
@@ -4735,6 +4736,7 @@ function spGDoSend(p) {
       console.error('sendGlobalChatMessage failed:', err);
       p.failed = true;
       if (((err && err.message) || '').indexOf('resource-exhausted') !== -1) spToast('انتظر قليلاً قبل إرسال رسالة أخرى');
+      else if (err && err.message) spToast(err.message);
       spGRender(false, false, true);
     });
 }
