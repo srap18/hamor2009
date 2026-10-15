@@ -74,7 +74,6 @@ jobs:
 
           # العودة للتطبيق بعد تسجيل الدخول بجوجل (com.hamorshabak.game://auth)
           sed -i 's#android:launchMode="[^"]*"#android:launchMode="singleTask"#' "$MANIFEST"
-          sed -i 's#<category android:name="android.intent.category.LAUNCHER" />\s*</intent-filter>#&#' "$MANIFEST"
           python3 - "$MANIFEST" <<'PY'
           import sys, re
           p = sys.argv[1]; s = open(p).read()
