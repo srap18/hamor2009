@@ -2,7 +2,7 @@
 
 ## Attack shields
 - [x] Add approved durations/currencies, nautical icon, store/inventory activation and audited server-time attack protection.
-- [ ] Verify purchases, activation, replay, expiry and mobile display without publishing.
+- [x] Rolled-back server test on owner-owned accounts verified all three prices, stock consumption, duration stacking, replay, missing stock, attack rejection without weapon spending and expired-shield release. No lasting player changes. Authenticated 390×844 Chromium verified three loaded icons, placement, 24h price and purchase confirmation with no errors/overflow; no live purchase or physical-device test. Build OK; not published.
 
 ## Reference administration and gift codes
 - [x] Match reference slate sidebar, emerald quick creation, fuchsia bundle creation, amber archive/search and compact code lists; existing game catalog only, no gameplay changes.
