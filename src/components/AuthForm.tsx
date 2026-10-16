@@ -25,6 +25,7 @@ export function AuthForm() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showEmail, setShowEmail] = useState(false);
   const [message, setMessage] = useState('');
   const [authChecked, setAuthChecked] = useState(false);
   const [artReady, setArtReady] = useState(false);
@@ -71,7 +72,7 @@ export function AuthForm() {
         if (error) throw error;
         await navigate({ to: '/play', replace: true });
       }
-    } catch { setMessage('تعذر إتمام الطلب؛ تأكد من البريد وكلمة المرور وتأكيد حسابك.'); }
+    } catch (err) { const m = String((err as { message?: string })?.message ?? ''); setMessage(/invalid login|invalid credentials/i.test(m) ? 'البريد أو كلمة المرور غير صحيحة. إذا سجلت سابقًا بـGoogle استخدم زر Google.' : /not confirmed/i.test(m) ? 'لم يتم تأكيد بريدك بعد؛ افتح رسالة التأكيد في بريدك ثم سجّل الدخول.' : /already registered|already exists/i.test(m) ? 'هذا البريد مسجل مسبقًا؛ سجّل الدخول بدل إنشاء حساب.' : /rate limit|too many/i.test(m) ? 'محاولات كثيرة؛ انتظر قليلًا ثم حاول مجددًا.' : /password/i.test(m) ? 'كلمة المرور ضعيفة أو غير مقبولة؛ استخدم 8 أحرف على الأقل.' : 'تعذر إتمام الطلب؛ تحقق من الاتصال وحاول مرة أخرى.'); }
     finally { setBusy(false); }
   }
   const progress = (artReady ? 55 : 12) + (authChecked ? 45 : 0);
@@ -87,14 +88,14 @@ export function AuthForm() {
     <img src={loadingArt} alt="هامور شابك 361 — لعبة الصيد والسفن" width={1024} height={1536} fetchPriority="high" className="auth-stage-art" />
     <section className="auth-panel w-full max-w-sm space-y-4 px-5 py-5">
       <div className="text-center"><h1 className="auth-brand-title"><span className="auth-brand-name">هامور شابك 361</span><span className="sr-only"> — </span><span className="auth-brand-motto">الذكريات لا تموت…<br /> بل تُستعاد.</span></h1><p className="mt-3 text-sm text-muted-foreground">{mode === 'signup' ? 'أنشئ حسابك وابدأ مغامرتك' : mode === 'forgot' ? 'استعادة كلمة المرور' : 'ابدأ مغامرتك'}</p></div>
-      <form onSubmit={submit} className="space-y-4">
+      {(showEmail || mode !== 'login') && <form id="auth-email-form" onSubmit={submit} className="space-y-4">
         {mode === 'signup' && <label htmlFor="auth-name" className="block space-y-2">اسم اللاعب<Input id="auth-name" required maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>}
         <label htmlFor="auth-email" className="block space-y-2">البريد الإلكتروني<Input id="auth-email" dir="ltr" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         {mode !== 'forgot' && <label htmlFor="auth-password" className="block space-y-2">كلمة المرور<Input id="auth-password" dir="ltr" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} /></label>}
         <Button className="w-full" disabled={busy}>{busy ? 'جارٍ الإرسال…' : mode === 'signup' ? 'إنشاء حساب' : mode === 'forgot' ? 'إرسال رابط الاستعادة' : 'دخول'}</Button>
-      </form>
+      </form>}
       {mode !== 'forgot' && <><Button variant="secondary" className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { if (await nativeGoogleSignIn()) return; const result = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin }); if (result.error) setMessage('تعذر الدخول باستخدام Google'); else if (!result.redirected) await navigate({ to: '/play', replace: true }); } catch { setMessage('تعذر الدخول باستخدام Google'); } finally { setBusy(false); } }}>المتابعة باستخدام Google</Button><div className="auth-divider"><span>أو</span></div></>}
-      <Button variant="outline" className="w-full gap-2" onClick={() => setMode(mode === 'forgot' ? 'login' : mode)}><Mail size={18} />المتابعة بالبريد الإلكتروني<ChevronDown size={17} /></Button>
+      <Button variant="outline" className="w-full gap-2" onClick={() => { const open = !(showEmail || mode !== 'login'); setShowEmail(open); if (!open) setMode('login'); setMessage(''); if (open) window.setTimeout(() => { document.getElementById('auth-email')?.focus(); document.getElementById('auth-email-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); }}><Mail size={18} />المتابعة بالبريد الإلكتروني<ChevronDown size={17} className={showEmail || mode !== 'login' ? 'rotate-180 transition-transform' : 'transition-transform'} /></Button>
       <Button variant="outline" className="w-full gap-2" onClick={() => void install()}><Download size={18} />تثبيت التطبيق</Button>
       <div className="flex justify-between gap-2"><Button variant="link" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setMessage(''); }}>{mode === 'signup' ? 'لديّ حساب' : 'حساب جديد'}</Button><Button variant="link" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setMessage(''); }}>{mode === 'forgot' ? 'العودة للدخول' : 'نسيت كلمة المرور؟'}</Button></div>
       {message && <p role="status" className="text-sm text-center text-foreground">{message}</p>}
