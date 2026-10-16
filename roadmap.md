@@ -1,5 +1,10 @@
 # Original fishing game import
 
+## Reference administration and gift codes
+- [ ] Match Pirate Kings administration and code creation appearance without changing gameplay.
+- [ ] Add authorized code-user details and audited deletion of exhausted codes while preserving redemption history and rewards.
+- [ ] Verify authenticated administration, code creation/details/delete controls and phone layout; do not publish.
+
 ## Complete player ranking
 - [x] Remove the fixed 100-player server cap using stable bounded ranking-only batches; preserve staff exclusions and appearance.
 - [x] Authenticated phone-size Chromium traversed all 107 pages: ranks 101–105 appeared, final rank 531 displayed with Next disabled, Previous returned 526–530. No runtime errors; build OK. No player-data changes or publishing.
