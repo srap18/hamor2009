@@ -4170,6 +4170,11 @@ async function spBgPoll() {
     var results = await Promise.all([window.oaFetchFriendRequests(), window.oaFetchFriends()]);
     var reqs = results[0];
     FRIEND_REQUESTS.length = 0; (reqs || []).forEach(function (r) { FRIEND_REQUESTS.push(r); });
+    if (!_spReadLoaded[spReadKey()] && window.oaLoadChatReadMap) {
+      var srvMap = await window.oaLoadChatReadMap();
+      if (srvMap) { var curMap = spReadMap(); for (var rk in srvMap) { if ((srvMap[rk] || 0) > (curMap[rk] || 0)) curMap[rk] = srvMap[rk]; } _socialReadMaps[spReadKey()] = curMap; }
+      _spReadLoaded[spReadKey()] = true;
+    }
     await spRefreshUnread();
   } catch (e) { console.warn('spBgPoll', e); }
   finally { _spBgBusy = false; }
