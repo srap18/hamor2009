@@ -9,6 +9,7 @@ import { nativeGoogleSignIn } from '@/lib/native-app';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronDown, Download, Mail, Share, X } from 'lucide-react';
+import { LegalLinks } from '@/components/LegalPage';
 import loadingArt from '@/assets/hamour-loading-portrait.jpg';
 
 type InstallPromptEvent = Event & {
@@ -96,6 +97,7 @@ export function AuthForm() {
       <Button variant="outline" className="w-full gap-2" onClick={() => void install()}><Download size={18} />تثبيت التطبيق</Button>
       <div className="flex justify-between gap-2"><Button variant="link" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setMessage(''); }}>{mode === 'signup' ? 'لديّ حساب' : 'حساب جديد'}</Button><Button variant="link" onClick={() => { setMode(mode === 'forgot' ? 'login' : 'forgot'); setMessage(''); }}>{mode === 'forgot' ? 'العودة للدخول' : 'نسيت كلمة المرور؟'}</Button></div>
       {message && <p role="status" className="text-sm text-center text-foreground">{message}</p>}
+      <LegalLinks className="text-muted-foreground" />
     </section>
     {showInstall && <div className="auth-install-backdrop" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={event => { if (event.target === event.currentTarget) setShowInstall(false); }}><section className="auth-install-dialog"><Button variant="ghost" size="icon" className="auth-install-close" onClick={() => setShowInstall(false)} aria-label="إغلاق"><X /></Button><h2 id="install-title">تثبيت التطبيق</h2><ol><li>افتح اللعبة في متصفح Safari أو Chrome.</li><li><Share size={19} /> اضغط زر المشاركة أو قائمة المتصفح.</li><li>اختر «إضافة إلى الشاشة الرئيسية».</li><li>اضغط «إضافة» لتظهر اللعبة كتطبيق.</li></ol><Button className="w-full" onClick={() => setShowInstall(false)}>حسنًا</Button></section></div>}
   </main>;
