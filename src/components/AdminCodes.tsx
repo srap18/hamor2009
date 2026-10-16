@@ -38,10 +38,10 @@ export function AdminCodes({ catalog }: { catalog: Catalog }) {
   async function run(action: 'code:create' | 'code:toggle' | 'code:delete', payload: Record<string, unknown>, generated?: string) {
     if (reason.trim().length < 3) { setFailure(true); setMsg('اكتب سبب العملية أولًا'); return; }
     setBusy(true); setMsg('');
-    try { await act({ data: { action, requestId: crypto.randomUUID(), payload: { ...payload, reason } } }); await refetch(); setFailure(false); setMsg(action === 'code:delete' ? 'تم حذف الكود من القائمة وحفظ سجل مستخدميه في الأرشيف.' : 'تم الحفظ بنجاح.'); if (generated) await copy(generated); if (action === 'code:create' && !generated?.startsWith('QUICK_')) { setCode(''); } setDeletion(undefined); }
+    try { await act({ data: { action, requestId: crypto.randomUUID(), payload: { ...payload, reason } } }); await refetch(); setFailure(false); setMsg(action === 'code:delete' ? 'تم حذف الكود من القائمة وحفظ سجل مستخدميه في الأرشيف.' : 'تم الحفظ بنجاح.'); if (generated) await copy(generated); if (action === 'code:create') { setCode(''); } setDeletion(undefined); }
     catch (e) { setFailure(true); setMsg(e instanceof Error ? e.message : 'تعذر الحفظ'); } finally { setBusy(false); }
   }
-  const quickCreate = (type: string, key: string, amount: number) => { const c = randomCode(); void run('code:create', { code: c, rewards: [{ type, key, amount: amount * Number(quickQty) }], maxUses: quickDist === 'public' ? 0 : 1 }, c); };
+  const quickCreate = (type: string, key: string, amount: number) => { if(!Number.isInteger(Number(quickQty))||Number(quickQty)<1){setFailure(true);setMsg('أدخل كمية صحيحة أكبر من صفر');return;} const c = randomCode(); void run('code:create', { code: c, rewards: [{ type, key, amount: amount * Number(quickQty) }], maxUses: quickDist === 'public' ? 0 : 1 }, c); };
   const now = data ? new Date(data.serverNow).getTime() : Date.now();
   const exhausted = (c: Code) => c.max_uses > 0 && c.uses >= c.max_uses;
   const status = (c: Code) => c.archived_at ? 'مؤرشف' : exhausted(c) ? 'مستخدم بالكامل' : c.expires_at && new Date(c.expires_at).getTime() <= now ? 'منتهي' : !c.active ? 'معطل' : 'فعال';

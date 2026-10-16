@@ -233,7 +233,8 @@ export const archiveUsedCodes = createServerFn({method:'POST'}).middleware([requ
   const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
   if(checkError||!allowed) throw new Error('ليس لديك صلاحية لحذف الأكواد');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const {data:result,error}=await supabaseAdmin.rpc('archive_game_codes',{p_actor:context.userId,p_code:undefined,p_used_only:true,p_reason:data.reason,p_request:data.requestId});
+  // Generated RPC types omit nullable argument metadata; SQL accepts null for batch archival.
+  const {data:result,error}=await supabaseAdmin.rpc('archive_game_codes',{p_actor:context.userId,p_code:null as unknown as string,p_used_only:true,p_reason:data.reason,p_request:data.requestId});
   if(error) throw new Error('تعذر حذف الأكواد المستخدمة');
   return result;
 });
