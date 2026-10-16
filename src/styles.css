@@ -301,6 +301,10 @@
   --foreground: oklch(0.968 0.007 247.896);
   --card: oklch(0.208 0.042 265.755);
   --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
   --primary: oklch(0.785 0.115 274);
   --primary-foreground: oklch(0.18 0.05 274);
   --secondary: oklch(0.279 0.041 260.031);
