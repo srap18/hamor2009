@@ -71,6 +71,15 @@ export const panelOverview = createServerFn({method:'GET'}).middleware([requireS
     ]);
     if(xp.error||xg.error) throw new Error('تعذر تحميل الحسابات المعاقبة');
     allProfiles=[...allProfiles,...(xp.data??[])]; allGames=[...allGames,...(xg.data??[])];
+    // Every displayed profile must have its game row; the unordered 500-row window can miss newer players.
+    const haveG2=new Set(allGames.map(g=>g.user_id));
+    const missG2=allProfiles.map(p=>p.id).filter(id=>!haveG2.has(id));
+    for(let i=0;i<missG2.length;i+=200){
+      const chunk=missG2.slice(i,i+200);
+      const {data:extra,error:extraError}=await supabaseAdmin.from('player_games').select('*').in('user_id',chunk);
+      if(extraError) throw new Error('تعذر تحميل بيانات بعض اللاعبين');
+      allGames=[...allGames,...(extra??[])];
+    }
   }
   return {userId:context.userId,owner:Boolean(owner.data),permissions:allowed,profiles:allProfiles,games:allGames,audit:audit.data??[],catalog:catalog.data?.data,staff:team.data??[],staffEmails,sanctions:sanctions.data??[],mutes:mutes.data??[],events:events.data??[],owners:roles.data?.map(r=>r.user_id)??[],counts:{players:profileCount.count,active:activeCount.count,banned:banCount.count,events:eventCount.count,audit:auditCount.count}};
 });
@@ -83,7 +92,10 @@ export const panelSearch = createServerFn({method:'GET'}).middleware([requireSup
   if(!term) return {players:[]};
   const {data:players,error}=await supabaseAdmin.from('profiles').select('id,display_name,avatar_url,created_at').ilike('display_name',`%${term}%`).order('created_at',{ascending:false}).limit(50);
   if(error) throw new Error('تعذر البحث عن اللاعبين');
-  return {players:players??[]};
+  const ids=(players??[]).map(p=>p.id);
+  const {data:games,error:gamesError}=ids.length?await supabaseAdmin.from('player_games').select('*').in('user_id',ids):{data:[],error:null};
+  if(gamesError) throw new Error('تعذر تحميل بيانات اللاعبين');
+  return {players:players??[],games:games??[]};
 });
 export const panelAction = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>request.parse(input)).handler(async ({data,context})=>{
   const schema=schemas[data.action]; if(!schema) throw new Error('عملية غير متاحة');
