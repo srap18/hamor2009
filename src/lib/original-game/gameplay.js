@@ -7867,6 +7867,7 @@ async function respondJoinRequest(uid, accept) {
     msg = err.message || 'حدث خطأ ❌';
   }
   try { window._tribeJoinRequests = await oaFetchJoinRequests(td.id); } catch (e) { console.error(e); }
+  updateTribeChatStar();
   hideFullLoadingOverlay();
   openTribeTab('joinRequests');
   showSbcMessage(msg);
@@ -13398,11 +13399,11 @@ async function oaCheckNewTribeChat() {
     const tid = STATE.tribeId;
     if (!tid) { updateTribeChatStar(); return; }
     if (tribeChatTabOpen()) return; // the open chat is polling already
-    const got = await oaFetchTribeChatMessages(tid, '', 1);
+    const got = await oaFetchTribeChatMessages(tid, '', 50);
     if (got === null || STATE.tribeId !== tid) return;
-    const m = got[0];
+    const m = got.find(message => message.uid !== window.oaAuth.uid);
     STATE._tribeChatLatest = { tribeId: tid, ts: m ? (m.ts || 0) : 0, uid: m ? m.uid : '' };
-    // First check on this device: older messages count as seen.
+    // Sending a message must not hide an unread incoming message.
     updateTribeChatStar();
   } catch (e) { /* offline etc — next tick */ }
 }

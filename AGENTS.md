@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Isolate imported game layouts in a sandboxed compatibility document built from sanitized checked-in source and asset pointers; never expose former auth, payment or network services.
+- Sandbox sanitized layouts/assets; never expose former auth, payment or network services.
 - Keep the scripts-only iframe opaque with source-checked, token-free messages; CSP blocks network and limits media to hosted music. Parent storage persists only the music preference because opaque frames cannot access storage.
 - Economy uses service-only row-locked transactions via authenticated functions; never accept client snapshots.
 - Shields guard active expiry before locked, audited consumption; combat checks expiry under target lock; reuse tools layout.
@@ -40,3 +40,5 @@
 - Android app builds only in CI as an isolated Capacitor wrapper of the published site, keeping native deps out of the web bundle.
 
 - Read all ranking rows in stable bounded batches, ranking fields only; no player cap.
+
+- Social/tribe stars reuse game badges and authenticated reads; in-frame read markers avoid opaque-storage failures.
