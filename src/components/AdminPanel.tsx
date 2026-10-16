@@ -38,7 +38,7 @@ export function AdminPanel(){
  const searchTerm=search.trim();
  const {data:searchData}=useQuery({queryKey:['admin-player-search',searchTerm],queryFn:()=>panelSearch({data:{q:searchTerm}}),enabled:searchTerm.length>0,staleTime:10000});
  const allProfiles=searchTerm?(searchData?.players??[]):data.profiles;
- const selected=allProfiles.find(p=>p.id===player)??data.profiles.find(p=>p.id===player); const searchGames=(searchData?.games??[]) as {user_id:string}[]; const game=data.games.find(g=>g.user_id===player)??searchGames.find(g=>g.user_id===player); const state=((game as {state?:Record<string,unknown>}|undefined)?.state??{}) as Record<string,unknown>;
+ const selected=allProfiles.find(p=>p.id===player)??data.profiles.find(p=>p.id===player); const searchGames=(searchData?.games??[]) as typeof data.games; const game=data.games.find(g=>g.user_id===player)??searchGames.find(g=>g.user_id===player); const state=(game?.state??{}) as Record<string,unknown>;
  const chatMute=data.mutes.find(m=>m.player_id===player); const isMuted=Boolean(chatMute&&new Date(chatMute.muted_until).getTime()>Date.now());
  const playerName=(id:string)=>data.profiles.find(p=>p.id===id)?.display_name??'لاعب';
  const itemOptions=(t:string)=>t==='currency'?currencies:Object.fromEntries(Object.entries(catalog[t]??{}).map(([k,d])=>[k,itemName(k,d)]));
