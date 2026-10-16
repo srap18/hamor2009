@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Atomic attack history
+- [ ] Add transparent strip beside ocean sign and ten-entry history using accepted atomic attacks only.
+- [ ] Verify authenticated read and mobile placement without ocean changes or attacks on players.
+
 ## Attack shields
 - [x] Prevent activation/extension while any shield is active. Rolled-back server transaction passed three durations, nine cross-type rejections preserving full state, three replay checks and three expiry releases. Isolated UI test passed disabled activation and expiry re-enable; build OK. No lasting player changes or publishing; no live browser activation performed.
 - [x] Add approved durations/currencies, nautical icon, store/inventory activation and audited server-time attack protection.
