@@ -10758,36 +10758,24 @@ const BALANCE_PACKS = [
   { id:'bp4', price:'99.99',  base:100, bonus:30,  notes:4 },
   { id:'bp5', price:'300',    base:300, bonus:100, notes:5, badge:'أفضل قيمة', hero:true }
 ];
-const PLAY_BILLING_METHOD = 'https://play.google.com/billing';
-let _playBillingService = null;      // DigitalGoodsService, or null in a browser
-let _playBillingChecked = false;
+// Android app only: the parent page talks to Google Play Billing; the server
+// verifies each receipt with Google and credits once per purchase.
+let _playBillingStatus = null;       // { available, prices } or null
 let _playPrices = {};                // packId -> localized price text from Play
 let _balanceBuyBusy = false;
 
 async function oaGetPlayBilling() {
-  if (_playBillingChecked) return _playBillingService;
-  _playBillingChecked = true;
-  try {
-    if ('getDigitalGoodsService' in window) {
-      _playBillingService = await window.getDigitalGoodsService(PLAY_BILLING_METHOD);
-    }
-  } catch (e) { console.warn('Play billing not available:', e); _playBillingService = null; }
-  return _playBillingService;
+  if (_playBillingStatus) return _playBillingStatus.available ? _playBillingStatus : null;
+  try { _playBillingStatus = await window.onlineRequest('playBilling:status', {}); }
+  catch (e) { _playBillingStatus = { available: false }; }
+  return _playBillingStatus && _playBillingStatus.available ? _playBillingStatus : null;
 }
 
-// Real localized prices (currency + amount) straight from Google Play.
 async function oaLoadPlayPrices() {
   const svc = await oaGetPlayBilling();
   if (!svc) return false;
-  try {
-    const details = await svc.getDetails(BALANCE_PACKS.map(p => p.id));
-    (details || []).forEach(d => {
-      try {
-        _playPrices[d.itemId] = new Intl.NumberFormat('ar-SA-u-nu-latn', { style:'currency', currency:d.price.currency }).format(Number(d.price.value));
-      } catch (_) { _playPrices[d.itemId] = d.price.value + ' ' + d.price.currency; }
-    });
-    return true;
-  } catch (e) { console.warn('getDetails failed:', e); return false; }
+  Object.assign(_playPrices, svc.prices || {});
+  return true;
 }
 
 function balancePileHTML(n, w, h) {
@@ -10880,7 +10868,7 @@ async function confirmBalancePurchase(packId) {
   const pack = BALANCE_PACKS.find(p => p.id === packId);
   if (!pack || _balanceBuyBusy) return;
   const svc = await oaGetPlayBilling();
-  if (!svc || typeof PaymentRequest === 'undefined') {
+  if (!svc) {
     showSbcMessage('الشحن متاح فقط من تطبيق اللعبة على Google Play');
     return;
   }
@@ -10893,19 +10881,11 @@ function closeBalanceConfirmOverlay() {
   overlay.style.zIndex = '900';
 }
 
-// Sends a Play purchase token to the server; server verifies with Google,
-// credits once (idempotent per token) and consumes the purchase.
-async function oaSubmitPlayToken(packId, purchaseToken) {
-  return await oaCallFunction('submitPurchase', 'europe-west1', {
-    packId: packId, receiptToken: purchaseToken, platform: 'android'
-  });
-}
-
 function applyBalanceCredit(result) {
   if (!result || !result.success) return;
   if (typeof result.newBalance === 'number') STATE.balance = result.newBalance;
   else STATE.balance = (STATE.balance || 0) + (result.credited || 0);
-  STATE.hasToppedUp = true; // task: اشحن الرصيد بأي مبلغ (server sets stats.hasToppedUp too)
+  STATE.hasToppedUp = true;
   updateCoinHud();
   updateBalanceScreenHud();
 }
@@ -10916,45 +10896,22 @@ async function executeBalancePurchase(packId) {
   _balanceBuyBusy = true;
   const btn = document.getElementById('bsBuy_' + packId);
   if (btn) btn.classList.add('loading');
-  let response = null;
   try {
-    const request = new PaymentRequest(
-      [{ supportedMethods: PLAY_BILLING_METHOD, data: { sku: packId } }],
-      { total: { label: 'Total', amount: { currency: 'USD', value: '0' } } } // Play ignores this; required by the API
-    );
-    response = await request.show();
-  } catch (err) {
-    // Player closed the Play sheet, or Play refused — nothing was charged.
-    _balanceBuyBusy = false;
-    if (btn) btn.classList.remove('loading');
-    if (err && err.name !== 'AbortError') {
-      console.error('Play sheet failed:', err);
-      showSbcMessage('تعذر فتح صفحة الدفع ❌');
-    }
-    return;
-  }
-
-  const token = response && response.details && response.details.purchaseToken;
-  showFullLoadingOverlay();
-  try {
-    if (!token) throw new Error('No purchase token');
-    const result = await oaSubmitPlayToken(packId, token);
-    try { await response.complete('success'); } catch (_) {}
-    hideFullLoadingOverlay();
-    if (result && result.pending) {
+    const result = await window.onlineStoreRequest('playBilling:buy', { productId: packId });
+    if (result && result.cancelled) {
+      if (result.failed) showSbcMessage('لم تكتمل عملية الدفع، ولم يتم خصم أي مبلغ ❌');
+    } else if (result && result.pending) {
       showSbcMessage('عملية الدفع قيد المعالجة — سيضاف الرصيد تلقائياً عند اكتمالها');
     } else if (result && result.success) {
       applyBalanceCredit(result);
-      showSbcMessage('تم الشحن بنجاح ✅ +' + (pack.base + pack.bonus).toLocaleString('en-US') + ' رصيد');
+      if (result.credited > 0) showSbcMessage('تم الشحن بنجاح ✅ +' + result.credited.toLocaleString('en-US') + ' رصيد');
+      else showSbcMessage('تمت إضافة رصيد هذه العملية مسبقاً ✅');
     } else {
-      showSbcMessage('تعذر إتمام عملية الشراء ❌');
+      showSbcMessage('تعذر التحقق من عملية الشراء ❌');
     }
   } catch (err) {
-    try { await response.complete('fail'); } catch (_) {}
-    hideFullLoadingOverlay();
-    console.error('Purchase verify failed:', err);
-    // The money is safe with Play: an unconsumed purchase is retried the next
-    // time this page opens (oaRecoverPlayPurchases) or refunded by Google.
+    console.error('Purchase failed:', err);
+    // A paid purchase stays with Google until verified; it is retried when this page opens.
     showSbcMessage('لم يكتمل التحقق من الدفع. سيضاف الرصيد تلقائياً عند فتح صفحة الشحن مرة أخرى');
   } finally {
     _balanceBuyBusy = false;
@@ -10962,28 +10919,20 @@ async function executeBalancePurchase(packId) {
   }
 }
 
-// Paid-but-not-credited purchases (app killed, network drop): Play keeps
-// them as unconsumed; hand them to the server again (safe — the server
-// credits a token only once).
+// Paid-but-not-credited purchases (app closed, connection lost): the server
+// credits each purchase only once, so retrying is safe.
 let _playRecoverBusy = false;
 async function oaRecoverPlayPurchases() {
   if (_playRecoverBusy) return;
-  const svc = await oaGetPlayBilling();
-  if (!svc || typeof svc.listPurchases !== 'function') return;
+  if (!(await oaGetPlayBilling())) return;
   _playRecoverBusy = true;
   try {
-    const list = await svc.listPurchases();
-    for (const p of (list || [])) {
-      if (!BALANCE_PACKS.some(b => b.id === p.itemId)) continue;
-      try {
-        const res = await oaSubmitPlayToken(p.itemId, p.purchaseToken);
-        if (res && res.success && res.credited > 0) {
-          applyBalanceCredit(res);
-          showSbcMessage('تمت إضافة رصيد من عملية شراء سابقة ✅ +' + res.credited.toLocaleString('en-US'));
-        }
-      } catch (e) { console.warn('recover purchase failed', e); }
+    const res = await window.onlineStoreRequest('playBilling:restore', {});
+    if (res && res.success && res.credited > 0) {
+      applyBalanceCredit(res);
+      showSbcMessage('تمت إضافة رصيد من عملية شراء سابقة ✅ +' + res.credited.toLocaleString('en-US'));
     }
-  } catch (e) { console.warn('listPurchases failed', e); }
+  } catch (e) { console.warn('recover purchases failed', e); }
   _playRecoverBusy = false;
 }
 
