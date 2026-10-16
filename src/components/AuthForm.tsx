@@ -80,6 +80,7 @@ export function AuthForm() {
     <div className="auth-loading" role="status" aria-live="polite">
       <strong>جارٍ التحميل… {progress}%</strong>
       <div className="auth-progress"><span style={{ width: `${progress}%` }} /></div>
+      <LegalLinks className="mt-2 opacity-80" />
     </div>
   </main>;
   return <main dir="rtl" className="auth-stage auth-stage-ready text-foreground">
