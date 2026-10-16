@@ -11,7 +11,8 @@
 
 - Isolate imported game layouts in a sandboxed compatibility document built from sanitized checked-in source and asset pointers; never expose former auth, payment or network services.
 - Keep the scripts-only iframe opaque with source-checked, token-free messages; CSP blocks network and limits media to hosted music. Parent storage persists only the music preference because opaque frames cannot access storage.
-- Authoritative economy updates use one row-locked database transaction callable only by service role through authenticated server functions; never upload client snapshots, because player browsers cannot be trusted.
+- Economy uses service-only row-locked transactions via authenticated functions; never accept client snapshots.
+- Shields use audited locked stock/activation; combat checks server expiry under target lock; sandbox shields reuse tools layout.
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Home/auth lead to protected play with client session hydration; public privacy renders independently for store review.
 - Cross-player actions lock both rows in stable order; project islands only and animate accepted combat to prevent false attacks/double spending.

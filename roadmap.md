@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Attack shields
+- [x] Add approved durations/currencies, nautical icon, store/inventory activation and audited server-time attack protection.
+- [ ] Verify purchases, activation, replay, expiry and mobile display without publishing.
+
 ## Reference administration and gift codes
 - [x] Match reference slate sidebar, emerald quick creation, fuchsia bundle creation, amber archive/search and compact code lists; existing game catalog only, no gameplay changes.
 - [x] Add rewards-authorized paginated users (avatar/name/player number/time), archived code details and service-only audited, row-locked archival with replay protection; no reward withdrawal.

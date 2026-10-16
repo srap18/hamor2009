@@ -18,6 +18,8 @@ import loadingArt from '@/assets/hamour-loading-portrait.jpg';
 import monsterIcon from '@/assets/web/monster-icon.png';
 import robberIcon from '@/assets/web/crew-robber.png';
 import spyIcon from '@/assets/web/crew-spy.png';
+import shieldIcon from '@/assets/web/shield.png';
+import shieldScript from '@/lib/original-game/shields.js?raw';
 
 function restrictGameInteractions() {
   const stop = (event: Event) => event.preventDefault();
@@ -71,7 +73,7 @@ function createOriginalDocument() {
     .replaceAll('HAMOUR_MONSTER_ICON', monsterIcon)
     .replace('<head>', `<head>${policy}<meta name="color-scheme" content="only light">`)
     .replace('</head>', '<style>:root{color-scheme:only light}html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}input,textarea,select{font-size:16px!important}</style></head>')
-    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(`window.HAMOUR_MUSIC_ON=${JSON.stringify(musicOn)};window.HAMOUR_ROBBER_IMG=${JSON.stringify(new URL(robberIcon, window.location.origin).href)};window.HAMOUR_SPY_IMG=${JSON.stringify(new URL(spyIcon, window.location.origin).href)};`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(startGame)}${script(combatObserver)}</body>`);
+    .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(`window.HAMOUR_SHIELD_IMG=${JSON.stringify(new URL(shieldIcon, window.location.origin).href)};window.HAMOUR_MUSIC_ON=${JSON.stringify(musicOn)};window.HAMOUR_ROBBER_IMG=${JSON.stringify(new URL(robberIcon, window.location.origin).href)};window.HAMOUR_SPY_IMG=${JSON.stringify(new URL(spyIcon, window.location.origin).href)};`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(shieldScript)}${script(startGame)}${script(combatObserver)}</body>`);
 }
 
 export function OriginalFishGame() {

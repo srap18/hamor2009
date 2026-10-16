@@ -3330,7 +3330,7 @@ function openInventory() {
       </div>`;
   }).join('');
 
-  const weaponsSectionItemsHTML = weaponItemsHTML + toolboxItemsHTML;
+  const weaponsSectionItemsHTML = weaponItemsHTML + toolboxItemsHTML + (typeof shieldCards === 'function' ? shieldCards(true) : '');
   const hasWeapons = weaponsSectionItemsHTML.trim().length > 0;
 
   function sectionHTML(key, label, itemsHTML, hasItems, emptyMsg) {

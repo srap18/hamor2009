@@ -47,6 +47,8 @@ async function sharedMonsterParticipants(admin: any, scope: MonsterScope, me: st
 }
 const monsterScope = z.enum(['solo', 'tribe', 'server']).optional();
 const payloadSchemas: Record<string, z.ZodTypeAny> = {
+  buyShield: z.object({ itemKey: z.enum(['shield_12h', 'shield_24h', 'shield_48h']) }).strict(),
+  useShield: z.object({ itemKey: z.enum(['shield_12h', 'shield_24h', 'shield_48h']) }).strict(),
   load: z.object({}).strict(),
   saveProfilePic: z.object({ profilePic: z.string().max(500000).regex(/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/) }).strict(),
   getProfilePics: z.object({ ids: z.array(z.string().uuid()).max(30) }).strict(),
@@ -548,12 +550,19 @@ export const gameOperation = createServerFn({ method: 'POST' })
         }
       }
     }
+    if (data.action === 'buyShield' || data.action === 'useShield') {
+      const { data: shield, error: shieldError } = await supabaseAdmin.rpc('game_shield', { p_actor: context.userId, p_action: data.action, p_key: String(payload.itemKey), p_request: data.requestId });
+      if (shieldError) throw new Error(shieldError.message.includes('Insufficient') ? 'رصيد غير كافٍ لشراء الدرع' : shieldError.message.includes('Missing shield') ? 'لا تملك هذا الدرع' : 'تعذر تنفيذ عملية الدرع');
+      if (shield && typeof shield === 'object' && !Array.isArray(shield)) return { ...shield, serverNow: Date.now() };
+      return shield;
+    }
     const { data: result, error } = await supabaseAdmin.rpc('game_transaction', {
       p_actor: context.userId, p_player: playerId, p_action: data.action,
       p_payload: payload, p_request: data.requestId,
     });
     if (error) {
       console.error('Game transaction rejected', error.message);
+      if (error.message === 'Target shielded') throw new Error('هذا اللاعب محمي بدرع؛ لا يمكنك مهاجمته الآن.');
       const safeErrors: Record<string, string> = { 'No weapon': 'لا تملك هذا السلاح', 'Need three eligible fishing ships': 'لا يمكنك الهجوم! يجب أن تمتلك 3 سفن من المستوى السادس فما فوق، وجميعها في رحلات الصيد.', 'Too fast': 'انتظر قليلاً ثم حاول مرة أخرى', 'Already active': 'هذا الطاقم مفعّل بالفعل', 'Already full health': 'السفينة بصحة كاملة', 'Ship health full': 'السفينة بصحة كاملة', 'Ship not ready': 'أوقف الصيد وتحقق من صحة السفينة', 'Ships must be fishing': 'يجب إرسال جميع سفنك للصيد أولاً', 'No gift': 'لا توجد هدية متاحة', 'Monster already defeated': 'تم هزيمة الوحش؛ عد غداً', 'Too many requests': 'طلبات سريعة جداً؛ انتظر قليلاً', 'Repair cooldown': 'انتظر 8 ثواني بعد الإصلاح قبل الهجوم', 'Low ship health': 'صحة السفينة غير كافية للصيد', 'Ship busy': 'هذه السفينة مشغولة حالياً', 'Target not fishing': 'سفينة الهدف لا تصطاد حالياً', 'Nothing to steal': 'لا توجد أسماك تُسرق بعد', 'Too early': 'أكمل وقت السرقة أولاً', 'No active steal': 'No active steal', 'Invalid target': 'هدف غير صالح' };
       const message = error.message.includes('Insufficient') ? 'Insufficient — رصيد غير كافٍ' : error.message.includes('suspended') ? 'الحساب موقوف' : error.message.includes('already claimed') ? 'already claimed — تم استلام المكافأة من قبل' : error.message === 'Task not completed' ? 'لم تكتمل شروط المهمة بعد' : error.message === 'Task service unavailable' ? 'هذه المهمة تنتظر تفعيل خدمتها' : error.message === 'Task tier locked' ? 'استلم مهام المجموعة السابقة أولاً' : safeErrors[error.message] ?? 'تعذر تنفيذ العملية؛ تحقق من المخزون أو حالة السفينة';
       throw new Error(message);
