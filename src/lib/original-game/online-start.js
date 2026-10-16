@@ -152,7 +152,10 @@ setInterval(() => {
 // Lucky box: hidden and unusable until the owner enables it from the admin panel; the server picks the tier and credits rewards.
 (function () {
   const TIERS = [['common', 'عادي', '55%', '#6b7280', '#374151'], ['rare', 'نادر', '28%', '#3b82f6', '#1e3a8a'], ['epic', 'نادر جدًا', '12%', '#a855f7', '#581c87'], ['legendary', 'أسطوري', '4.5%', '#f59e0b', '#92400e'], ['mythic', 'خرافي', '0.5%', '#ef4444', '#7f1d1d']];
-  const icon = r => r.type === 'currency' ? ({ coins: '🪙', balance: '💎', topaz: '🔶', ruby: '🔴', emerald: '💚' }[r.key] || '💰') : ({ bg: '🖼️', crew: '🧑‍✈️', weapon: '🚀', toolbox: '🧰' }[r.type] || '🎁');
+  const balIcon = h => (typeof BALANCE_ICON_IMG !== 'undefined' && BALANCE_ICON_IMG)
+    ? '<img alt="رصيد" src="' + BALANCE_ICON_IMG + '" style="height:' + h + 'px;width:auto;object-fit:contain;vertical-align:-3px;">'
+    : 'رصيد';
+  const icon = r => r.type === 'currency' ? ({ coins: '🪙', balance: balIcon(14), topaz: '🔶', ruby: '🔴', emerald: '💚' }[r.key] || '💰') : ({ bg: '🖼️', crew: '🧑‍✈️', weapon: '🚀', toolbox: '🧰' }[r.type] || '🎁');
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let cfg = null, busy = false;
   async function refresh() {
@@ -178,10 +181,10 @@ setInterval(() => {
     o.innerHTML = '<div style="position:relative;width:min(560px,95vw);max-height:92vh;overflow:auto;background:linear-gradient(#5b3a1a,#2d1a0a);border:3px solid #c8920a;border-radius:18px;padding:12px;box-sizing:border-box">' +
       '<button id="lbClose" aria-label="إغلاق" style="position:absolute;left:8px;top:8px;width:32px;height:32px;border-radius:50%;border:2px solid #c8920a;background:#2d1a0a;color:#fde68a;font-size:16px;font-weight:900">✕</button>' +
       '<div style="text-align:center;font-size:24px;font-weight:900;color:#fbbf24;text-shadow:0 2px 0 #000">🎁 صندوق الحظ</div>' +
-      '<div style="text-align:center;color:#fde68a;font-size:13px;margin-bottom:8px">فرصة للفوز بجوائز مميزة! — سعر الفتح 💎 1 رصيد</div>' +
+      '<div style="text-align:center;color:#fde68a;font-size:13px;margin-bottom:8px">فرصة للفوز بجوائز مميزة! — سعر الفتح ' + balIcon(15) + ' 1</div>' +
       '<div style="display:flex;gap:4px;align-items:stretch">' + cols + '</div>' +
       '<div id="lbMsg" style="min-height:22px;margin:10px 0 6px;text-align:center;font-weight:800;font-size:14px;color:#fde68a"></div>' +
-      '<button id="lbOpen" style="display:block;margin:0 auto;padding:10px 34px;border-radius:14px;border:2px solid #fde68a;background:linear-gradient(#fbbf24,#b45309);color:#3b2410;font-size:18px;font-weight:900">افتح الآن 💎 1</button></div>';
+      '<button id="lbOpen" style="display:block;margin:0 auto;padding:10px 34px;border-radius:14px;border:2px solid #fde68a;background:linear-gradient(#fbbf24,#b45309);color:#3b2410;font-size:18px;font-weight:900">افتح الآن ' + balIcon(19) + ' 1</button></div>';
     o.querySelector('#lbClose').onclick = () => { o.style.display = 'none'; };
     o.querySelector('#lbOpen').onclick = async () => {
       if (busy) return; busy = true;
