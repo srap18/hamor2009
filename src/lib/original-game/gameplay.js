@@ -10115,6 +10115,7 @@ function buildPriceChart(history, minP, maxP) {
     <text x="${padL + innerW/2}" y="${H}" text-anchor="middle" font-size="9" fill="#555">الوقت</text>
     <!-- Line -->
     <polyline points="${polyline}" fill="none" stroke="#1a4aaa" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dotsAndLabels}
     ${xAxisLabels}
   </svg>`;
 }
