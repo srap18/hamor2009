@@ -25,6 +25,13 @@ window.onlineRequest = (action, payload = {}) => new Promise((resolve, reject) =
   pendingOnline.set(id, { resolve, reject, timer });
   parent.postMessage({ type: 'hamour:request', id, action, payload }, '*');
 });
+// Store payments wait for the player's Google Play sheet (up to 10 minutes).
+window.onlineStoreRequest = (action, payload = {}) => new Promise((resolve, reject) => {
+  const id = String(++requestSequence);
+  const timer = setTimeout(() => { pendingOnline.delete(id); reject(new Error('انتهت مهلة الاتصال')); }, 600000);
+  pendingOnline.set(id, { resolve, reject, timer });
+  parent.postMessage({ type: 'hamour:request', id, action, payload }, '*');
+});
 window.addEventListener('message', event => {
   if (event.source !== parent || event.data?.type !== 'hamour:response') return;
   const request = pendingOnline.get(event.data.id);
