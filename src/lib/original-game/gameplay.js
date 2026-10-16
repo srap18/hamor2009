@@ -8562,8 +8562,8 @@ function upgradeBoat(id) {
     return;
   }
 
-  const SUCCESS_RATES = { 1: 90, 2: 90, 3: 90, 4: 90, 5: 90 };
-  const successRate = SUCCESS_RATES[level] || 90;
+  const SUCCESS_RATES = { 1: 70, 2: 55, 3: 42, 4: 30, 5: 20 };
+  const successRate = SUCCESS_RATES[level] || 20;
   const cost = 8000000;
 
   if (STATE.coins < cost) {

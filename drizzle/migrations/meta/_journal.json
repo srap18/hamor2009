@@ -519,6 +519,13 @@
       "when": 1792142752055,
       "tag": "0073_lucky_box",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1792146014585,
+      "tag": "0074_submarine_upgrade_harder",
+      "breakpoints": true
     }
   ]
 }
