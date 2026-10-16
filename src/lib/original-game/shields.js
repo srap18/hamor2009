@@ -24,6 +24,8 @@ function updateShieldCountdown(){
  if(!el){clearInterval(shieldCountdown);return;}
  const sec=Math.max(0,Math.ceil((Number(STATE.shieldUntil||0)-(Date.now()+(window.MON_SERVER_OFFSET||0)))/1000));
  el.textContent=sec?`الحماية المتبقية: ${Math.floor(sec/3600)}:${String(Math.floor(sec%3600/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`:'لا توجد حماية مفعّلة';
+ const activation=document.getElementById('shieldActivate');
+ if(activation){activation.disabled=sec>0;activation.textContent=sec?'انتظر انتهاء الدرع الحالي':`تفعيل ${SHIELD_DEFS[activation.dataset.key]?.name||'الدرع'}`;}
 }
 function openShieldDetail(k){
  const d=SHIELD_DEFS[k];if(!d)return;
@@ -34,7 +36,8 @@ function openShieldDetail(k){
 }
 function confirmShieldAction(a,k){
  const d=SHIELD_DEFS[k];if(!d||shieldBusy)return;
- document.getElementById('sbcTitle').textContent=a==='buyShield'?`شراء ${d.name} مقابل ${d.price.toLocaleString('en-US')} ${d.currency}؟`:`تفعيل ${d.name}؟ تُضاف المدة إلى الحماية الحالية.`;
+ if(a==='useShield'&&Number(STATE.shieldUntil||0)>Date.now()+(window.MON_SERVER_OFFSET||0)){showSbcMessage('لديك درع مفعّل؛ انتظر انتهاء الحماية قبل استخدام درع آخر.');return;}
+ document.getElementById('sbcTitle').textContent=a==='buyShield'?`شراء ${d.name} مقابل ${d.price.toLocaleString('en-US')} ${d.currency}؟`:`تفعيل ${d.name}؟`;
  document.getElementById('sbcBtns').innerHTML=`<div>${sbcRow(`executeShieldAction('${a}','${k}')`,'تأكيد')}${sbcRow('','إلغاء',true)}</div>`;
  document.getElementById('shipBuyConfirmOverlay').style.display='flex';
 }

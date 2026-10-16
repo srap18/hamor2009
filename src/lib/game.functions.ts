@@ -552,7 +552,7 @@ export const gameOperation = createServerFn({ method: 'POST' })
     }
     if (data.action === 'buyShield' || data.action === 'useShield') {
       const { data: shield, error: shieldError } = await supabaseAdmin.rpc('game_shield', { p_actor: context.userId, p_action: data.action, p_key: String(payload.itemKey), p_request: data.requestId });
-      if (shieldError) throw new Error(shieldError.message.includes('Insufficient') ? 'رصيد غير كافٍ لشراء الدرع' : shieldError.message.includes('Missing shield') ? 'لا تملك هذا الدرع' : 'تعذر تنفيذ عملية الدرع');
+      if (shieldError) throw new Error(shieldError.message.includes('Shield already active') ? 'لديك درع مفعّل؛ لا يمكنك استخدام درع آخر أو تمديد الوقت حتى تنتهي الحماية.' : shieldError.message.includes('Insufficient') ? 'رصيد غير كافٍ لشراء الدرع' : shieldError.message.includes('Missing shield') ? 'لا تملك هذا الدرع' : 'تعذر تنفيذ عملية الدرع');
       if (shield && typeof shield === 'object' && !Array.isArray(shield)) return { ...shield, serverNow: Date.now() };
       return shield;
     }
