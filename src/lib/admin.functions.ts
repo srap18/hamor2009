@@ -335,3 +335,25 @@ export const saveRentalConfig = createServerFn({method:'POST'}).middleware([requ
   await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'admin:rentals',request_id:data.requestId,details:{ships:data.ships,reason:data.reason} as unknown as Json,result:{ok:true}});
   return {ok:true};
 });
+
+const luckyReward=z.object({type:z.enum(['currency','bg','crew','weapon','toolbox']),key:z.string().min(1).max(50).regex(/^[A-Za-z0-9_]+$/),amount:z.number().int().min(1).max(100000000),name:z.string().max(60)}).strict();
+const luckyTiers=z.object({common:z.array(luckyReward).max(10),rare:z.array(luckyReward).max(10),epic:z.array(luckyReward).max(10),legendary:z.array(luckyReward).max(10),mythic:z.array(luckyReward).max(10)}).strict();
+export const getLuckyBoxConfig = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
+  const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(!allowed) throw new Error('ليس لديك صلاحية');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:row}=await supabaseAdmin.from('game_catalog').select('data').eq('id','luckyBox').maybeSingle();
+  const raw=(row?.data??{}) as {enabled?:boolean;tiers?:unknown};
+  const parsed=luckyTiers.safeParse(raw.tiers);
+  return {enabled:raw.enabled===true,tiers:parsed.success?parsed.data:{common:[],rare:[],epic:[],legendary:[],mythic:[]}};
+});
+export const saveLuckyBoxConfig = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({enabled:z.boolean(),tiers:luckyTiers,reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({data,context})=>{
+  const {data:allowed}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+  if(data.enabled&&Object.values(data.tiers).some(t=>t.length===0)) throw new Error('لا يمكن التشغيل قبل وضع جائزة واحدة على الأقل في كل درجة');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {error}=await supabaseAdmin.from('game_catalog').upsert({id:'luckyBox',data:{enabled:data.enabled,tiers:data.tiers} as unknown as Json});
+  if(error) throw new Error('تعذر حفظ صندوق الحظ');
+  await supabaseAdmin.from('game_audit').insert({actor_id:context.userId,player_id:context.userId,action:'admin:luckyBox',request_id:data.requestId,details:{enabled:data.enabled,tiers:data.tiers,reason:data.reason} as unknown as Json,result:{ok:true}});
+  return {ok:true};
+});

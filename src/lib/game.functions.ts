@@ -56,6 +56,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   getNotifications: z.object({}).strict(),
   getAtomicAttackHistory: z.object({}).strict(),
   redeemCode: z.object({ code: z.string().trim().min(3).max(32) }).strict(),
+  getLuckyBox: z.object({}).strict(), openLuckyBox: z.object({}).strict(),
   markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
   purchaseItem: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
   spendCoins: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
@@ -408,6 +409,21 @@ export const gameOperation = createServerFn({ method: 'POST' })
         ...(comps??[]).map(c=>({id:c.id,type:'newCompetition',fromUid:null,fromName:c.title,fromPic:null,ts:new Date(c.starts_at).getTime(),crewKey:null,weaponKey:null})),
       ].sort((a,b)=>b.ts-a.ts);
       return {seenAt:Number(preferences.notificationSeenAt??0),items};
+    }
+    if (data.action === 'getLuckyBox') {
+      const { data: row } = await supabaseAdmin.from('game_catalog').select('data').eq('id', 'luckyBox').maybeSingle();
+      const cfg = (row?.data ?? {}) as { enabled?: boolean; tiers?: Record<string, unknown[]> };
+      const tiers = cfg.tiers ?? {};
+      const ready = ['common', 'rare', 'epic', 'legendary', 'mythic'].every(t => Array.isArray(tiers[t]) && tiers[t].length > 0);
+      if (cfg.enabled !== true || !ready) return { enabled: false };
+      return JSON.parse(JSON.stringify({ enabled: true, price: 1, tiers })) as { enabled: boolean };
+    }
+    if (data.action === 'openLuckyBox') {
+      const { data: opened, error: openError } = await supabaseAdmin.rpc('open_lucky_box', { p_actor: context.userId, p_request: data.requestId });
+      if (openError) { console.error('Lucky box failed', openError.message); throw new Error('تعذر فتح الصندوق'); }
+      const out = opened as Record<string, Json>;
+      if (!out?.ok) throw new Error(String(out?.error ?? 'تعذر فتح الصندوق'));
+      return out;
     }
     if (data.action === 'redeemCode') {
       const { data: redeemed, error: redeemError } = await supabaseAdmin.rpc('redeem_game_code', { p_actor: context.userId, p_code: String(payload.code), p_request: data.requestId });
