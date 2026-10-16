@@ -4108,9 +4108,16 @@ function spChatId(fid) { return [window.oaAuth.uid, fid].sort().join('_'); }
 
 // ── unread tracking (per device: last-read timestamp per chat) ──
 var _socialReadMaps = {};
+var _spReadLoaded = {};
+var _spReadSaveT = null;
 function spReadKey() { return (window.oaAuth && window.oaAuth.uid) || ''; }
 function spReadMap() { return _socialReadMaps[spReadKey()] || {}; }
-function spSaveReadMap(m) { _socialReadMaps[spReadKey()] = m; }
+// Read markers persist on the server so the badge stays cleared after re-entering the game.
+function spSaveReadMap(m) {
+  _socialReadMaps[spReadKey()] = m;
+  clearTimeout(_spReadSaveT);
+  _spReadSaveT = setTimeout(function () { if (window.oaSaveChatReadMap) window.oaSaveChatReadMap(spReadMap()); }, 1500);
+}
 function spMarkRead(fid, ts) {
   if (!window.oaAuth || !window.oaAuth.uid) return;
   var m = spReadMap(), cid = spChatId(fid);
