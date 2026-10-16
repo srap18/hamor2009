@@ -147,4 +147,6 @@ window.oaRemoveFriend = uid => window.onlineRequest('removeFriend', { targetUid:
 window.oaFetchFriendPresence = async ids => { try { return await window.onlineRequest('getFriendPresence', { ids: ids.slice(0, 200) }); } catch (e) { return null; } };
 window.oaSendChatMessage = (fid, text) => window.onlineRequest('sendDirectChat', { friendUid: String(fid), text: String(text || '').slice(0, 300), replyTo: window.oaTakeReply ? window.oaTakeReply('dm') : 0 });
 window.oaFetchChatTail = async (fid, n) => { try { return await window.onlineRequest('fetchDirectChat', { friendUid: String(fid), limit: Math.min(100, n || 60) }); } catch (e) { return null; } };
+window.oaLoadChatReadMap = async () => { try { const r = await window.onlineRequest('getChatReadMarkers'); return (r && r.markers) || {}; } catch (e) { return null; } };
+window.oaSaveChatReadMap = m => { window.onlineRequest('saveChatReadMarkers', { markers: m }).catch(() => {}); };
 window.oaAuth.idToken = 'parent-managed';

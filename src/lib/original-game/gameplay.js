@@ -3200,7 +3200,7 @@ function sellBoat(id) {
   const boat = STATE.boats.find(b => b.id === id);
   if (!boat) return;
   const def   = BOAT_TYPES[boat.type];
-  const price = Math.floor(def.cost * 0.25);
+  const price = Math.floor(def.cost / 2);
   _sellId = id;
   document.getElementById('sellPopupMsg').innerHTML =
     'Sell <strong style="color:#ffdd66">' + def.name + '</strong><br>for <strong style="color:#ffdd66">' + price + ' coins</strong>?';
@@ -4108,9 +4108,16 @@ function spChatId(fid) { return [window.oaAuth.uid, fid].sort().join('_'); }
 
 // ── unread tracking (per device: last-read timestamp per chat) ──
 var _socialReadMaps = {};
+var _spReadLoaded = {};
+var _spReadSaveT = null;
 function spReadKey() { return (window.oaAuth && window.oaAuth.uid) || ''; }
 function spReadMap() { return _socialReadMaps[spReadKey()] || {}; }
-function spSaveReadMap(m) { _socialReadMaps[spReadKey()] = m; }
+// Read markers persist on the server so the badge stays cleared after re-entering the game.
+function spSaveReadMap(m) {
+  _socialReadMaps[spReadKey()] = m;
+  clearTimeout(_spReadSaveT);
+  _spReadSaveT = setTimeout(function () { if (window.oaSaveChatReadMap) window.oaSaveChatReadMap(spReadMap()); }, 1500);
+}
 function spMarkRead(fid, ts) {
   if (!window.oaAuth || !window.oaAuth.uid) return;
   var m = spReadMap(), cid = spChatId(fid);
@@ -4163,6 +4170,11 @@ async function spBgPoll() {
     var results = await Promise.all([window.oaFetchFriendRequests(), window.oaFetchFriends()]);
     var reqs = results[0];
     FRIEND_REQUESTS.length = 0; (reqs || []).forEach(function (r) { FRIEND_REQUESTS.push(r); });
+    if (!_spReadLoaded[spReadKey()] && window.oaLoadChatReadMap) {
+      var srvMap = await window.oaLoadChatReadMap();
+      if (srvMap) { var curMap = spReadMap(); for (var rk in srvMap) { if ((srvMap[rk] || 0) > (curMap[rk] || 0)) curMap[rk] = srvMap[rk]; } _socialReadMaps[spReadKey()] = curMap; }
+      _spReadLoaded[spReadKey()] = true;
+    }
     await spRefreshUnread();
   } catch (e) { console.warn('spBgPoll', e); }
   finally { _spBgBusy = false; }

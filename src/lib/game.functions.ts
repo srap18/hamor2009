@@ -92,6 +92,8 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
 const chatText = z.string().trim().min(1).max(300);
 const extraSchemas: Record<string, z.ZodTypeAny> = {
   donateGold: z.object({}).strict(),
+  getChatReadMarkers: z.object({}).strict(),
+  saveChatReadMarkers: z.object({ markers: z.record(z.string().max(80), z.number().finite().min(0).max(9999999999999)) }).strict(),
   saveDisplayName: z.object({ name: z.string().min(1).max(40) }).strict(),
   getTribeLeaderboard: z.object({}).strict(),
   getTribeById: z.object({ tribeId: z.string().uuid() }).strict(),
@@ -375,6 +377,27 @@ export const gameOperation = createServerFn({ method: 'POST' })
       if (picError) throw new Error('تعذر تحميل الصور');
       const safe = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
       return Object.fromEntries(ids.map(id => { const u = pics?.find(p => p.id === id)?.avatar_url ?? ''; return [id, typeof u === 'string' && u.length < 500000 && safe.test(u) ? u : '']; }));
+    }
+    if (data.action === 'getChatReadMarkers' || data.action === 'saveChatReadMarkers') {
+      const { data: profile, error: readError } = await context.supabase.from('profiles').select('preferences').eq('id', context.userId).single();
+      if (readError) throw new Error('تعذر تحميل علامات القراءة');
+      const preferences = (profile.preferences ?? {}) as Record<string, Json>;
+      const stored = (preferences.chatRead ?? {}) as Record<string, number>;
+      if (data.action === 'getChatReadMarkers') return { markers: stored };
+      const incoming = (payload.markers ?? {}) as Record<string, number>;
+      const merged: Record<string, number> = { ...stored };
+      for (const [k, v] of Object.entries(incoming).slice(0, 300)) {
+        const ts = Math.min(Date.now(), Math.max(0, Math.floor(Number(v) || 0)));
+        if (ts > (merged[k] ?? 0)) merged[k] = ts;
+      }
+      const keys = Object.keys(merged);
+      if (keys.length > 300) {
+        keys.sort((a, b) => merged[a] - merged[b]);
+        for (const k of keys.slice(0, keys.length - 300)) delete merged[k];
+      }
+      const { error: saveError } = await context.supabase.from('profiles').update({ preferences: { ...preferences, chatRead: merged } }).eq('id', context.userId);
+      if (saveError) throw new Error('تعذر حفظ علامات القراءة');
+      return { ok: true };
     }
     if (data.action === 'getNotifications' || data.action === 'markNotificationsSeen') {
       const {data:profile,error:profileError}=await context.supabase.from('profiles').select('preferences').eq('id',context.userId).single();
