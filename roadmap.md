@@ -1,8 +1,8 @@
 # Original fishing game import
 
 ## Atomic attack history
-- [ ] Add transparent strip beside ocean sign and ten-entry history using accepted atomic attacks only.
-- [ ] Verify authenticated read and mobile placement without ocean changes or attacks on players.
+- [x] Add transparent strip beside ocean sign and ten-entry history using accepted atomic attacks only; defender-side audit projection prevents duplicate attacker-side entries and incorrect defender names.
+- [x] Authenticated live Chromium verified latest attack names, ten history rows, opening/closing, 390×844 placement below HUD beside sign, 320×568 without lateral overflow and desktop rendering. No runtime errors; build OK. No attacks or player-property changes; no physical-device test or publishing.
 
 ## Attack shields
 - [x] Prevent activation/extension while any shield is active. Rolled-back server transaction passed three durations, nine cross-type rejections preserving full state, three replay checks and three expiry releases. Isolated UI test passed disabled activation and expiry re-enable; build OK. No lasting player changes or publishing; no live browser activation performed.
