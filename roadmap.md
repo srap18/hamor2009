@@ -1,7 +1,7 @@
 # Original fishing game import
 
 ## Attack shields
-- [ ] Prevent activation/extension while any shield is active; test unchanged stock/expiry, retries and expiry release.
+- [x] Prevent activation/extension while any shield is active. Rolled-back server transaction passed three durations, nine cross-type rejections preserving full state, three replay checks and three expiry releases. Isolated UI test passed disabled activation and expiry re-enable; build OK. No lasting player changes or publishing; no live browser activation performed.
 - [x] Add approved durations/currencies, nautical icon, store/inventory activation and audited server-time attack protection.
 - [x] Rolled-back server test on owner-owned accounts verified all three prices, stock consumption, duration stacking, replay, missing stock, attack rejection without weapon spending and expired-shield release. No lasting player changes. Authenticated 390×844 Chromium verified three loaded icons, placement, 24h price and purchase confirmation with no errors/overflow; no live purchase or physical-device test. Build OK; not published.
 
