@@ -1032,6 +1032,15 @@ export type Database = {
       game_fish_reconcile: { Args: { now_ms: number; s: Json }; Returns: Json }
       game_refresh_fish_prices: { Args: never; Returns: undefined }
       game_seeded01: { Args: { p_seed: string }; Returns: number }
+      game_shield: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_key: string
+          p_request: string
+        }
+        Returns: Json
+      }
       game_ship_capacity: { Args: { b: Json; c: Json }; Returns: number }
       game_ship_health: { Args: { b: Json; c: Json }; Returns: number }
       game_signup_blocked: {

@@ -484,6 +484,13 @@
       "when": 1792130134521,
       "tag": "0068_admin_code_archive_history",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1792139710186,
+      "tag": "0069_attack_shields",
+      "breakpoints": true
     }
   ]
 }
