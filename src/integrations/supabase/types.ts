@@ -1112,6 +1112,10 @@ export type Database = {
         Returns: Json
       }
       normalize_game_chat: { Args: { t: string }; Returns: string }
+      open_lucky_box: {
+        Args: { p_actor: string; p_request: string }
+        Returns: Json
+      }
       profile_name_key: { Args: { t: string }; Returns: string }
       redeem_game_code: {
         Args: { p_actor: string; p_code: string; p_request: string }
