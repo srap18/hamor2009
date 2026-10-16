@@ -24,12 +24,12 @@
 - Pin play to vertical gestures; preserve capped ocean sizing and scroll on short landscape screens. Constrain logo-grid tracks and artwork to stable square tiles so intrinsic image sizes cannot enlarge the picker.
 - Project incoming notifications from the authenticated player's audit records and persist read timestamps in profile preferences; never reconnect the former notification network.
 - Validate weapon package quantities and prices in the authoritative purchase transaction; displayed package prices are never trusted as payment inputs.
-- Owner privileges remain in user_roles; delegated staff roles and explicit permission scopes live in admin_staff and are checked both by authenticated server functions and service-only audited transactions, never by role names or browser flags.
+- Owner privileges live in user_roles; staff scopes in admin_staff, checked in server functions and audited transactions, never browser flags.
 - Administration grants, sanctions, staff assignments and event creation run through one audited database transaction; event claims lock the event and player rows and enforce one claim per player. Gem grants use the original nested gems inventory.
 - Admin data/navigation require scoped permissions. Code deletion uses audited archival, preserving rewards/redemptions; archived codes stay disabled.
 - Track daily activity with a server-owned timestamp on successful loads, throttled to five minutes; admin economy changes never count as activity.
 - Staff assignments require owner permission and verified email in audited transactions; staff emails require staff-management permission.
-- Keep home-screen icons derived from the approved game cover as Lovable asset pointers, linked through shared Apple metadata and a public web manifest so all entry pages support saved shortcuts.
+- Home-screen icons derive from the game cover via asset pointers, shared Apple metadata and a public manifest.
 - Enforce chat mute, duplicate normalization and send limits in a row-locked service-only transaction and insert trigger across global, tribe and private channels; authorize audited mute actions with sanctions permission.
 - Credit tribe combat points from accepted actual damage in the combat transaction and project persisted daily counters; resolve toolbox healing through a trusted server definition rather than optional catalog fields.
 - Duration labels read server expiry timestamps in usage/detail views only; each background type has one server timer that keeps running when switched, extra copies add seven days.
@@ -38,8 +38,6 @@
 - Bans live in service-only tables checked on load and sign-in; per-instance flood limits guard server functions.
 - Live wake-ups are data-free DB pings on unguessable per-player topics; the game re-fetches via authenticated calls with slower polling fallback, so reconnects can't duplicate or lose events.
 - Android app builds only in CI as an isolated Capacitor wrapper of the published site, keeping native deps out of the web bundle.
-
 - Read all ranking rows in stable bounded batches, ranking fields only; no player cap.
-
 - Social/tribe stars reuse game badges and authenticated reads; in-frame read markers avoid opaque-storage failures.
-- Android store purchases go through the native Play Billing plugin in the parent page; the server verifies each receipt with Google, checks the account token, credits once per token/order in a service-only transaction, then consumes. iOS must use a separate Apple path; never accept a receipt from the other store.
+- Android purchases use the parent-page Play Billing plugin; server verifies with Google plus account token, credits once per token/order, then consumes. iOS needs a separate Apple path.
