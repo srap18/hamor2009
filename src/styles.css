@@ -317,6 +317,12 @@
   --admin-success: oklch(0.696 0.17 162.48);
   --admin-danger: oklch(0.637 0.237 25.331);
   --admin-warning: oklch(0.769 0.188 70.08);
+  --admin-quick: oklch(0.845 0.143 164.978);
+  --admin-bundle: oklch(0.833 0.145 321.434);
+  --admin-archive: oklch(0.924 0.12 95.746);
+  --admin-quick-fill: oklch(0.262 0.051 172.552 / 0.5);
+  --admin-bundle-fill: oklch(0.293 0.136 325.661 / 0.3);
+  --admin-archive-fill: oklch(0.279 0.077 45.635 / 0.25);
 }
 .admin-theme h1, .admin-theme h2, .admin-theme h3, .admin-theme h4 { font-family: var(--font-body); letter-spacing: 0; }
 .admin-nav-item { border: 1px solid transparent; transition: background-color 160ms ease, border-color 160ms ease; }
@@ -327,5 +333,23 @@
 .admin-stat-events { --stat-tone: var(--admin-success); }
 .admin-stat-logs { --stat-tone: var(--admin-warning); }
 .admin-shortcut { background: var(--card); }
+ .admin-sidebar { background: color-mix(in oklch, var(--card) 95%, transparent); backdrop-filter: blur(12px); }
+.admin-codes { --code-tone: var(--primary); }
+.admin-code-band { padding: 16px 0; border-block: 1px solid color-mix(in oklch, var(--code-tone) 35%, var(--border)); }
+.admin-code-quick { --code-tone: var(--admin-quick); background: var(--admin-quick-fill); }
+.admin-code-bundle { --code-tone: var(--admin-bundle); background: var(--admin-bundle-fill); }
+.admin-code-archive { --code-tone: var(--admin-archive); background: var(--admin-archive-fill); }
+.admin-code-inner { padding-inline: 12px; }
+.admin-code-title { color: var(--code-tone); }
+.admin-code-product { background: color-mix(in oklch, var(--secondary) 70%, transparent); border-color: var(--border); }
+.admin-code-product:hover, .admin-code-product[aria-pressed=true] { background: color-mix(in oklch, var(--code-tone) 16%, var(--secondary)); border-color: var(--code-tone); }
+.admin-code-product[aria-pressed=true] { color: var(--code-tone); }
+.admin-code-submit { background: var(--code-tone); color: var(--background); }
+.admin-code-name { color: var(--admin-archive); }
+.admin-code-state { color: var(--admin-quick); }
+.admin-code-state-off { color: var(--admin-danger); }
+.admin-code-dialog { max-height: 85dvh; overflow-y: auto; width: calc(100% - 24px); }
+.admin-code-dialog h2 { letter-spacing: 0; }
+@media (max-width: 767px) { .admin-sidebar nav { scrollbar-width: thin; } .admin-codes input { font-size: 16px; } }
 .admin-theme { color-scheme: dark; }
 @media (prefers-reduced-motion: reduce) { .admin-nav-item { transition: none; } }
