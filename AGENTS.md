@@ -42,3 +42,4 @@
 - Read all ranking rows in stable bounded batches, ranking fields only; no player cap.
 
 - Social/tribe stars reuse game badges and authenticated reads; in-frame read markers avoid opaque-storage failures.
+- Android store purchases go through the native Play Billing plugin in the parent page; the server verifies each receipt with Google, checks the account token, credits once per token/order in a service-only transaction, then consumes. iOS must use a separate Apple path; never accept a receipt from the other store.
