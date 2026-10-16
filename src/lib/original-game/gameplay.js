@@ -4445,7 +4445,7 @@ function spRefreshChatHeader() {
 function spOpenChat(id, instant) {
   var f = FRIENDS_LIST.find(function (x) { return x.id === id; }); if (!f) return;
   clearTimeout(SP.g.pollT);
-  SP.tab = 'friends'; SP.chatId = id; SP.lastChatId = id; SP.msgsSig = '';
+  SP.tab = 'friends'; SP.chatId = id; SP.lastChatId = id; SP.msgsSig = ''; delete OA_REPLY.dm; oaRenderReplyBars();
   spFillAvatar(spEl('spChatAv'), f);
   spRefreshChatHeader();
   var inp = spEl('spInput'); inp.value = ''; spInputChanged();
@@ -4512,8 +4512,10 @@ function spRenderMsgs(forceBottom) {
         if (dk !== lastDay) { lastDay = dk; box.appendChild(spMk('div', 'sp-day', spDayLabel(m.ts))); }
       }
       var b = spMk('div', 'sp-b ' + (m.from === 'me' ? 'me' : 'them') + (m.pending ? ' pend' : '') + (m.failed ? ' fail' : ''));
+      if (m.reply) b.appendChild(oaQuoteEl(m.reply));
       b.appendChild(document.createTextNode(m.text));
       b.appendChild(spMk('span', 'sp-t', m.failed ? 'لم تُرسل — اضغط لإعادة المحاولة' : spTime(m.ts)));
+      if (m.id && !m.pending && !m.failed) { var rb = oaReplyBtn(function () { var fr = FRIENDS_LIST.find(function (x) { return x.id === id; }); oaSetReply('dm', m, m.from === 'me' ? 'نفسك' : spName(fr || {})); }); rb.style.display = 'inline-block'; b.appendChild(rb); }
       if (m.failed) b.onclick = function () { spRetry(id, m.p); };
       box.appendChild(b);
     });
@@ -4568,6 +4570,48 @@ function spRetry(id, p) {
   spDoSend(id, p);
 }
 
+
+// ── reply-to-message (WhatsApp style): one pending reply per chat scope ──
+var OA_REPLY = {};
+window.oaTakeReply = function (scope) { var r = OA_REPLY[scope]; delete OA_REPLY[scope]; oaRenderReplyBars(); return r ? Number(r.id) || 0 : 0; };
+function oaSetReply(scope, m, name) {
+  if (!m || !m.id || m.pending || m.failed) return;
+  OA_REPLY[scope] = { id: m.id, name: name || 'لاعب', text: String(m.text || '').slice(0, 80) };
+  oaRenderReplyBars();
+  var inp = spEl(scope === 'dm' ? 'spInput' : 'spGInput'); try { if (inp && scope !== 'tribe') inp.focus(); } catch (e) {}
+}
+function oaRenderReplyBars() {
+  [['dm', 'spInput'], ['global', 'spGInput']].forEach(function (x) {
+    var inp = spEl(x[1]); if (!inp) return;
+    var host = inp.parentNode, bar = document.getElementById('oaReplyBar_' + x[0]), r = OA_REPLY[x[0]];
+    if (!r) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'oaReplyBar_' + x[0]; host.parentNode.insertBefore(bar, host); }
+    bar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0 8px 4px;padding:6px 10px;background:rgba(255,248,225,.97);border-right:4px solid #c8920a;border-radius:8px;direction:rtl;font-size:13px;';
+    bar.textContent = '';
+    var t = document.createElement('div'); t.style.cssText = 'flex:1;min-width:0;overflow:hidden;';
+    var n = document.createElement('div'); n.style.cssText = 'color:#8a5a00;font-weight:bold;'; n.textContent = '↩ رد على ' + r.name;
+    var q = document.createElement('div'); q.style.cssText = 'color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'; q.textContent = r.text;
+    t.appendChild(n); t.appendChild(q); bar.appendChild(t);
+    var c = document.createElement('button'); c.type = 'button'; c.textContent = '✕'; c.setAttribute('aria-label', 'إلغاء الرد');
+    c.style.cssText = 'border:none;background:none;font-size:18px;color:#8a5a00;cursor:pointer;padding:0 4px;';
+    c.onclick = function () { delete OA_REPLY[x[0]]; oaRenderReplyBars(); };
+    bar.appendChild(c);
+  });
+}
+function oaQuoteEl(reply) {
+  var me = window.oaAuth && window.oaAuth.uid, mine = reply.uid && reply.uid === me;
+  var d = document.createElement('div');
+  d.style.cssText = 'display:block;margin:0 0 5px;padding:4px 8px;border-right:3px solid ' + (mine ? '#d32f2f' : '#c8920a') + ';background:rgba(0,0,0,.07);border-radius:6px;font-size:12px;line-height:1.35;text-align:right;direction:rtl;max-width:100%;overflow:hidden;';
+  var n = document.createElement('div'); n.style.cssText = 'font-weight:bold;color:' + (mine ? '#d32f2f' : '#8a5a00') + ';';
+  n.textContent = mine ? '↩ رد عليك' : ('↩ ' + (reply.name || 'رسالة'));
+  var q = document.createElement('div'); q.style.cssText = 'color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'; q.textContent = reply.text || '';
+  d.appendChild(n); d.appendChild(q); return d;
+}
+function oaReplyBtn(fn) {
+  var b = document.createElement('span'); b.textContent = '↩ رد'; b.setAttribute('role', 'button');
+  b.style.cssText = 'margin-inline-start:8px;font-size:12px;font-weight:bold;color:#0f7f96;cursor:pointer;padding:2px 4px;';
+  b.onclick = function (e) { e.stopPropagation(); fn(); }; return b;
+}
 
 // ── global chat ──
 var SP_NAME_COLORS = ['#b06a00', '#0f7f96', '#c2185b', '#2e7d32', '#d2691e', '#5b3fb5'];
@@ -4669,8 +4713,12 @@ function spGRow(m, me) {
   nm.style.color = mine ? '#8a5a00' : spNameColor(m.uid);
   meta.appendChild(nm);
   meta.appendChild(spMk('span', 'sp-gtime', m.failed ? 'لم تُرسل — اضغط لإعادة المحاولة' : spTime(m.ts)));
+  if (m.id && !m.pending && !m.failed) meta.appendChild(oaReplyBtn(function () { oaSetReply('global', m, mine ? 'نفسك' : (m.name || 'لاعب')); }));
   col.appendChild(meta);
-  col.appendChild(spMk('div', 'sp-gbub', m.text));
+  var gb = spMk('div', 'sp-gbub', '');
+  if (m.reply) gb.appendChild(oaQuoteEl(m.reply));
+  gb.appendChild(document.createTextNode(m.text));
+  col.appendChild(gb);
   row.appendChild(col);
   if (!mine && !m.pending && !m.failed && m.uid) { row.className += ' tap'; row.onclick = function () { spOpenPlayerMenu(m); }; }
   if (m.failed) row.onclick = function () { spGRetry(m.p); };
@@ -7605,7 +7653,8 @@ function renderTribeMessageTab() {
   const messages = td.messages || [];
   const listHtml = messages.map((m, i) => `
     <div class="${i === 0 && td._justSent ? 'tribe-msg-new' : ''}" style="padding:10px 14px;border-bottom:1px solid #3a2010;text-align:right;">
-      <div style="color:#f0c060;font-size:13px;margin-bottom:4px;">${oaEsc(m.sender)}</div>
+      <div style="color:#f0c060;font-size:13px;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px;"><span>${oaEsc(m.sender)}</span><span role="button" onclick="replyTribeMessage(${i})" style="color:#7fd8ff;font-weight:bold;cursor:pointer;">↩ رد</span></div>
+      ${m.reply ? `<div style="margin:0 0 6px;padding:4px 8px;border-right:3px solid ${m.reply.uid === (window.oaAuth && window.oaAuth.uid) ? '#ff5a5a' : '#c8920a'};background:rgba(255,255,255,.08);border-radius:6px;font-size:12px;"><div style="font-weight:bold;color:${m.reply.uid === (window.oaAuth && window.oaAuth.uid) ? '#ff8a8a' : '#f0c060'};">${m.reply.uid === (window.oaAuth && window.oaAuth.uid) ? '↩ رد عليك' : '↩ ' + oaEsc(m.reply.name || 'رسالة')}</div><div style="color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${oaEsc(m.reply.text || '')}</div></div>` : ''}
       <div style="color:#fff;font-size:16px;word-break:break-word;overflow-wrap:anywhere;">${oaEsc(m.text)}</div>
     </div>`).join('') || `<div style="padding:60px 20px;text-align:center;color:#f0c060;font-size:15px;">لا توجد رسائل بعد</div>`;
   td._justSent = false;
@@ -7804,8 +7853,17 @@ async function confirmBuyTribeShip(key) {
 }
 
 function openTribeMessageInput() {
+  delete OA_REPLY.tribe;
   openGenericTextInput('اكتب رسالتك', '', text => {
     if (text) sendTribeMessage(text);
+  });
+}
+function replyTribeMessage(i) {
+  const m = ((window._tribeData || {}).messages || [])[i]; if (!m || !m.id) return;
+  const mine = m.uid === (window.oaAuth && window.oaAuth.uid);
+  OA_REPLY.tribe = { id: m.id, name: m.sender, text: String(m.text || '').slice(0, 80) };
+  openGenericTextInput('↩ رد على ' + (mine ? 'نفسك' : (m.sender || 'لاعب')) + ': ' + String(m.text || '').slice(0, 30), '', text => {
+    if (text) sendTribeMessage(text); else delete OA_REPLY.tribe;
   });
 }
 

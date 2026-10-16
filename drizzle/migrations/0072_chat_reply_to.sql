@@ -1,0 +1,1 @@
+ALTER TABLE public.game_chat_messages ADD COLUMN IF NOT EXISTS reply_to bigint;

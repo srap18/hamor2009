@@ -242,6 +242,7 @@ export type Database = {
           channel: string
           created_at: string
           id: number
+          reply_to: number | null
           request_id: string | null
           sender_id: string
         }
@@ -250,6 +251,7 @@ export type Database = {
           channel: string
           created_at?: string
           id?: number
+          reply_to?: number | null
           request_id?: string | null
           sender_id: string
         }
@@ -258,6 +260,7 @@ export type Database = {
           channel?: string
           created_at?: string
           id?: number
+          reply_to?: number | null
           request_id?: string | null
           sender_id?: string
         }
