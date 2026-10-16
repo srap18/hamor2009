@@ -491,6 +491,13 @@
       "when": 1792139710186,
       "tag": "0069_attack_shields",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1792140149769,
+      "tag": "0070_prevent_active_shield_extension",
+      "breakpoints": true
     }
   ]
 }
