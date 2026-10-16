@@ -10070,9 +10070,10 @@ function buildPriceChart(history, minP, maxP) {
     const fill = isCurrent ? '#e25822' : '#1a4aaa';
     let lbl = '';
     if (maxP > minP) {
-      let ly = (i % 2 === 0) ? p.y - 7 : p.y + 15;
-      if (ly < padT + 2) ly = p.y + 15;
-      if (ly > H - padB - 2) ly = p.y - 7;
+      // Two staggered rows above the points keep every value readable without
+      // colliding with the line or the neighboring label.
+      let ly = (i % 2 === 0) ? p.y - 8 : p.y - 17;
+      if (ly < padT + 2) ly = p.y + 14;
       lbl = `<text x="${p.x}" y="${ly}" text-anchor="middle" font-size="7.5" font-weight="${isCurrent ? 'bold' : 'normal'}" fill="${isCurrent ? '#b34212' : '#333'}">${p.p.toFixed(1)}</text>`;
     }
     return `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}"/>${lbl}`;
