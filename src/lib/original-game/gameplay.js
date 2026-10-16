@@ -4445,7 +4445,7 @@ function spRefreshChatHeader() {
 function spOpenChat(id, instant) {
   var f = FRIENDS_LIST.find(function (x) { return x.id === id; }); if (!f) return;
   clearTimeout(SP.g.pollT);
-  SP.tab = 'friends'; SP.chatId = id; SP.lastChatId = id; SP.msgsSig = '';
+  SP.tab = 'friends'; SP.chatId = id; SP.lastChatId = id; SP.msgsSig = ''; delete OA_REPLY.dm; oaRenderReplyBars();
   spFillAvatar(spEl('spChatAv'), f);
   spRefreshChatHeader();
   var inp = spEl('spInput'); inp.value = ''; spInputChanged();
