@@ -144,7 +144,19 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
   const sendChat = async (channel: string) => {
     const { data, error } = await supabaseAdmin.rpc('send_game_chat', { p_actor: userId, p_channel: channel, p_text: String(payload.text), p_request: requestId });
     if (error) throw new Error(/[\u0600-\u06ff]/.test(error.message) ? error.message : 'تعذر إرسال الرسالة');
+    const replyTo = Number(payload.replyTo || 0), msgId = Number((data as { id?: number } | null)?.id || 0);
+    if (replyTo > 0 && msgId > 0) {
+      const { data: target } = await supabaseAdmin.from('game_chat_messages').select('id').eq('id', replyTo).eq('channel', channel).maybeSingle();
+      if (target) await supabaseAdmin.from('game_chat_messages').update({ reply_to: replyTo }).eq('id', msgId).eq('sender_id', userId);
+    }
     return data;
+  };
+  const withReplies = async <T extends { reply_to: number | null }>(rows: T[]) => {
+    const rids = [...new Set(rows.map(r => r.reply_to).filter((x): x is number => Boolean(x)))];
+    if (!rids.length) return new Map<number, { name: string; text: string; uid: string }>();
+    const { data: ts } = await supabaseAdmin.from('game_chat_messages').select('id,sender_id,body').in('id', rids);
+    const names = await nameMap([...new Set((ts ?? []).map(t => t.sender_id))]);
+    return new Map((ts ?? []).map(t => [Number(t.id), { uid: t.sender_id, name: names.get(t.sender_id) ?? 'لاعب', text: String(t.body).slice(0, 80) }]));
   };
   if (action === 'getRentals') {
     const { data: row } = await supabaseAdmin.from('game_catalog').select('data').eq('id', 'rentals').maybeSingle();
@@ -233,8 +245,9 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
     if (action === 'sendDirectChat') {
       return sendChat(channel);
     }
-    const { data: rows } = await supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 60));
-    return (rows ?? []).reverse().map(r => ({ id: String(r.id), from: r.sender_id === userId ? 'me' : 'them', text: r.body, ts: new Date(r.created_at).getTime() }));
+    const { data: rows } = await supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at,reply_to').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 60));
+    const rep = await withReplies(rows ?? []);
+    return (rows ?? []).reverse().map(r => ({ id: String(r.id), from: r.sender_id === userId ? 'me' : 'them', text: r.body, ts: new Date(r.created_at).getTime(), reply: r.reply_to ? rep.get(Number(r.reply_to)) ?? { name: '', text: 'رسالة محذوفة', uid: '' } : null }));
   }
   if (action.startsWith('send') || action.startsWith('fetch')) {
     const tribe = action.includes('Tribe') ? await tribeOf() : null;
@@ -244,13 +257,14 @@ async function handleExtra(action: string, payload: Record<string, unknown>, req
       return sendChat(channel);
     }
     const after = Number(payload.after || 0);
-    let q = supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 50));
+    let q = supabaseAdmin.from('game_chat_messages').select('id,sender_id,body,created_at,reply_to').eq('channel', channel).order('id', { ascending: false }).limit(Number(payload.limit ?? 50));
     if (after > 0) q = q.gt('id', after);
     const { data: rows, error } = await q;
     if (error) throw new Error('تعذر تحميل الرسائل');
+    const rep = await withReplies(rows ?? []);
     const ids = [...new Set((rows ?? []).map(r => r.sender_id))];
     const { data: names } = ids.length ? await supabaseAdmin.from('profiles').select('id,display_name').in('id', ids) : { data: [] };
-    const out = (rows ?? []).map(r => { const name = cleanText(names?.find(n => n.id === r.sender_id)?.display_name ?? 'لاعب'); return { id: String(r.id), raw: String(r.id), uid: r.sender_id, name, sender: name, text: r.body, ts: new Date(r.created_at).getTime() }; });
+    const out = (rows ?? []).map(r => { const name = cleanText(names?.find(n => n.id === r.sender_id)?.display_name ?? 'لاعب'); return { id: String(r.id), raw: String(r.id), uid: r.sender_id, name, sender: name, text: r.body, ts: new Date(r.created_at).getTime(), reply: r.reply_to ? rep.get(Number(r.reply_to)) ?? { name: '', text: 'رسالة محذوفة', uid: '' } : null }; });
     return tribe ? out : out.reverse();
   }
   const { data, error } = await supabaseAdmin.rpc('tribe_economy' as never, { p_actor: userId, p_action: action, p_payload: payload, p_request: requestId } as never);
