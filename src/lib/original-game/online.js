@@ -132,9 +132,9 @@ window.oaFetchTribe = async () => {
 let oaStaffCache = null;
 window.oaStaffInfo = () => { if (!oaStaffCache) oaStaffCache = window.onlineRequest('staffInfo', {}).catch(() => { oaStaffCache = null; return { canMute: false }; }); return oaStaffCache; };
 window.oaStaffMute = (uid, hours) => window.onlineRequest('staffMute', { targetUid: String(uid), hours: Number(hours) || 0, reason: hours > 0 ? 'كتم مباشر من الشات' : 'إلغاء كتم من الشات' });
-window.oaSendGlobalChatMessage = text => window.onlineRequest('sendGlobalChat', { text: String(text || '').slice(0, 300), replyTo: window.oaTakeReply ? window.oaTakeReply() : 0 });
+window.oaSendGlobalChatMessage = text => window.onlineRequest('sendGlobalChat', { text: String(text || '').slice(0, 300), replyTo: window.oaTakeReply ? window.oaTakeReply('global') : 0 });
 window.oaFetchGlobalChat = async after => { try { return await window.onlineRequest('fetchGlobalChat', after ? { after: String(after) } : {}); } catch (e) { return null; } };
-window.oaSendTribeChatMessage = text => window.onlineRequest('sendTribeChat', { text: String(text || '').slice(0, 300), replyTo: window.oaTakeReply ? window.oaTakeReply() : 0 });
+window.oaSendTribeChatMessage = text => window.onlineRequest('sendTribeChat', { text: String(text || '').slice(0, 300), replyTo: window.oaTakeReply ? window.oaTakeReply('tribe') : 0 });
 window.oaFetchTribeChatMessages = async (tid, after, limit) => { try { return await window.onlineRequest('fetchTribeChat', Object.assign({ limit: Math.min(100, limit || 100) }, after ? { after: String(after) } : {})); } catch (e) { return null; } };
 window.oaSaveTribeLogo = (tid, logo) => window.oaCallFunction('setTribeLogo', 'x', { logo });
 window.oaSaveTribeStatement = (tid, statement) => window.oaCallFunction('setTribeStatement', 'x', { statement: String(statement || '').slice(0, 200) });
@@ -145,6 +145,6 @@ window.oaAcceptFriendRequest = uid => window.onlineRequest('acceptFriendRequest'
 window.oaDeclineFriendRequest = uid => window.onlineRequest('declineFriendRequest', { fromUid: String(uid) });
 window.oaRemoveFriend = uid => window.onlineRequest('removeFriend', { targetUid: String(uid) });
 window.oaFetchFriendPresence = async ids => { try { return await window.onlineRequest('getFriendPresence', { ids: ids.slice(0, 200) }); } catch (e) { return null; } };
-window.oaSendChatMessage = (fid, text) => window.onlineRequest('sendDirectChat', { friendUid: String(fid), text: String(text || '').slice(0, 300), replyTo: window.oaTakeReply ? window.oaTakeReply() : 0 });
+window.oaSendChatMessage = (fid, text) => window.onlineRequest('sendDirectChat', { friendUid: String(fid), text: String(text || '').slice(0, 300), replyTo: window.oaTakeReply ? window.oaTakeReply('dm') : 0 });
 window.oaFetchChatTail = async (fid, n) => { try { return await window.onlineRequest('fetchDirectChat', { friendUid: String(fid), limit: Math.min(100, n || 60) }); } catch (e) { return null; } };
 window.oaAuth.idToken = 'parent-managed';
