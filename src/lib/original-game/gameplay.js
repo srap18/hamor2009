@@ -10035,8 +10035,8 @@ function buildPriceChart(history, minP, maxP) {
     xScaleMax = 4; // reserve empty space past the current price, up to the "4" tick
   }
 
-  const W = 280, H = 130;
-  const padL = 35, padB = 30, padT = 10, padR = 20;
+  const W = 360, H = 150;
+  const padL = 38, padB = 30, padT = 18, padR = 24;
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
 
@@ -10047,6 +10047,7 @@ function buildPriceChart(history, minP, maxP) {
     return `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#e3e3e3" stroke-width="1"/>
             <text x="${padL-4}" y="${y+4}" text-anchor="end" font-size="9" fill="#888">${v.toFixed(1)}</text>`;
   }).join('');
+
 
   // Plot points and line (positioned on a continuous hour scale, not just by index,
   // so the default view can reserve empty space between the current price and the
