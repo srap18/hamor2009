@@ -20,6 +20,8 @@ import robberIcon from '@/assets/web/crew-robber.png';
 import spyIcon from '@/assets/web/crew-spy.png';
 import shieldIcon from '@/assets/web/shield.png';
 import shieldScript from '@/lib/original-game/shields.js?raw';
+import atomicFeedScript from '@/lib/original-game/atomic-feed.js?raw';
+import atomicFeedStyles from '@/lib/original-game/atomic-feed.css?raw';
 
 function restrictGameInteractions() {
   const stop = (event: Event) => event.preventDefault();
@@ -72,6 +74,7 @@ function createOriginalDocument() {
     .replaceAll('HAMOUR_LOADING_ART', loadingArt)
     .replaceAll('HAMOUR_MONSTER_ICON', monsterIcon)
     .replace('<head>', `<head>${policy}<meta name="color-scheme" content="only light">`)
+    .replace('</head>', `<style>${atomicFeedStyles}</style></head>`)
     .replace('</head>', '<style>:root{color-scheme:only light}html,body{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y}*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important}input,textarea,select{font-size:16px!important}</style></head>')
     .replace('</body>', `${script(`(${restrictGameInteractions.toString()})();`)}${script(`window.HAMOUR_SHIELD_IMG=${JSON.stringify(new URL(shieldIcon, window.location.origin).href)};window.HAMOUR_MUSIC_ON=${JSON.stringify(musicOn)};window.HAMOUR_ROBBER_IMG=${JSON.stringify(new URL(robberIcon, window.location.origin).href)};window.HAMOUR_SPY_IMG=${JSON.stringify(new URL(spyIcon, window.location.origin).href)};`)}${script(onlineAdapter)}${script(replaceAssets(originalGameplay))}${script(shieldScript)}${script(startGame)}${script(combatObserver)}</body>`);
 }
@@ -105,7 +108,7 @@ export function OriginalFishGame() {
       const { id, action, payload } = event.data;
       if (typeof id !== 'string' || typeof action !== 'string') return;
       const respond = (response: object) => event.source && (event.source as Window).postMessage({ type: 'hamour:response', id, ...response }, '*');
-      const readOnly = ['getCombatEvents','getIncomingSteals','getPlayers','getIsland','searchPlayers','getNotifications','getProfilePics','getTribe','getTribeLeaderboard','getTribeById','getJoinRequests','competitions','staffInfo'].includes(action);
+      const readOnly = ['getAtomicAttackHistory','getCombatEvents','getIncomingSteals','getPlayers','getIsland','searchPlayers','getNotifications','getProfilePics','getTribe','getTribeLeaderboard','getTribeById','getJoinRequests','competitions','staffInfo'].includes(action);
       const run = async () => {
         try {
           if (action === 'logout') { await logout(); return; }
