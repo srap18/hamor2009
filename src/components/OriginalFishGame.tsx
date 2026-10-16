@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { gameOperation } from '@/lib/game.functions';
 import { getDeviceId } from '@/lib/device-fingerprint';
+import { playBillingAction } from '@/lib/play-billing-client';
 import originalInterface from '@/lib/original-game/interface.html?raw';
 import originalGameplay from '@/lib/original-game/gameplay.js?raw';
 import onlineAdapter from '@/lib/original-game/online.js?raw';
@@ -121,6 +122,8 @@ export function OriginalFishGame() {
           respond({ result });
         } catch (error) { respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' }); }
       };
+      // Store payments wait on the player's Play sheet, so they bypass the queue timeout.
+      if (action.startsWith('playBilling:')) { void playBillingAction(action, payload && typeof payload === 'object' ? payload : {}).then(result => respond({ result }), error => respond({ error: error instanceof Error ? error.message : 'تعذر الاتصال' })); return; }
       // A stuck server call must never freeze the queue; reads run beside it.
       const guarded = () => Promise.race([run(), new Promise<void>(resolve => setTimeout(() => { respond({ error: 'انتهت مهلة الاتصال' }); resolve(); }, 25000))]);
       if (readOnly) void guarded(); else chain = chain.then(guarded);

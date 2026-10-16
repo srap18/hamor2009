@@ -824,6 +824,42 @@ export type Database = {
           },
         ]
       }
+      play_purchases: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          credited: number
+          order_id: string | null
+          platform: string
+          product_id: string
+          purchase_token: string
+          test_purchase: boolean
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          credited: number
+          order_id?: string | null
+          platform?: string
+          product_id: string
+          purchase_token: string
+          test_purchase?: boolean
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          credited?: number
+          order_id?: string | null
+          platform?: string
+          product_id?: string
+          purchase_token?: string
+          test_purchase?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       player_games: {
         Row: {
           banned: boolean
@@ -991,6 +1027,16 @@ export type Database = {
           score: number
         }[]
       }
+      credit_play_purchase: {
+        Args: {
+          p_order: string
+          p_product: string
+          p_test: boolean
+          p_token: string
+          p_user: string
+        }
+        Returns: Json
+      }
       credit_tribe_damage: {
         Args: { p_actor: string; p_damage: number; p_monster: boolean }
         Returns: Json
@@ -1100,6 +1146,10 @@ export type Database = {
         Returns: Json
       }
       has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      mark_play_purchase_consumed: {
+        Args: { p_token: string }
+        Returns: undefined
+      }
       moderate_game_chat: {
         Args: {
           p_actor: string
@@ -1116,6 +1166,7 @@ export type Database = {
         Args: { p_actor: string; p_request: string }
         Returns: Json
       }
+      play_pack_credits: { Args: { p_product: string }; Returns: number }
       profile_name_key: { Args: { t: string }; Returns: string }
       redeem_game_code: {
         Args: { p_actor: string; p_code: string; p_request: string }
