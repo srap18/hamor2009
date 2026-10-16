@@ -3200,7 +3200,7 @@ function sellBoat(id) {
   const boat = STATE.boats.find(b => b.id === id);
   if (!boat) return;
   const def   = BOAT_TYPES[boat.type];
-  const price = Math.floor(def.cost * 0.25);
+  const price = Math.floor(def.cost / 2);
   _sellId = id;
   document.getElementById('sellPopupMsg').innerHTML =
     'Sell <strong style="color:#ffdd66">' + def.name + '</strong><br>for <strong style="color:#ffdd66">' + price + ' coins</strong>?';

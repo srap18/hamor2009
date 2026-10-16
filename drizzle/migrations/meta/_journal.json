@@ -526,6 +526,13 @@
       "when": 1792146014585,
       "tag": "0074_submarine_upgrade_harder",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1792150499949,
+      "tag": "0075_tribe_donation_five_points",
+      "breakpoints": true
     }
   ]
 }
