@@ -1,0 +1,24 @@
+:root{--atomic-gold:#f4d786;--atomic-ink:#191a18;--atomic-glass:rgba(24,29,32,.55);--atomic-line:rgba(232,196,106,.65);--atomic-text:#fff9e6;--atomic-shadow:0 1px 2px rgba(0,0,0,.9)}
+#atomicFeed{position:absolute;top:101px;left:159px;right:14%;height:26px;z-index:98;display:flex;align-items:center;gap:4px;border:0;border-bottom:1px solid var(--atomic-line);border-radius:0;background:transparent;color:var(--atomic-text);font:11px Tahoma,Arial,sans-serif;letter-spacing:0;text-shadow:var(--atomic-shadow);padding:0 3px;cursor:pointer;overflow:hidden;direction:rtl}
+#atomicFeed:focus-visible{outline:2px solid var(--atomic-gold);outline-offset:2px}
+.atomic-feed-symbol{color:var(--atomic-gold);font-size:17px;flex:none}
+#atomicFeedViewport{overflow:hidden;min-width:0;flex:1;white-space:nowrap}
+#atomicFeedCopy{display:inline-block;white-space:nowrap}
+#atomicFeedCopy.atomic-scrolling{animation:atomicTicker 16s linear infinite}
+@keyframes atomicTicker{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--atomic-travel))}}
+#atomicHistory{position:absolute;inset:134px 12px 90px;z-index:110;display:flex;align-items:center;justify-content:center;direction:rtl}
+#atomicHistory[hidden]{display:none}
+.atomic-history-panel{position:relative;width:100%;max-width:620px;max-height:100%;overflow:hidden;background:var(--atomic-glass);backdrop-filter:blur(2px);border:2px solid var(--atomic-line);border-radius:6px;color:var(--atomic-text);text-shadow:var(--atomic-shadow);box-shadow:var(--atomic-shadow);font-family:Tahoma,Arial,sans-serif}
+.atomic-history-panel::before,.atomic-history-panel::after{content:'◆';position:absolute;left:calc(50% - 8px);color:var(--atomic-gold);font-size:16px;line-height:16px;pointer-events:none}
+.atomic-history-panel::before{top:0}.atomic-history-panel::after{bottom:0}
+.atomic-history-title{font-size:19px;color:var(--atomic-gold);text-align:center;margin:0;padding:18px 28px 12px;font-weight:700;letter-spacing:0}
+.atomic-close{position:absolute;left:5px;top:5px;width:28px;height:28px;border:0;background:transparent;color:var(--atomic-gold);font-size:24px;cursor:pointer}
+.atomic-history-scroll{max-height:calc(100dvh - 330px);overflow-y:auto;overscroll-behavior:contain;padding:0 8px 16px}
+.atomic-history-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.6}
+.atomic-history-table th{color:var(--atomic-gold);font-weight:700;padding:7px 2px;border-bottom:1px solid var(--atomic-line)}
+.atomic-history-table td{padding:7px 3px;border-bottom:1px solid var(--atomic-line);overflow-wrap:anywhere;text-align:center}
+.atomic-history-table tbody tr:last-child td{border-bottom:0}
+.atomic-history-empty{text-align:center;padding:20px 8px;font-size:13px}
+.atomic-weapon-icon{width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-inline-end:3px}
+@media(max-width:350px){#atomicFeed{right:8px}.atomic-history-table{font-size:11px}.atomic-history-title{font-size:17px}}
+@media(prefers-reduced-motion:reduce){#atomicFeedCopy.atomic-scrolling{animation:none}}

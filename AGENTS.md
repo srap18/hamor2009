@@ -16,7 +16,7 @@
 - Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
 - Home/auth lead to protected play with client session hydration; public privacy renders independently for store review.
 - Cross-player actions lock both rows in stable order; project islands only and animate accepted combat to prevent false attacks/double spending.
-- Owner and visitor combat effects consume a bounded authenticated projection of committed attack audits, deduplicate by event ID, and cancel on ocean changes; visual playback never submits attacks or changes inventory.
+- Combat visuals/history use bounded authenticated audits; atomic history projects defender rows only to avoid duplicates. Deduplicate effects, cancel on ocean changes; never attack or alter stock.
 - Visitor attacker notices resolve names through the existing authenticated public island projection and use sequence-guarded replacement, so late profile responses cannot overwrite a newer attacker.
 - Stopped-theft penalties live in a service-only table and are enforced by authenticated server functions using server time, so reloads and device-clock changes cannot bypass them.
 - Task rewards and tier eligibility are defined and checked in the row-locked transaction, never accepted from client flags; rewards reconcile from the returned snapshot to avoid duplicate visual credit.

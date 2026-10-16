@@ -498,6 +498,13 @@
       "when": 1792140149769,
       "tag": "0070_prevent_active_shield_extension",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1792140433182,
+      "tag": "0071_atomic_attack_history_projection",
+      "breakpoints": true
     }
   ]
 }

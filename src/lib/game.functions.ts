@@ -54,6 +54,7 @@ const payloadSchemas: Record<string, z.ZodTypeAny> = {
   getProfilePics: z.object({ ids: z.array(z.string().uuid()).max(30) }).strict(),
   getCombatEvents: z.object({ targetUid: z.string().uuid(), since: z.number().finite().nonnegative().optional() }).strict(),
   getNotifications: z.object({}).strict(),
+  getAtomicAttackHistory: z.object({}).strict(),
   redeemCode: z.object({ code: z.string().trim().min(3).max(32) }).strict(),
   markNotificationsSeen: z.object({through:z.string().uuid(),kind:z.string().max(30).optional()}).strict(),
   purchaseItem: z.object({ itemType: z.enum(['crew', 'weapon', 'toolbox', 'bg']), itemKey: z.string().min(1).max(50), qty: z.number().int().min(1).max(1000).default(1) }).strict(),
@@ -315,6 +316,14 @@ export const gameOperation = createServerFn({ method: 'POST' })
         if (act === 'get') others = await sharedMonsterParticipants(supabaseAdmin, scope, context.userId).catch(() => []);
         return { ...(shared as Record<string, unknown>), others, schedule: monsterOpen, serverNow: Date.now() };
       }
+    }
+    if (data.action === 'getAtomicAttackHistory') {
+      const { data: viewer, error: viewerError } = await supabaseAdmin.from('player_games').select('user_id').eq('user_id', context.userId).eq('banned', false).maybeSingle();
+      if (viewerError || !viewer) throw new Error('المحيط غير متاح');
+      // Only defender-side audit rows: combat also writes an actor-side row.
+      const { data: events, error: attackError } = await supabaseAdmin.rpc('atomic_attack_history');
+      if (attackError) throw new Error('تعذر تحديث سجل الهجمات');
+      return { events, serverNow: Date.now() };
     }
     if (data.action === 'getCombatEvents') {
       const targetUid = String(payload.targetUid);
