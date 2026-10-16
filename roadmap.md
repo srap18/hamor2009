@@ -1,5 +1,10 @@
 # Original fishing game import
 
+## Reference administration and gift codes
+- [x] Match reference slate sidebar, emerald quick creation, fuchsia bundle creation, amber archive/search and compact code lists; existing game catalog only, no gameplay changes.
+- [x] Add rewards-authorized paginated users (avatar/name/player number/time), archived code details and service-only audited, row-locked archival with replay protection; no reward withdrawal.
+- [x] Authenticated owner UI created an already-expired one-gold test code without redemption, archived it and read back disabled/zero users; real 189-user code rendered 50 rows and Next. Bulk confirmation cancelled without touching real codes. Chromium 390×844 had no lateral overflow; no runtime errors; build OK. Physical phone and actual bulk archival not exercised. QA_PANEL_1792130429 remains archived with audit; no player balances/inventory changed and no publishing.
+
 ## Complete player ranking
 - [x] Remove the fixed 100-player server cap using stable bounded ranking-only batches; preserve staff exclusions and appearance.
 - [x] Authenticated phone-size Chromium traversed all 107 pages: ranks 101–105 appeared, final rank 531 displayed with Next disabled, Previous returned 526–530. No runtime errors; build OK. No player-data changes or publishing.

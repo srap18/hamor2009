@@ -198,14 +198,45 @@ export const codeAction = createServerFn({method:'POST'}).middleware([requireSup
   const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
   if(checkError||!allowed) throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const {data:result,error}=await supabaseAdmin.rpc('code_admin',{p_actor:context.userId,p_action:data.action,p_payload:parsed.data as Json,p_request:data.requestId});
+  const {data:result,error}=data.action==='code:delete'
+    ? await supabaseAdmin.rpc('archive_game_codes',{p_actor:context.userId,p_code:String(parsed.data.codeId),p_used_only:false,p_reason:String(parsed.data.reason),p_request:data.requestId})
+    : await supabaseAdmin.rpc('code_admin',{p_actor:context.userId,p_action:data.action,p_payload:parsed.data as Json,p_request:data.requestId});
   if(error) throw new Error(/[\u0600-\u06ff]/.test(error.message)?error.message:'تعذر حفظ الكود');
   return result;
 });
 export const listCodes = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context})=>{
-  const {data,error}=await context.supabase.from('game_codes').select('*').order('created_at',{ascending:false}).limit(100);
-  if(error) throw new Error('تعذر تحميل الأكواد');
-  return {codes:data??[]};
+  const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(checkError||!allowed) throw new Error('ليس لديك صلاحية لعرض الأكواد');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const codes=[];
+  for(let offset=0;;offset+=500){
+    const {data,error}=await supabaseAdmin.from('game_codes').select('*').order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+    if(error) throw new Error('تعذر تحميل الأكواد');
+    codes.push(...(data??[])); if((data??[]).length<500)break;
+  }
+  return {codes,serverNow:new Date().toISOString()};
+});
+
+export const codeUsers = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({codeId:z.string().uuid(),page:z.number().int().min(0).default(0)}).strict().parse(input)).handler(async ({context,data})=>{
+  const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(checkError||!allowed) throw new Error('ليس لديك صلاحية لعرض مستخدمي الأكواد');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  const {data:rows,error,count}=await supabaseAdmin.from('game_code_redemptions').select('player_id,redeemed_at',{count:'exact'}).eq('code_id',data.codeId).order('redeemed_at',{ascending:false}).order('player_id').range(data.page*50,data.page*50+49);
+  if(error) throw new Error('تعذر تحميل مستخدمي الكود');
+  const ids=(rows??[]).map(r=>r.player_id);
+  const profiles=ids.length?await supabaseAdmin.from('profiles').select('id,display_name,avatar_url,player_number').in('id',ids):{data:[],error:null};
+  if(profiles.error) throw new Error('تعذر تحميل أسماء المستخدمين');
+  return {total:count??0,users:(rows??[]).map(r=>({...r,name:profiles.data?.find(p=>p.id===r.player_id)?.display_name??'لاعب',avatar:profiles.data?.find(p=>p.id===r.player_id)?.avatar_url,number:profiles.data?.find(p=>p.id===r.player_id)?.player_number}))};
+});
+
+export const archiveUsedCodes = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({reason,requestId:z.string().uuid()}).strict().parse(input)).handler(async ({context,data})=>{
+  const {data:allowed,error:checkError}=await context.supabase.rpc('admin_allowed',{p_actor:context.userId,p_permission:'rewards'});
+  if(checkError||!allowed) throw new Error('ليس لديك صلاحية لحذف الأكواد');
+  const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+  // Generated RPC types omit nullable argument metadata; SQL accepts null for batch archival.
+  const {data:result,error}=await supabaseAdmin.rpc('archive_game_codes',{p_actor:context.userId,p_code:null as unknown as string,p_used_only:true,p_reason:data.reason,p_request:data.requestId});
+  if(error) throw new Error('تعذر حذف الأكواد المستخدمة');
+  return result;
 });
 
 const scopeEnum=z.enum(['solo','tribe','server']);

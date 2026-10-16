@@ -346,6 +346,7 @@ export type Database = {
       game_codes: {
         Row: {
           active: boolean
+          archived_at: string | null
           code: string
           created_at: string
           created_by: string
@@ -357,6 +358,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          archived_at?: string | null
           code: string
           created_at?: string
           created_by: string
@@ -368,6 +370,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          archived_at?: string | null
           code?: string
           created_at?: string
           created_by?: string
@@ -936,6 +939,16 @@ export type Database = {
           p_payload: Json
           p_player: string
           p_request: string
+        }
+        Returns: Json
+      }
+      archive_game_codes: {
+        Args: {
+          p_actor: string
+          p_code: string
+          p_reason: string
+          p_request: string
+          p_used_only: boolean
         }
         Returns: Json
       }
