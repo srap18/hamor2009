@@ -10035,8 +10035,8 @@ function buildPriceChart(history, minP, maxP) {
     xScaleMax = 4; // reserve empty space past the current price, up to the "4" tick
   }
 
-  const W = 280, H = 130;
-  const padL = 35, padB = 30, padT = 10, padR = 20;
+  const W = 360, H = 150;
+  const padL = 38, padB = 30, padT = 18, padR = 24;
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
 
@@ -10047,6 +10047,7 @@ function buildPriceChart(history, minP, maxP) {
     return `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#e3e3e3" stroke-width="1"/>
             <text x="${padL-4}" y="${y+4}" text-anchor="end" font-size="9" fill="#888">${v.toFixed(1)}</text>`;
   }).join('');
+
 
   // Plot points and line (positioned on a continuous hour scale, not just by index,
   // so the default view can reserve empty space between the current price and the
@@ -10059,6 +10060,25 @@ function buildPriceChart(history, minP, maxP) {
   });
 
   const polyline = pts.map(p => `${p.x},${p.y}`).join(' ');
+
+  // Price points: a dot on every hour plus its value written next to it
+  // (staggered above/below so neighboring labels don't collide), with the
+  // current price highlighted so anyone can read it at a glance.
+  const dotsAndLabels = pts.map((p, i) => {
+    const isCurrent = traderMode ? i === 0 : i === pts.length - 1;
+    const r = isCurrent ? 4 : 2.6;
+    const fill = isCurrent ? '#e25822' : '#1a4aaa';
+    let lbl = '';
+    if (maxP > minP) {
+      // Two staggered rows above the points keep every value readable without
+      // colliding with the line or the neighboring label.
+      let ly = (i % 2 === 0) ? p.y - 8 : p.y - 17;
+      if (ly < padT + 2) ly = p.y + 14;
+      lbl = `<text x="${p.x}" y="${ly}" text-anchor="middle" font-size="7.5" font-weight="${isCurrent ? 'bold' : 'normal'}" fill="${isCurrent ? '#b34212' : '#333'}">${p.p.toFixed(1)}</text>`;
+    }
+    return `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}"/>${lbl}`;
+  }).join('');
+
 
   // Vertical grid lines + X axis labels — only where a label is actually set
   // (empty string ('') means "skip this tick", used to space labels every 4
@@ -10096,6 +10116,7 @@ function buildPriceChart(history, minP, maxP) {
     <text x="${padL + innerW/2}" y="${H}" text-anchor="middle" font-size="9" fill="#555">الوقت</text>
     <!-- Line -->
     <polyline points="${polyline}" fill="none" stroke="#1a4aaa" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dotsAndLabels}
     ${xAxisLabels}
   </svg>`;
 }
