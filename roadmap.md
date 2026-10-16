@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Social alerts and ship percentages
+- [ ] Enlarge ship percentage labels slightly without resizing bars or ocean.
+- [ ] Connect matching task/notification-style badges to private and tribe messages, friend requests and tribe join requests; verify read/clear and narrow-screen placement.
+
 ## Atomic attack history
 - [x] Add transparent strip beside ocean sign and ten-entry history using accepted atomic attacks only; defender-side audit projection prevents duplicate attacker-side entries and incorrect defender names.
 - [x] Authenticated live Chromium verified latest attack names, ten history rows, opening/closing, 390×844 placement below HUD beside sign, 320×568 without lateral overflow and desktop rendering. No runtime errors; build OK. No attacks or player-property changes; no physical-device test or publishing.
