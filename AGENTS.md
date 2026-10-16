@@ -9,15 +9,15 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Isolate imported game layouts in a sandboxed compatibility document built from sanitized checked-in source and asset pointers; never expose former auth, payment or network services.
+- Sandbox sanitized layouts/assets; never expose former auth, payment or network services.
 - Keep the scripts-only iframe opaque with source-checked, token-free messages; CSP blocks network and limits media to hosted music. Parent storage persists only the music preference because opaque frames cannot access storage.
 - Economy uses service-only row-locked transactions via authenticated functions; never accept client snapshots.
 - Shields guard active expiry before locked, audited consumption; combat checks expiry under target lock; reuse tools layout.
-- Store administrator roles separately, verify them on every server admin operation, and keep append-only player and admin audit entries for accountability.
+- Store admin roles separately; verify every server admin operation and keep append-only player/admin audits for accountability.
 - Home/auth lead to protected play with client session hydration; public privacy renders independently for store review.
 - Cross-player actions lock both rows in stable order; project islands only and animate accepted combat to prevent false attacks/double spending.
 - Combat visuals/history use bounded authenticated audits; atomic history projects defender rows only to avoid duplicates. Deduplicate effects, cancel on ocean changes; never attack or alter stock.
-- Visitor attacker notices resolve names through the existing authenticated public island projection and use sequence-guarded replacement, so late profile responses cannot overwrite a newer attacker.
+- Visitor notices resolve attacker names through authenticated island projections; sequence guards prevent late responses replacing newer attackers.
 - Stopped-theft penalties live in a service-only table and are enforced by authenticated server functions using server time, so reloads and device-clock changes cannot bypass them.
 - Task rewards and tier eligibility are defined and checked in the row-locked transaction, never accepted from client flags; rewards reconcile from the returned snapshot to avoid duplicate visual credit.
 - Reuse the cover on sign-in; play has no header. Profile helpers read lexical STATE and propagate errors; economy snapshots preserve identity to avoid false saves and reversions.
@@ -40,3 +40,5 @@
 - Android app builds only in CI as an isolated Capacitor wrapper of the published site, keeping native deps out of the web bundle.
 
 - Read all ranking rows in stable bounded batches, ranking fields only; no player cap.
+
+- Social/tribe stars reuse game badges and authenticated reads; in-frame read markers avoid opaque-storage failures.

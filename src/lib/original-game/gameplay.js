@@ -4107,9 +4107,10 @@ function spIsOnline(id) { var l = SP.live[id]; return !!(l && l.online); }
 function spChatId(fid) { return [window.oaAuth.uid, fid].sort().join('_'); }
 
 // ── unread tracking (per device: last-read timestamp per chat) ──
-function spReadKey() { return 'oa_chat_read_v1_' + ((window.oaAuth && window.oaAuth.uid) || ''); }
-function spReadMap() { try { return JSON.parse(localStorage.getItem(spReadKey()) || '{}') || {}; } catch (e) { return {}; } }
-function spSaveReadMap(m) { try { localStorage.setItem(spReadKey(), JSON.stringify(m)); } catch (e) {} }
+var _socialReadMaps = {};
+function spReadKey() { return (window.oaAuth && window.oaAuth.uid) || ''; }
+function spReadMap() { return _socialReadMaps[spReadKey()] || {}; }
+function spSaveReadMap(m) { _socialReadMaps[spReadKey()] = m; }
 function spMarkRead(fid, ts) {
   if (!window.oaAuth || !window.oaAuth.uid) return;
   var m = spReadMap(), cid = spChatId(fid);
@@ -4128,7 +4129,7 @@ async function spRefreshUnread() {
       if (!probe) return;
       var cid = spChatId(f.id);
       var latest = probe.length ? probe[0].ts : 0;
-      if (map[cid] == null) { map[cid] = latest; changed = true; SP.unread[f.id] = 0; SP.seenTs[f.id] = latest; return; } // first time on this device: existing history counts as read
+      if (map[cid] == null) { map[cid] = 0; changed = true; }
       if (SP.chatId === f.id && SP.shown) { if (latest > map[cid]) { map[cid] = latest; changed = true; } SP.unread[f.id] = 0; SP.seenTs[f.id] = latest; return; }
       if (SP.seenTs[f.id] === latest && SP.unread[f.id] !== undefined) return; // nothing new since last check
       SP.seenTs[f.id] = latest;
@@ -4149,17 +4150,22 @@ function spUpdateMainBadge() {
   var n = FRIEND_REQUESTS.length;
   FRIENDS_LIST.forEach(function (f) { if (SP.unread[f.id] > 0) n++; });
   b.textContent = n > 9 ? '9+' : String(n);
-  b.style.display = n > 0 ? 'block' : 'none';
+  b.style.display = 'none';
+  oaSetRedStar('socialNavBtn', n > 0, 'top:-4px;right:calc(50% - 30px);');
   var tb = spEl('spTabBadge');
-  if (tb) { tb.textContent = n > 9 ? '9+' : String(n); tb.style.display = n > 0 ? 'flex' : 'none'; }
+  if (tb) { tb.textContent = ''; tb.classList.add('oa-red-star'); oaEnsureRedStarCss(); tb.style.display = n > 0 ? 'block' : 'none'; }
 }
+var _spBgBusy = false;
 async function spBgPoll() {
-  if (document.hidden || SP.shown || !window.oaAuth || !window.oaAuth.idToken) return;
+  if (_spBgBusy || document.hidden || SP.shown || !window.oaAuth || !window.oaAuth.idToken) return;
+  _spBgBusy = true;
   try {
-    var reqs = await window.oaFetchFriendRequests();
+    var results = await Promise.all([window.oaFetchFriendRequests(), window.oaFetchFriends()]);
+    var reqs = results[0];
     FRIEND_REQUESTS.length = 0; (reqs || []).forEach(function (r) { FRIEND_REQUESTS.push(r); });
     await spRefreshUnread();
   } catch (e) { console.warn('spBgPoll', e); }
+  finally { _spBgBusy = false; }
   spUpdateMainBadge();
 }
 setInterval(spBgPoll, 60000);
@@ -7491,7 +7497,7 @@ function openTribeTab(tab) {
         <div style="padding:6px 20px 0;text-align:right;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;">
           <div style="color:#f0c060;font-size:18px;margin-bottom:0;">الإسم: ${oaEsc(td.name || '')}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0;">
-            ${(td.isLeader || td.isModerator) ? `<span onclick="openJoinRequests()" style="display:inline-block;padding:4px 12px;background:#2f8fe0;color:#fff;font-size:12px;font-weight:bold;border-radius:6px;cursor:pointer;">دعوات الانضمام</span>` : '<span></span>'}
+            ${(td.isLeader || td.isModerator) ? `<span id="tribeJoinRequestsBtn" onclick="openJoinRequests()" style="position:relative;display:inline-block;padding:4px 12px;background:#2f8fe0;color:#fff;font-size:12px;font-weight:bold;border-radius:6px;cursor:pointer;">دعوات الانضمام${window._tribeJoinRequests?.length ? oaCardStarHTML() : ''}</span>` : '<span></span>'}
             <div style="display:flex;align-items:center;gap:10px;">
               <span onclick="openTribeLogoPicker('tribeInfo')" style="color:#4fa8ff;font-size:13px;cursor:pointer;text-decoration:underline;">تغيير</span>
               <div style="width:76px;height:76px;flex-shrink:0;border:2px solid #f0b43a;border-radius:14px;background:#1a1005;overflow:hidden;box-shadow:0 0 12px rgba(240,180,58,.45);display:flex;align-items:center;justify-content:center;font-size:34px;">${tribeLogoIconHTML(td.logo)}</div>
@@ -7861,6 +7867,7 @@ async function respondJoinRequest(uid, accept) {
     msg = err.message || 'حدث خطأ ❌';
   }
   try { window._tribeJoinRequests = await oaFetchJoinRequests(td.id); } catch (e) { console.error(e); }
+  updateTribeChatStar();
   hideFullLoadingOverlay();
   openTribeTab('joinRequests');
   showSbcMessage(msg);
@@ -8012,6 +8019,7 @@ async function openJoinRequests() {
   const td = window._tribeData;
   if (!td || !(td.isLeader || td.isModerator)) return; // defensive — the button is already leader/moderator-only in the UI
   window._tribeJoinRequests = await oaFetchJoinRequests(td.id);
+  updateTribeChatStar();
   openTribeTab('joinRequests');
 }
 // v156 — shared layout for the crew / toolbox / weapon pickers
@@ -13343,8 +13351,9 @@ function markEnemiesSeen(entries) {
 // had the message tab open. Checked once a minute (one small read) while the
 // game is visible; seen = newest message shown in the open message tab.
 function _tribeChatSeenKey(tid) { return 'oaTribeChatSeen_' + ((window.oaAuth && window.oaAuth.uid) || 'anon') + '_' + tid; }
-function _tribeChatSeenGet(tid) { try { const v = localStorage.getItem(_tribeChatSeenKey(tid)); return v == null ? null : Number(v); } catch (e) { return null; } }
-function _tribeChatSeenSet(tid, ms) { try { localStorage.setItem(_tribeChatSeenKey(tid), String(ms)); } catch (e) {} }
+var _tribeChatReadTimes = {};
+function _tribeChatSeenGet(tid) { return _tribeChatReadTimes[_tribeChatSeenKey(tid)] || 0; }
+function _tribeChatSeenSet(tid, ms) { _tribeChatReadTimes[_tribeChatSeenKey(tid)] = ms; }
 function updateTribeChatStar() {
   const tid = (typeof STATE !== 'undefined') && STATE.tribeId;
   const L = (typeof STATE !== 'undefined') && STATE._tribeChatLatest;
@@ -13354,7 +13363,10 @@ function updateTribeChatStar() {
     const seen = _tribeChatSeenGet(tid);
     on = seen != null && L.ts > seen;
   }
-  oaSetRedStar('pirateShipBtn', on, 'top:-4px;right:calc(50% - 30px);');
+  const td = window._tribeData;
+  const joinPending = !!(tid && td?.id === tid && (td.isLeader || td.isModerator) && window._tribeJoinRequests?.length);
+  oaSetRedStar('pirateShipBtn', on || joinPending, 'top:-4px;right:calc(50% - 30px);');
+  oaSetRedStar('tribeJoinRequestsBtn', joinPending, 'top:-6px;right:-6px;');
   // The star sits in the tab row (not inside the tab) so it isn't dimmed
   // along with the inactive tab.
   const tab = document.getElementById('tribeTab_message');
@@ -13387,18 +13399,37 @@ async function oaCheckNewTribeChat() {
     const tid = STATE.tribeId;
     if (!tid) { updateTribeChatStar(); return; }
     if (tribeChatTabOpen()) return; // the open chat is polling already
-    const got = await oaFetchTribeChatMessages(tid, '', 1);
+    const got = await oaFetchTribeChatMessages(tid, '', 50);
     if (got === null || STATE.tribeId !== tid) return;
-    const m = got[0];
+    const m = got.find(message => message.uid !== window.oaAuth.uid);
     STATE._tribeChatLatest = { tribeId: tid, ts: m ? (m.ts || 0) : 0, uid: m ? m.uid : '' };
-    // First check on this device: older messages count as seen.
-    if (_tribeChatSeenGet(tid) == null) _tribeChatSeenSet(tid, STATE._tribeChatLatest.ts);
+    // Sending a message must not hide an unread incoming message.
     updateTribeChatStar();
   } catch (e) { /* offline etc — next tick */ }
 }
 setInterval(oaCheckNewTribeChat, 60000);
 setTimeout(oaCheckNewTribeChat, 8000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) oaCheckNewTribeChat(); });
+
+var _joinAlertBusy = false;
+async function oaCheckTribeJoinAlerts() {
+  if (_joinAlertBusy || document.hidden || !STATE._serverLoaded) return;
+  _joinAlertBusy = true;
+  try {
+    const tid = STATE.tribeId;
+    if (!tid) { window._tribeJoinRequests = []; updateTribeChatStar(); return; }
+    const td = await window.oaFetchTribe();
+    if (STATE.tribeId !== tid || !td || td.id !== tid) return;
+    const requests = td.isLeader || td.isModerator ? await window.onlineRequest('getJoinRequests') : [];
+    if (STATE.tribeId !== tid) return;
+    window._tribeJoinRequests = requests;
+    updateTribeChatStar();
+  } catch (e) { /* Keep alerts until an authenticated refresh succeeds. */ }
+  finally { _joinAlertBusy = false; }
+}
+setInterval(oaCheckTribeJoinAlerts, 60000);
+setTimeout(oaCheckTribeJoinAlerts, 8000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { spBgPoll(); oaCheckTribeJoinAlerts(); } });
 
 setInterval(updateTasksStar, 4000);
 setInterval(oaCheckNewEnemy, 60000);

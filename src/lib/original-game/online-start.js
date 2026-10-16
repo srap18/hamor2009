@@ -78,6 +78,8 @@ window.oaLiveRefresh = () => {
     onlineRefresh();
     if (typeof oaCheckNewNotifications === 'function') oaCheckNewNotifications();
     if (typeof oaCheckNewEnemy === 'function') oaCheckNewEnemy();
+    if (typeof oaCheckNewTribeChat === 'function') oaCheckNewTribeChat();
+    if (typeof oaCheckTribeJoinAlerts === 'function') oaCheckTribeJoinAlerts();
   }, 300);
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) onlineRefresh(); });

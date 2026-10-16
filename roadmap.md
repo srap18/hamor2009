@@ -1,5 +1,9 @@
 # Original fishing game import
 
+## Social alerts and ship percentages
+- [x] Enlarge ship percentage labels from 6.5px to bold 9px without resizing bars or ocean.
+- [x] Reuse task/notification stars for private/friend and tribe-message/join-request alerts; refresh friends before unread checks and keep session read markers inside opaque frame. Authenticated owner UI read one real pending friend request and showed its star. Isolated incoming-message and join-request inputs verified independent read/clear and pending-request retention; 428×712 and 320×568 had no horizontal overflow or runtime errors. No real messages/requests sent, no physical-device test, no player-data mutations or publishing; read markers reset on reopening.
+
 ## Atomic attack history
 - [x] Add transparent strip beside ocean sign and ten-entry history using accepted atomic attacks only; defender-side audit projection prevents duplicate attacker-side entries and incorrect defender names.
 - [x] Authenticated live Chromium verified latest attack names, ten history rows, opening/closing, 390×844 placement below HUD beside sign, 320×568 without lateral overflow and desktop rendering. No runtime errors; build OK. No attacks or player-property changes; no physical-device test or publishing.
